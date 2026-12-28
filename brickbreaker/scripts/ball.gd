@@ -14,6 +14,12 @@ const PLAYER_LAYER := 3
 @export var boost_fade_time := 1.0 # Seconds for a swing's extra speed to fade away
 @export var bounces_before_nudge := 14 # Bounces without progress before the path is changed
 
+# Deformation when the bat hits, as ball length along its path (1 = round)
+@export var hit_squash := 0.4 # Flattened against the bat during the freeze
+@export var hit_stretch := 1.9 # Stretched out as it shoots away
+@export var hit_squash_time := 0.08 # Matches the freeze in game.gd
+@export var hit_recover_time := 0.45 # Seconds of wobble before it is round again
+
 # How much a block changes the bounce
 @export var block_offset_influence := 0.35
 @export var block_velocity_influence := 0.2
@@ -26,6 +32,8 @@ var _time_since_increase := 0.0
 var _boost := 1.0
 var _boost_fade_rate := 0.0
 var _idle_bounces := 0
+var _base_scale := 1.0
+var _deform_tween: Tween
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _shape: CollisionShape2D = $CollisionShape2D
@@ -39,7 +47,8 @@ func make_rage_ball() -> void:
 	is_rage_ball = true
 	speed = 550.0
 	speed_increment = 0.0
-	_sprite.scale *= 0.6
+	_base_scale = 0.6
+	_deform(1.0)
 	_sprite.modulate = Color(1.0, 0.85, 0.3)
 	var small := CircleShape2D.new()
 	small.radius = _shape.shape.radius * 0.6
@@ -104,9 +113,25 @@ func swing_hit(dir: Vector2, boost: float) -> void:
 	_boost_fade_rate = (boost - 1.0) / boost_fade_time
 	_idle_bounces = 0
 	_set_direction(dir)
-	var normal_scale := Vector2.ONE * (0.6 if is_rage_ball else 1.0)
-	_sprite.scale = normal_scale * 1.35
-	create_tween().tween_property(_sprite, "scale", normal_scale, 0.2)
+	_play_hit_deformation()
+
+func _play_hit_deformation() -> void:
+	if _deform_tween:
+		_deform_tween.kill()
+	_deform(hit_squash)
+	_deform_tween = create_tween()
+	_deform_tween.tween_interval(hit_squash_time)
+	_deform_tween.tween_method(_deform, hit_squash, hit_stretch, 0.05)
+	_deform_tween.tween_method(_deform, hit_stretch, 1.0, hit_recover_time) \
+		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+## Stretches or flattens the drawing along the ball's path. The width changes the
+## opposite way, so the ball keeps its volume. The collision shape stays round.
+func _deform(length: float) -> void:
+	length = maxf(length, 0.2)
+	var along := Transform2D(direction.angle(), Vector2.ZERO)
+	var squash := Transform2D.IDENTITY.scaled(Vector2(length, 1.0 / sqrt(length)) * _base_scale)
+	_sprite.transform = along * squash * along.affine_inverse()
 
 func _set_direction(dir: Vector2) -> void:
 	direction = dir.normalized()

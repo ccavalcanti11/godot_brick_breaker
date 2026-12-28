@@ -24,6 +24,9 @@ Values you can change in the Godot Inspector to tune how the game feels.
 | `speed_increment` | 30 | Speed gained every interval |
 | `speed_increase_interval` | 5 | Seconds between speed gains |
 | `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
+| `hit_squash` / `hit_stretch` | 0.4 / 1.9 | Ball length when the bat flattens it, then as it shoots away (1 = round) |
+| `hit_squash_time` | 0.08 | Seconds it stays flat; keep equal to `hitstop_duration` |
+| `hit_recover_time` | 0.45 | Seconds of wobble before the ball is round again |
 | `max_angle` | 75 | Flattest angle allowed, in degrees from vertical |
 | `block_offset_influence` | 0.35 | How much the landing spot on the robot steers a block |
 | `block_velocity_influence` | 0.2 | How much the robot's movement steers a block |
@@ -35,7 +38,7 @@ Values you can change in the Godot Inspector to tune how the game feels.
 |---|---|---|
 | `block_charge` / `swing_charge` | 0.05 / 0.10 | Special bar gained per block and per swing |
 | `rage_duration` / `rage_balls` | 3 / 5 | Length of Rage and how many balls it throws |
-| `hitstop_duration` | 0.06 | Freeze when a swing connects, in seconds |
+| `hitstop_duration` | 0.08 | Freeze when a swing connects, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
 
 Lives per stage and the number of stages are constants in `scripts/game_manager.gd`.

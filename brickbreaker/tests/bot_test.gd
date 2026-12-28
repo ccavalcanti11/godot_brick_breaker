@@ -92,10 +92,12 @@ func _check_swing() -> void:
 		var before: float = ball.speed
 		await tap("player_hit")
 		await frames(10)
+		check(not ball._sprite.transform.is_equal_approx(Transform2D.IDENTITY), "the bat deforms the ball")
 		check(game.swings == 1, "a swing hits the ball once")
 		check(signf(ball.direction.x) == side and ball.direction.y < 0.0, "a swing aims up and to side %d" % side)
 		check(ball.current_speed() > before * 1.25, "the speed boost lasts after the hit (%.0f)" % ball.current_speed())
 		await frames(75)
+		check(ball._sprite.transform.is_equal_approx(Transform2D.IDENTITY), "the ball is round again after the hit")
 		check(is_equal_approx(ball.current_speed(), ball.speed), "the boost has faded after a second")
 
 func _check_side_contact() -> void:

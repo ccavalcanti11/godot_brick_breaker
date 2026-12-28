@@ -16,7 +16,7 @@ const StageResultScene = preload("res://scenes/StageResult.tscn")
 @export var rage_balls := 5
 
 # Impact feel
-@export var hitstop_duration := 0.06
+@export var hitstop_duration := 0.08
 @export var shake_decay := 15.0
 
 var state := State.READY
