@@ -28,6 +28,7 @@ const SPRITE_SCALE := 2.0
 
 var aim := 1.0 # -1 is up-left, 1 is up-right
 var raging := false
+var can_swing := false # Off while the ball waits to be launched
 
 var _hit_time_left := 0.0
 var _cooldown_left := 0.0
@@ -78,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	_sprite.rotation_degrees = lerpf(_sprite.rotation_degrees, target_tilt, tilt_speed * delta)
 
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
-	if Input.is_action_just_pressed("player_hit") and _cooldown_left == 0.0:
+	if Input.is_action_just_pressed("player_hit") and can_swing and _cooldown_left == 0.0:
 		_start_swing()
 	if _hit_time_left > 0.0:
 		_hit_time_left -= delta

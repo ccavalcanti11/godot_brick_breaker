@@ -17,6 +17,7 @@ func _initialize() -> void:
 			seed(int(args[2]))
 		await _play_stage(int(args[1]))
 	else:
+		await _check_no_swing_before_launch()
 		await _check_swing()
 		await _check_side_contact()
 		await _check_special_bar_and_rage()
@@ -69,6 +70,18 @@ func place_ball(game: Node, at: Vector2, dir: Vector2) -> Node:
 	game.main_ball.global_position = at
 	game.main_ball._set_direction(dir)
 	return game.main_ball
+
+func _check_no_swing_before_launch() -> void:
+	var game := await open_stage(1)
+	await tap("player_hit")
+	check(game.player._cooldown_left == 0.0, "no swing before the first launch")
+	await place_ball(game, Vector2(700, 580), Vector2.DOWN)
+	await frames(20)
+	await tap("player_hit")
+	check(game.state == 0 and game.player._cooldown_left == 0.0, "no swing before relaunching after a lost ball")
+	await tap("launch_ball")
+	await tap("player_hit")
+	check(game.player._cooldown_left > 0.0, "swinging works after launch")
 
 func _check_swing() -> void:
 	for side in [-1.0, 1.0]:

@@ -59,6 +59,7 @@ func _give_ball() -> void:
 	main_ball.blocked.connect(_on_ball_blocked)
 	ball_container.add_child(main_ball)
 	state = State.READY
+	player.can_swing = false
 	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows     Swing: F     Rage: R when the bar is full")
 
 func _physics_process(delta: float) -> void:
@@ -66,6 +67,7 @@ func _physics_process(delta: float) -> void:
 		main_ball.global_position = player.get_ball_rest_position()
 		if Input.is_action_just_pressed("launch_ball"):
 			state = State.PLAYING
+			player.can_swing = true
 			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
 			ui.show_prompt("")
 	elif state == State.PLAYING:
