@@ -5,11 +5,12 @@ extends CharacterBody2D
 signal blocked # The ball bounced off the robot's body
 
 const PLAYER_LAYER := 3
+const RageTexture = preload("res://assets/sprites/rage_ball.png")
 
-@export var speed := 400.0
-@export var speed_increment := 30.0 # How much speed is gained per interval
+@export var speed := 230.0
+@export var speed_increment := 15.0 # How much speed is gained per interval
 @export var speed_increase_interval := 5.0 # Seconds between speed increases
-@export var max_speed := 800.0
+@export var max_speed := 420.0
 @export var max_angle := 75.0 # Largest angle from vertical, avoids endless flat bounces
 @export var boost_fade_time := 1.0 # Seconds for a swing's extra speed to fade away
 @export var bounces_before_nudge := 14 # Bounces without progress before the path is changed
@@ -27,12 +28,16 @@ const PLAYER_LAYER := 3
 var direction := Vector2.UP
 var launched := false
 var is_rage_ball := false
+var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
+var piercing := false: # While on, the ball smashes through bricks without bouncing
+	set(value):
+		piercing = value
+		_update_color()
 
 var _time_since_increase := 0.0
 var _boost := 1.0
 var _boost_fade_rate := 0.0
 var _idle_bounces := 0
-var _base_scale := 1.0
 var _deform_tween: Tween
 
 @onready var _sprite: Sprite2D = $Sprite2D
@@ -45,13 +50,11 @@ func launch(dir: Vector2) -> void:
 ## Turns this ball into one of the extra balls thrown by the Rage attack.
 func make_rage_ball() -> void:
 	is_rage_ball = true
-	speed = 550.0
+	speed = 300.0
 	speed_increment = 0.0
-	_base_scale = 0.6
-	_deform(1.0)
-	_sprite.modulate = Color(1.0, 0.85, 0.3)
+	_sprite.texture = RageTexture
 	var small := CircleShape2D.new()
-	small.radius = _shape.shape.radius * 0.6
+	small.radius = _shape.shape.radius * 0.625
 	_shape.shape = small
 
 func current_speed() -> float:
@@ -83,12 +86,21 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		_bounce_off_robot(body)
 		return
 
+	if piercing and body.has_method("hit") and body.breakable:
+		add_collision_exception_with(body)
+		body.hit(body.health)
+		return
+
 	var new_direction := direction.bounce(collision.get_normal())
 	_idle_bounces += 1
 	if body.has_method("hit"):
 		if body.breakable:
 			_idle_bounces = 0
-		body.hit()
+			body.hit(1 + bonus_damage)
+			bonus_damage = 0
+			_update_color()
+		else:
+			body.hit()
 	else:
 		Sfx.play("wall")
 	if _idle_bounces >= bounces_before_nudge:
@@ -108,12 +120,24 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	blocked.emit()
 
 ## Called by the robot when its swing connects.
-func swing_hit(dir: Vector2, boost: float) -> void:
+func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
+	if parried:
+		bonus_damage = 1
+		_update_color()
 	_boost = boost
 	_boost_fade_rate = (boost - 1.0) / boost_fade_time
 	_idle_bounces = 0
 	_set_direction(dir)
 	_play_hit_deformation()
+
+## White hot after a parry, blue while piercing
+func _update_color() -> void:
+	if piercing:
+		_sprite.modulate = Color(0.5, 1.5, 3.0)
+	elif bonus_damage > 0:
+		_sprite.modulate = Color(3.0, 3.0, 2.0)
+	else:
+		_sprite.modulate = Color.WHITE
 
 func _play_hit_deformation() -> void:
 	if _deform_tween:
@@ -130,7 +154,7 @@ func _play_hit_deformation() -> void:
 func _deform(length: float) -> void:
 	length = maxf(length, 0.2)
 	var along := Transform2D(direction.angle(), Vector2.ZERO)
-	var squash := Transform2D.IDENTITY.scaled(Vector2(length, 1.0 / sqrt(length)) * _base_scale)
+	var squash := Transform2D.IDENTITY.scaled(Vector2(length, 1.0 / sqrt(length)))
 	_sprite.transform = along * squash * along.affine_inverse()
 
 func _set_direction(dir: Vector2) -> void:

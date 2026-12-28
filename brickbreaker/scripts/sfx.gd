@@ -6,6 +6,7 @@ const SOUNDS := {
 	"wall": "res://assets/sounds/wall.wav",
 	"swing": "res://assets/sounds/swing.wav",
 	"swing_hit": "res://assets/sounds/swing_hit.wav",
+	"parry": "res://assets/sounds/parry.wav",
 	"crack": "res://assets/sounds/crack.wav",
 	"clank": "res://assets/sounds/clank.wav",
 	"brick_break": "res://assets/sounds/bottle-break-2.wav",

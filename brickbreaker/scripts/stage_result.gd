@@ -6,7 +6,7 @@ extends CanvasLayer
 @onready var _next: Button = $Center/VBoxContainer/NextButton
 @onready var _retry: Button = $Center/VBoxContainer/RetryButton
 
-func show_result(won: bool, seconds: float, swings: int, blocks: int) -> void:
+func show_result(won: bool, seconds: float, swings: int, parries: int, blocks: int) -> void:
 	var has_next := won and GameManager.has_next_level()
 	if not won:
 		_title.text = "GAME OVER"
@@ -14,8 +14,8 @@ func show_result(won: bool, seconds: float, swings: int, blocks: int) -> void:
 		_title.text = "STAGE CLEAR!"
 	else:
 		_title.text = "ALL STAGES CLEAR!"
-	_stats.text = "Score: %d\nTime: %d:%02d\nSwing hits: %d\nBlocks: %d" % [
-		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, blocks]
+	_stats.text = "Score: %d\nTime: %d:%02d\nSwing hits: %d (%d parries)\nBlocks: %d" % [
+		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, parries, blocks]
 	_next.visible = has_next
 	# A short wait, so a key still held from playing does not press a button
 	await get_tree().create_timer(0.4).timeout

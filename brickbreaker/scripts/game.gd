@@ -1,5 +1,5 @@
 extends Node2D
-## Runs one stage: launching, scoring, lives, the special bar and Rage.
+## Runs one stage: launching, scoring, lives, the special bar and special attacks.
 
 enum State { READY, PLAYING, ENDED }
 
@@ -10,10 +10,13 @@ const StageResultScene = preload("res://scenes/StageResult.tscn")
 # Special bar, from 0 to 1
 @export var block_charge := 0.05
 @export var swing_charge := 0.10
+@export var parry_charge := 0.20
 
 # Rage attack
 @export var rage_duration := 3.0
-@export var rage_balls := 5
+
+# Pierce attack
+@export var pierce_duration := 2.5
 
 # Impact feel
 @export var hitstop_duration := 0.08
@@ -24,7 +27,9 @@ var main_ball: CharacterBody2D
 var level: Node2D
 var stage_time := 0.0
 var swings := 0
+var parries := 0
 var blocks := 0
+var special_active := false
 
 var _charge := 0.0
 var _shake := 0.0
@@ -60,7 +65,8 @@ func _give_ball() -> void:
 	ball_container.add_child(main_ball)
 	state = State.READY
 	player.can_swing = false
-	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows     Swing: F     Rage: R when the bar is full")
+	var special := String(RobotParts.get_stat("special")).capitalize()
+	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special)
 
 func _physics_process(delta: float) -> void:
 	if state == State.READY:
@@ -73,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	elif state == State.PLAYING:
 		stage_time += delta
 		if Input.is_action_just_pressed("special_attack") and _charge >= 1.0:
-			_start_rage()
+			_start_special()
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - shake_decay * delta)
@@ -91,13 +97,16 @@ func _on_ball_blocked() -> void:
 	blocks += 1
 	_add_charge(block_charge)
 
-func _on_weapon_hit(ball: Node2D) -> void:
+func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 	if ball != main_ball: # Rage balls give no charge, or Rage would refill itself
 		return
 	swings += 1
-	_add_charge(swing_charge)
-	_shake = 3.0
-	_hitstop()
+	if parried:
+		parries += 1
+		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
+	_add_charge(parry_charge if parried else swing_charge)
+	_shake = 4.0 if parried else 2.0
+	_hitstop(hitstop_duration * (1.5 if parried else 1.0))
 
 func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()
@@ -114,24 +123,47 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color) -> void:
 	GameManager.add_score(points)
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
-	_spawn_score_popup(at, points)
+	_spawn_popup(at, str(points), Color.WHITE)
 
-# --- Special bar and Rage ---
+# --- Special bar and special attacks ---
 
 func _add_charge(amount: float) -> void:
-	if player.raging or _charge >= 1.0:
+	if special_active or _charge >= 1.0:
 		return
-	_charge = minf(_charge + amount, 1.0)
+	_charge = minf(_charge + amount * RobotParts.get_stat("charge_rate"), 1.0)
 	if _charge > 0.999: # Ten additions of 0.1 do not add up to exactly 1
 		_charge = 1.0
 		Sfx.play("special_ready", 0.0)
 	special_bar.value = _charge
 
-func _start_rage() -> void:
+func _start_special() -> void:
 	_charge = 0.0
+	special_active = true
+	if RobotParts.get_stat("special") == "pierce":
+		await _pierce()
+	else:
+		await _rage()
+	special_active = false
+	special_bar.value = _charge
+
+## The main ball smashes through bricks for a short time.
+func _pierce() -> void:
+	Sfx.play("rage", 0.0)
+	_shake = 3.0
+	var ball := main_ball
+	ball.piercing = true
+	var bar := create_tween()
+	bar.tween_property(special_bar, "value", 0.0, pierce_duration)
+	await bar.finished
+	if is_instance_valid(ball):
+		ball.piercing = false
+
+## The robot grows and throws extra balls. Losing one costs no life.
+func _rage() -> void:
 	player.set_raging(true)
 	Sfx.play("rage", 0.0)
-	_shake = 5.0
+	_shake = 4.0
+	var rage_balls: int = RobotParts.get_stat("rage_balls")
 	var throw_gap := rage_duration / rage_balls
 	for i in rage_balls:
 		if state == State.ENDED:
@@ -141,7 +173,6 @@ func _start_rage() -> void:
 		# The second argument makes the timer wait while the game is paused
 		await get_tree().create_timer(throw_gap, false, true).timeout
 	player.set_raging(false)
-	special_bar.value = _charge
 
 func _throw_rage_ball() -> void:
 	var ball := BallScene.instantiate()
@@ -163,17 +194,17 @@ func _end_stage(won: bool) -> void:
 	player.set_physics_process(false)
 	var result := StageResultScene.instantiate()
 	add_child(result)
-	result.show_result(won, stage_time, swings, blocks)
+	result.show_result(won, stage_time, swings, parries, blocks)
 
 # --- Impact effects ---
 
 ## A brief freeze that makes a swing feel heavy. It stops only the ball and the robot,
 ## so it can never interfere with the pause menu.
-func _hitstop() -> void:
+func _hitstop(seconds: float) -> void:
 	var ball := main_ball
 	ball.set_physics_process(false)
 	player.set_physics_process(false)
-	await get_tree().create_timer(hitstop_duration, false, true).timeout
+	await get_tree().create_timer(seconds, false, true).timeout
 	if is_instance_valid(ball):
 		ball.set_physics_process(true)
 	if state != State.ENDED:
@@ -188,21 +219,24 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	debris.amount = 10
 	debris.lifetime = 0.5
 	debris.spread = 180.0
-	debris.gravity = Vector2(0, 500)
-	debris.initial_velocity_min = 60.0
-	debris.initial_velocity_max = 180.0
-	debris.scale_amount_min = 3.0
-	debris.scale_amount_max = 5.0
+	debris.gravity = Vector2(0, 300)
+	debris.initial_velocity_min = 30.0
+	debris.initial_velocity_max = 110.0
+	debris.scale_amount_min = 2.0
+	debris.scale_amount_max = 3.0
 	debris.finished.connect(debris.queue_free)
 	add_child(debris)
 	debris.emitting = true
 
-func _spawn_score_popup(at: Vector2, points: int) -> void:
+func _spawn_popup(at: Vector2, text: String, color: Color) -> void:
 	var popup := Label.new()
-	popup.text = str(points)
-	popup.position = at - Vector2(14, 12)
+	popup.text = text
+	popup.modulate = color
+	popup.size.x = 60.0
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.position = at - Vector2(30, 6)
 	add_child(popup)
 	var tween := popup.create_tween().set_parallel()
-	tween.tween_property(popup, "position:y", at.y - 40.0, 0.5)
+	tween.tween_property(popup, "position:y", at.y - 26.0, 0.5)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.5)
 	tween.chain().tween_callback(popup.queue_free)

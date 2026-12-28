@@ -14,9 +14,9 @@ const BRICKS := {
 
 @export var stage_name := ""
 @export_multiline var layout := ""
-@export var cell_size := Vector2(36, 20)
-@export var top := 90.0
-@export var center_x := 400.0
+@export var cell_size := Vector2(32, 16)
+@export var top := 48.0
+@export var center_x := 320.0
 
 var bricks_left := 0
 

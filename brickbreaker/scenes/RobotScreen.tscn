@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://bq7thiag7cwkt"]
+
+[ext_resource type="Script" uid="uid://dj2aoo8bbdbq4" path="res://scripts/robot_screen.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bbvu2vpkufkoq" path="res://scenes/RobotVisual.tscn" id="2_visual"]
+
+[node name="RobotScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_script")
+
+[node name="Title" type="Label" parent="."]
+offset_top = 24.0
+offset_right = 640.0
+offset_bottom = 56.0
+theme_override_font_sizes/font_size = 24
+text = "ROBOT PARTS"
+horizontal_alignment = 1
+
+[node name="RobotVisual" parent="." instance=ExtResource("2_visual")]
+position = Vector2(160, 250)
+scale = Vector2(3, 3)
+
+[node name="Rows" type="VBoxContainer" parent="."]
+offset_left = 330.0
+offset_top = 82.0
+offset_right = 560.0
+offset_bottom = 210.0
+theme_override_constants/separation = 8
+
+[node name="HeadButton" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(230, 26)
+layout_mode = 2
+text = "Head"
+
+[node name="ArmsButton" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(230, 26)
+layout_mode = 2
+text = "Arms"
+
+[node name="LegsButton" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(230, 26)
+layout_mode = 2
+text = "Legs"
+
+[node name="CoreButton" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(230, 26)
+layout_mode = 2
+text = "Core"
+
+[node name="Info" type="Label" parent="."]
+offset_left = 330.0
+offset_top = 224.0
+offset_right = 600.0
+offset_bottom = 260.0
+
+[node name="Hint" type="Label" parent="."]
+offset_left = 330.0
+offset_top = 268.0
+offset_right = 600.0
+offset_bottom = 280.0
+modulate = Color(1, 1, 1, 0.6)
+text = "Left / right: change part"
+
+[node name="BackButton" type="Button" parent="."]
+offset_left = 330.0
+offset_top = 296.0
+offset_right = 400.0
+offset_bottom = 316.0
+text = "BACK"
+
+[connection signal="pressed" from="BackButton" to="." method="_on_back_button_pressed"]

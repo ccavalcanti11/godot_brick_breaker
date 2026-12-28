@@ -2,16 +2,31 @@
 
 Values you can change in the Godot Inspector to tune how the game feels.
 
+The screen is 640×360 and scales by whole numbers. Bricks sit on a 32×16 grid.
+
+## Robot parts: `scripts/robot_parts.gd`
+
+`BASE` holds the robot's normal stats, and `PARTS` lists the parts for each slot with only the
+stats they change. A part's place in the list is also its frame in the slot's sprite sheet.
+
+| Stat | Default | What it does |
+|---|---|---|
+| `parry_window` | 0.05 | How exact a parry must be, in seconds |
+| `swing_boost` | 1.5 | Ball speed multiplier after a swing |
+| `swing_reach` | 1.0 | Swing width multiplier |
+| `swing_cooldown` | 0.5 | Seconds between the start of two swings |
+| `max_speed` / `acceleration` | 320 / 1600 | Robot movement |
+| `charge_rate` | 1.0 | Multiplier for everything that fills the special bar |
+| `special` | rage | Special attack: `rage` or `pierce` |
+| `rage_balls` | 5 | Balls thrown by Rage |
+
 ## Robot: `scenes/Player.tscn`
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `max_speed` | 400 | Top movement speed, in pixels per second |
-| `acceleration` / `deceleration` | 2000 / 2600 | How fast the robot starts and stops |
-| `weapon_size` | 110 × 56 | Size of the area a swing can hit |
+| `deceleration` | 2100 | How fast the robot stops |
+| `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
-| `hit_cooldown` | 0.5 | Seconds between the start of two swings |
-| `weapon_hit_boost` | 1.5 | Ball speed multiplier after a swing |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle |
 | `rage_scale` | 1.35 | Size of the robot during Rage |
@@ -20,8 +35,8 @@ Values you can change in the Godot Inspector to tune how the game feels.
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `speed` / `max_speed` | 400 / 800 | Starting speed and limit |
-| `speed_increment` | 30 | Speed gained every interval |
+| `speed` / `max_speed` | 230 / 420 | Starting speed and limit |
+| `speed_increment` | 15 | Speed gained every interval |
 | `speed_increase_interval` | 5 | Seconds between speed gains |
 | `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
 | `hit_squash` / `hit_stretch` | 0.4 / 1.9 | Ball length when the bat flattens it, then as it shoots away (1 = round) |
@@ -36,8 +51,8 @@ Values you can change in the Godot Inspector to tune how the game feels.
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `block_charge` / `swing_charge` | 0.05 / 0.10 | Special bar gained per block and per swing |
-| `rage_duration` / `rage_balls` | 3 / 5 | Length of Rage and how many balls it throws |
+| `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
+| `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `hitstop_duration` | 0.08 | Freeze when a swing connects, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
 

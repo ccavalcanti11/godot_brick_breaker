@@ -24,17 +24,17 @@ theme_override_constants/h_separation = 20
 columns = 3
 
 [node name="Level1Button" type="Button" parent="GridContainer"]
-custom_minimum_size = Vector2(140, 80)
+custom_minimum_size = Vector2(90, 48)
 layout_mode = 2
 text = "LEVEL 1"
 
 [node name="Level2Button" type="Button" parent="GridContainer"]
-custom_minimum_size = Vector2(140, 80)
+custom_minimum_size = Vector2(90, 48)
 layout_mode = 2
 text = "LEVEL 2"
 
 [node name="Level3Button" type="Button" parent="GridContainer"]
-custom_minimum_size = Vector2(140, 80)
+custom_minimum_size = Vector2(90, 48)
 layout_mode = 2
 text = "LEVEL 3"
 
@@ -44,9 +44,9 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -51.0
-offset_right = 90.0
-offset_bottom = -20.0
+offset_top = -36.0
+offset_right = 70.0
+offset_bottom = -16.0
 grow_vertical = 0
 text = "BACK"
 

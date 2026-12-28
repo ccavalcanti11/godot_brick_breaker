@@ -8,12 +8,12 @@
 script = ExtResource("1_s0nni")
 
 [node name="Camera2D" type="Camera2D" parent="."]
-position = Vector2(400, 300)
+position = Vector2(320, 180)
 
 [node name="UI" parent="." instance=ExtResource("1_78awf")]
 
 [node name="Player" parent="." instance=ExtResource("1_ibkli")]
-position = Vector2(400, 570)
+position = Vector2(320, 345)
 
 [node name="LevelContainer" type="Node" parent="."]
 

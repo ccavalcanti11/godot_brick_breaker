@@ -1,7 +1,7 @@
 extends Node2D
 ## The small charge bar drawn under the robot.
 
-const SIZE := Vector2(72, 8)
+const SIZE := Vector2(48, 5)
 
 var value := 0.0: # From 0 to 1
 	set(new_value):
@@ -18,7 +18,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var box := Rect2(-SIZE / 2.0, SIZE)
-	draw_rect(box.grow(2), Color("0d1220"))
+	draw_rect(box.grow(1), Color("0d1220"))
 	draw_rect(box, Color("2b3350"))
 	var color := Color("4cc9f0")
 	if value >= 1.0:

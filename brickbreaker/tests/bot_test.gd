@@ -6,10 +6,14 @@ extends SceneTree
 
 var failures := 0
 var gm: Node
+var parts: Node
 
 func _initialize() -> void:
 	seed(7)
 	gm = root.get_node("GameManager")
+	parts = root.get_node("RobotParts")
+	parts.saving_enabled = false
+	_equip()
 	var args := OS.get_cmdline_user_args()
 	await process_frame
 	if args.size() >= 2 and args[0] == "play":
@@ -20,7 +24,10 @@ func _initialize() -> void:
 		await _check_no_swing_before_launch()
 		await _check_swing()
 		await _check_side_contact()
+		await _check_parry()
 		await _check_special_bar_and_rage()
+		await _check_parts()
+		await _check_robot_screen()
 		await _check_pause()
 		await _check_game_over_and_retry()
 		await _check_stage_clear()
@@ -32,6 +39,9 @@ func check(ok: bool, what: String) -> void:
 	print(("ok    " if ok else "FAIL  ") + what)
 	if not ok:
 		failures += 1
+
+func _equip(head := 0, arms := 0, legs := 0, core := 0) -> void:
+	parts.equipped = {"head": head, "arms": arms, "legs": legs, "core": core}
 
 func frames(count: int) -> void:
 	for i in count:
@@ -75,7 +85,7 @@ func _check_no_swing_before_launch() -> void:
 	var game := await open_stage(1)
 	await tap("player_hit")
 	check(game.player._cooldown_left == 0.0, "no swing before the first launch")
-	await place_ball(game, Vector2(700, 580), Vector2.DOWN)
+	await place_ball(game, Vector2(560, 350), Vector2.DOWN)
 	await frames(20)
 	await tap("player_hit")
 	check(game.state == 0 and game.player._cooldown_left == 0.0, "no swing before relaunching after a lost ball")
@@ -87,7 +97,7 @@ func _check_swing() -> void:
 	for side in [-1.0, 1.0]:
 		var game := await open_stage(1)
 		var player: Node2D = game.player
-		var ball := await place_ball(game, player.global_position + Vector2(0, -130), Vector2.DOWN)
+		var ball := await place_ball(game, player.global_position + Vector2(0, -115), Vector2.DOWN)
 		player.aim = side
 		var before: float = ball.speed
 		await tap("player_hit")
@@ -100,16 +110,89 @@ func _check_swing() -> void:
 		check(ball._sprite.transform.is_equal_approx(Transform2D.IDENTITY), "the ball is round again after the hit")
 		check(is_equal_approx(ball.current_speed(), ball.speed), "the boost has faded after a second")
 
+## Drops the ball into reach and swings after waiting for a number of frames
+func _swing_after(wait: int) -> Node:
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	await place_ball(game, player.global_position + Vector2(0, -140), Vector2.DOWN)
+	await frames(3) # Let the swing area notice that the ball moved away
+	while player._time_in_reach.is_empty():
+		await physics_frame
+	await frames(wait)
+	await tap("player_hit")
+	check(game.swings == 1, "a swing %d frames after the ball arrives connects" % wait)
+	return game
+
+func _check_parry() -> void:
+	var game := await _swing_after(0)
+	check(game.parries == 1 and is_equal_approx(game._charge, 0.2), "swinging as the ball arrives is a parry and charges 20%")
+	check(game.main_ball.bonus_damage == 1, "a parry gives the ball 1 extra damage")
+	var purple: Node
+	for brick in game.level.get_node("Bricks").get_children():
+		if brick.points == 250:
+			purple = brick
+	game.main_ball.global_position = purple.global_position + Vector2(0, 24)
+	game.main_ball._set_direction(Vector2.UP)
+	await frames(12)
+	check(not is_instance_valid(purple) and game.main_ball.bonus_damage == 0, "a parried ball breaks a purple brick in one hit")
+	game = await _swing_after(5)
+	check(game.parries == 0 and is_equal_approx(game._charge, 0.1), "a late swing is a normal hit and charges 10%")
+
+func _check_parts() -> void:
+	_equip(1, 1, 1, 1)
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	check(player.max_speed == 400.0 and player._acceleration == 900.0, "legs change speed and acceleration")
+	check(player._reach == 1.3 and player._hit_cooldown == 0.65, "arms change reach and time between swings")
+	check(player._parry_window == 0.09 and player._hit_boost == 1.3, "the head changes parry window and boost")
+	await tap("launch_ball")
+	game._add_charge(0.1)
+	check(is_equal_approx(game._charge, 0.08), "the core changes how fast the bar fills")
+	for i in 12:
+		game._add_charge(0.1)
+	game.main_ball.global_position = Vector2(192, 120)
+	game.main_ball._set_direction(Vector2.UP)
+	var before: int = game.level.bricks_left
+	await tap("special_attack")
+	await frames(16)
+	check(before - game.level.bricks_left >= 2 and game.main_ball.direction.y < 0.0, "Pierce smashes through bricks without bouncing")
+	_equip(0, 0, 0, 2)
+	game = await open_stage(1)
+	await tap("launch_ball")
+	for i in 7:
+		game._add_charge(0.1)
+	await tap("special_attack")
+	var thrown := 0
+	for i in 170:
+		game.main_ball.global_position = Vector2(320, 200)
+		thrown = maxi(thrown, game.ball_container.get_child_count() - 1)
+		await physics_frame
+	check(thrown <= 3 and thrown > 0, "the turbo core throws fewer balls")
+	_equip()
+
+func _check_robot_screen() -> void:
+	change_scene_to_file("res://scenes/RobotScreen.tscn")
+	await frames(5)
+	await send_action("ui_right")
+	check(parts.equipped["head"] == 1, "right picks the next part")
+	await send_action("ui_left")
+	await send_action("ui_left")
+	check(parts.equipped["head"] == 2, "left goes back and wraps around")
+	await send_action("ui_down")
+	await send_action("ui_right")
+	check(parts.equipped["arms"] == 1, "down moves to the next slot")
+	_equip()
+
 func _check_side_contact() -> void:
 	var stuck := false
 	for side in [-1.0, 1.0]:
-		for height in [8.0, 20.0, 35.0, 50.0]:
+		for height in [4.0, 14.0, 26.0, 40.0]:
 			var game := await open_stage(1)
 			var player: Node2D = game.player
-			var ball := await place_ball(game, player.global_position + Vector2(side * 70.0, -height - 25.0), Vector2(-side, 1))
+			var ball := await place_ball(game, player.global_position + Vector2(side * 50.0, -height - 12.0), Vector2(-side, 1))
 			Input.action_press("move_right" if side > 0 else "move_left")
 			await frames(45)
-			if is_instance_valid(ball) and ball.global_position.distance_to(player.global_position) < 90.0:
+			if is_instance_valid(ball) and ball.global_position.distance_to(player.global_position) < 70.0:
 				stuck = true
 	check(not stuck, "the ball never sticks to the side of the robot")
 
@@ -126,15 +209,15 @@ func _check_special_bar_and_rage() -> void:
 	var most := 0
 	var lives: int = gm.current_lives
 	for i in 200:
-		game.main_ball.global_position = Vector2(400, 300) # Keep the main ball safe
+		game.main_ball.global_position = Vector2(320, 200) # Keep the main ball safe
 		most = maxi(most, game.ball_container.get_child_count())
 		await physics_frame
 	check(not game.player.raging and game.player._size == 1.0, "Rage ends and the robot shrinks back")
 	for ball in game.ball_container.get_children():
 		if ball != game.main_ball:
-			ball.global_position = Vector2(700, 590)
+			ball.global_position = Vector2(560, 352)
 			ball._set_direction(Vector2.DOWN)
-	game.main_ball.global_position = Vector2(400, 300)
+	game.main_ball.global_position = Vector2(320, 200)
 	await frames(15)
 	check(most >= 4, "Rage throws extra balls (%d in play at once)" % most)
 	check(gm.current_lives == lives, "losing a Rage ball costs no life")
@@ -155,7 +238,7 @@ func _check_game_over_and_retry() -> void:
 	var game := await open_stage(2)
 	gm.add_score(100)
 	for i in 3:
-		await place_ball(game, Vector2(700, 580), Vector2.DOWN)
+		await place_ball(game, Vector2(560, 350), Vector2.DOWN)
 		await frames(20)
 		check(gm.current_lives == 2 - i, "losing the ball costs a life (%d left)" % gm.current_lives)
 	check(game.state == 2 and game.has_node("StageResult"), "no lives left shows the game over screen")
@@ -184,6 +267,7 @@ func _play_stage(number: int) -> void:
 	var game := await open_stage(number)
 	var error := 0.0
 	var wants_swing := true
+	var swing_distance := 92.0
 	var rages := 0
 	var was_falling := false
 	var was_raging := false
@@ -197,33 +281,34 @@ func _play_stage(number: int) -> void:
 		var player: Node2D = game.player
 		var falling: bool = ball.direction.y > 0.0
 		if falling and not was_falling:
-			error = randf_range(-25.0, 25.0)
+			error = randf_range(-20.0, 20.0)
 			wants_swing = randf() < 0.7
+			swing_distance = randf_range(66.0, 125.0) # Early, late or just right
 		was_falling = falling
 		var target := ball.global_position.x # Follow the ball while it rises
 		if falling:
-			var drop: float = player.global_position.y - (70.0 if wants_swing else 45.0) - ball.global_position.y
+			var drop: float = player.global_position.y - (65.0 if wants_swing else 40.0) - ball.global_position.y
 			var x: float = ball.global_position.x + ball.direction.x / ball.direction.y * maxf(drop, 0.0)
-			target = 24.0 + pingpong(x - 24.0, 752.0) + error
+			target = 15.0 + pingpong(x - 15.0, 610.0) + error
 		var gap: float = target - player.global_position.x
 		Input.action_release("move_left")
 		Input.action_release("move_right")
-		if absf(gap) > 10.0:
+		if absf(gap) > 6.0:
 			Input.action_press("move_right" if gap > 0.0 else "move_left")
-		var near: bool = ball.global_position.y > player.global_position.y - 125.0
+		var near: bool = ball.global_position.y > player.global_position.y - swing_distance
 		if falling and near and wants_swing and i % 2 == 0:
 			Input.action_press("player_hit")
 		else:
 			Input.action_release("player_hit")
-		if game._charge >= 1.0 and not game.player.raging:
+		if game._charge >= 1.0 and not game.special_active:
 			Input.action_press("special_attack")
 		else:
 			Input.action_release("special_attack")
-		if game.player.raging and not was_raging:
+		if game.special_active and not was_raging:
 			rages += 1
-		was_raging = game.player.raging
+		was_raging = game.special_active
 		await physics_frame
-	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d, blocks %d, rages %d, score %d" % [
+	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if game.level.bricks_left == 0 else "lost", game.stage_time, gm.current_lives,
-		game.level.bricks_left, game.swings, game.blocks, rages, gm.current_score])
+		game.level.bricks_left, game.swings, game.parries, game.blocks, rages, gm.current_score])
 	check(game.state == 2, "the stage reached an end")
