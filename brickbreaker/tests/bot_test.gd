@@ -26,6 +26,7 @@ func _initialize() -> void:
 		await _check_side_contact()
 		await _check_parry()
 		await _check_special_bar_and_rage()
+		await _check_special_ends_with_the_ball()
 		await _check_parts()
 		await _check_robot_screen()
 		await _check_menu_keys()
@@ -143,6 +144,30 @@ func _check_parry() -> void:
 	check(not is_instance_valid(purple) and game.main_ball.bonus_damage == 0, "a parried ball breaks a purple brick in one hit")
 	game = await _swing_after(5)
 	check(game.parries == 0 and is_equal_approx(game._charge, 0.1), "a late swing is a normal hit and charges 10%")
+
+## Losing the main ball during a special must leave nothing of it behind
+func _check_special_ends_with_the_ball() -> void:
+	for core in [0, 1]:
+		_equip(0, 0, 0, core)
+		var game := await open_stage(1)
+		await tap("launch_ball")
+		for i in 13:
+			game._add_charge(0.1)
+		await tap("special_attack")
+		for i in 80:
+			game.main_ball.global_position = Vector2(320, 200)
+			await physics_frame
+		await place_ball(game, Vector2(560, 350), Vector2.DOWN)
+		await frames(20)
+		var special: String = parts.get_stat("special")
+		check(game.state == 0 and game.ball_container.get_child_count() == 1, "%s: only the new ball is left after losing the main ball" % special)
+		check(not game.player.raging and not game.special_active and game.special_bar.value == 0.0, "%s ends when the main ball is lost" % special)
+		await tap("launch_ball") # Relaunch at once, before the next Rage ball was due
+		for i in 60:
+			game.main_ball.global_position = Vector2(320, 200)
+			await physics_frame
+		check(game.ball_container.get_child_count() == 1, "%s does not continue after relaunching" % special)
+	_equip()
 
 func _check_parts() -> void:
 	_equip(1, 1, 1, 1)

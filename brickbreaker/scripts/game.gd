@@ -32,6 +32,7 @@ var special_active := false
 
 var _charge := 0.0
 var _shake := 0.0
+var _pierce_timer: Tween
 
 @onready var player = $Player
 @onready var ball_container = $BallContainer
@@ -111,6 +112,8 @@ func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()
 	if ball != main_ball or state != State.PLAYING:
 		return
+	_clear_balls()
+	_cancel_special()
 	GameManager.lose_life()
 	Sfx.play("ball_lost")
 	if GameManager.current_lives > 0:
@@ -123,6 +126,10 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color) -> void:
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
 	_spawn_popup(at, str(points), Color.WHITE)
+
+func _clear_balls() -> void:
+	for ball in ball_container.get_children():
+		ball.queue_free()
 
 # --- Special bar and special attacks ---
 
@@ -145,15 +152,23 @@ func _start_special() -> void:
 	special_active = false
 	special_bar.value = _charge
 
+## Losing the main ball also ends the special attack.
+func _cancel_special() -> void:
+	if _pierce_timer:
+		_pierce_timer.kill()
+	special_active = false
+	player.set_raging(false)
+	special_bar.value = _charge
+
 ## The main ball smashes through bricks for a short time.
 func _pierce() -> void:
 	Sfx.play("rage", 0.0)
 	_shake = 3.0
 	var ball := main_ball
 	ball.piercing = true
-	var bar := create_tween()
-	bar.tween_property(special_bar, "value", 0.0, pierce_duration)
-	await bar.finished
+	_pierce_timer = create_tween()
+	_pierce_timer.tween_property(special_bar, "value", 0.0, pierce_duration)
+	await _pierce_timer.finished
 	if is_instance_valid(ball):
 		ball.piercing = false
 
@@ -163,10 +178,11 @@ func _rage() -> void:
 	Sfx.play("rage", 0.0)
 	_shake = 4.0
 	var rage_balls: int = RobotParts.get_stat("rage_balls")
+	var ball_at_start := main_ball
 	var throw_gap := rage_duration / rage_balls
 	for i in rage_balls:
-		if state == State.ENDED:
-			break
+		if state != State.PLAYING or main_ball != ball_at_start:
+			return # The main ball was lost or the stage ended
 		_throw_rage_ball()
 		special_bar.value = 1.0 - float(i + 1) / rage_balls
 		# The second argument makes the timer wait while the game is paused
@@ -188,8 +204,8 @@ func _end_stage(won: bool) -> void:
 	state = State.ENDED
 	ui.show_prompt("")
 	Sfx.play("stage_clear" if won else "game_over", 0.0)
-	for ball in ball_container.get_children():
-		ball.queue_free()
+	_clear_balls()
+	_cancel_special()
 	player.set_physics_process(false)
 	var result := StageResultScene.instantiate()
 	add_child(result)
