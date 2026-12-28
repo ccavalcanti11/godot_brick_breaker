@@ -1,11 +1,13 @@
-[gd_scene load_steps=3 format=3 uid="uid://d1mjwi6lp3x8q"]
+[gd_scene format=3 uid="uid://d1mjwi6lp3x8q"]
 
 [ext_resource type="Script" uid="uid://bwluogmhe5ue6" path="res://scripts/death_zone.gd" id="1_orcw8"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bwv4p"]
-size = Vector2(800, 20)
+size = Vector2(1200, 20)
 
 [node name="DeathZone" type="Area2D"]
+collision_layer = 0
+collision_mask = 8
 script = ExtResource("1_orcw8")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

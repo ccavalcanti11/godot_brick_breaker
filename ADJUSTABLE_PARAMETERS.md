@@ -1,250 +1,61 @@
 # Adjustable Game Parameters
 
-This document lists all configurable parameters in the Brick Breaker game. These parameters can be adjusted in the Godot editor to fine-tune gameplay feel, difficulty, and visual effects.
+Values you can change in the Godot Inspector to tune how the game feels.
 
----
+## Robot: `scenes/Player.tscn`
 
-## Table of Contents
-- [Player / Paddle Parameters](#player--paddle-parameters)
-- [Ball Parameters](#ball-parameters)
-- [Brick Parameters](#brick-parameters)
-- [Game Manager Parameters](#game-manager-parameters)
-- [Camera & Effects Parameters](#camera--effects-parameters)
+| Parameter | Default | What it does |
+|---|---|---|
+| `max_speed` | 400 | Top movement speed, in pixels per second |
+| `acceleration` / `deceleration` | 2000 / 2600 | How fast the robot starts and stops |
+| `weapon_size` | 110 × 56 | Size of the area a swing can hit |
+| `hit_duration` | 0.2 | Seconds a swing can hit the ball |
+| `hit_cooldown` | 0.5 | Seconds between the start of two swings |
+| `weapon_hit_boost` | 1.5 | Ball speed multiplier after a swing |
+| `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
+| `swing_angle_spread` | 14 | How much the hit position changes that angle |
+| `rage_scale` | 1.35 | Size of the robot during Rage |
 
----
+## Ball: `scenes/Ball.tscn`
 
-## Player / Paddle Parameters
-**Script:** `scripts/player.gd`  
-**Node:** Player (CharacterBody2D)
+| Parameter | Default | What it does |
+|---|---|---|
+| `speed` / `max_speed` | 400 / 800 | Starting speed and limit |
+| `speed_increment` | 30 | Speed gained every interval |
+| `speed_increase_interval` | 5 | Seconds between speed gains |
+| `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
+| `max_angle` | 75 | Flattest angle allowed, in degrees from vertical |
+| `block_offset_influence` | 0.35 | How much the landing spot on the robot steers a block |
+| `block_velocity_influence` | 0.2 | How much the robot's movement steers a block |
+| `bounces_before_nudge` | 14 | Bounces without progress before the ball's path is changed |
 
-### Movement Settings
+## Stage rules: `scenes/Game.tscn`
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `max_speed` | float | 400.0 | Maximum horizontal movement speed of the paddle |
-| `acceleration` | float | 2000.0 | How quickly the paddle speeds up when input is pressed |
-| `deceleration` | float | 1800.0 | How quickly the paddle slows down when input is released |
-| `friction` | float | 800.0 | Additional slowdown applied when there's no input for natural feel |
+| Parameter | Default | What it does |
+|---|---|---|
+| `block_charge` / `swing_charge` | 0.05 / 0.10 | Special bar gained per block and per swing |
+| `rage_duration` / `rage_balls` | 3 / 5 | Length of Rage and how many balls it throws |
+| `hitstop_duration` | 0.06 | Freeze when a swing connects, in seconds |
+| `shake_decay` | 15 | How fast camera shake stops |
 
-### Visual Feel Settings
+Lives per stage and the number of stages are constants in `scripts/game_manager.gd`.
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `tilt_amount` | float | 15.0 | Maximum tilt angle (in degrees) when the paddle is moving |
-| `tilt_speed` | float | 8.0 | How quickly the paddle rotates to the target tilt angle |
-| `float_amplitude` | float | 3.0 | Height of the subtle floating/hovering motion in pixels |
-| `float_frequency` | float | 2.0 | Speed of the floating sine wave animation |
+## Bricks: `scenes/*Brick.tscn`
 
-### Weapon Hit Settings
+Each brick type has its own `health`, `points`, `breakable` and `debris_color`.
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `weapon_forward_offset` | float | 20.0 | Distance above the player where the weapon hitbox is positioned |
-| `weapon_width` | float | 20.0 | Width of the weapon swing hitbox |
-| `weapon_thickness` | float | 8.0 | Thickness (height) of the weapon hitbox |
-| `hit_duration` | float | 0.2 | How long (in seconds) the weapon hitbox stays active after activation |
-| `hit_cooldown` | float | 0.5 | Cooldown time (in seconds) before the weapon can be used again |
-| `weapon_hit_boost` | float | 1.5 | Velocity multiplier applied to the ball when hit by the weapon |
+## Stages: `scenes/levels/Level1.tscn` to `Level3.tscn`
 
-### Impact Feel Settings
+Each stage is drawn with letters in its `layout` property, one letter per brick:
+`B` basic, `P` purple, `A` armoured, `S` solid (cannot break), `.` empty.
+To add a stage, copy a level scene as `Level4.tscn`, raise `STAGE_COUNT` in
+`scripts/game_manager.gd` and add a button to `scenes/LevelSelect.tscn`.
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `hitstop_duration` | float | 0.08 | Duration of the freeze-frame effect on weapon impact (seconds) |
-| `impact_scale_amount` | float | 1.15 | Scale multiplier for the paddle when weapon hits (1.0 = no change) |
-| `impact_scale_duration` | float | 0.12 | Duration of the impact scale animation (seconds) |
-| `shake_intensity` | float | 8.0 | Camera shake intensity when weapon hits the ball (in pixels) |
+## Automatic checks
 
-**Tips:**
-- Increase `weapon_hit_boost` for more aggressive gameplay
-- Increase `hitstop_duration` for a heavier, more deliberate impact feel
-- Increase `shake_intensity` for more dramatic visual feedback
-- Adjust `max_speed` to control difficulty (faster = harder to control)
+From the `brickbreaker` folder:
 
----
-
-## Ball Parameters
-**Script:** `scripts/ball.gd`  
-**Node:** Ball (RigidBody2D)
-
-### Speed Settings
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `speed` | int | 400 | Initial speed of the ball in pixels per second |
-| `min_vertical_speed` | int | 100 | Minimum vertical velocity to prevent purely horizontal bouncing |
-| `speed_increment` | int | 30 | Amount speed increases each interval |
-| `max_speed` | int | 800 | Maximum speed the ball can reach |
-| `speed_increase_interval` | float | 5.0 | Time (in seconds) between automatic speed increases |
-
-### Impact Feel Settings
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `impact_scale_amount` | float | 1.25 | Scale multiplier when hit by weapon (creates squash/stretch effect) |
-| `impact_scale_duration` | float | 0.15 | Duration of the impact scale animation (seconds) |
-
-**Tips:**
-- Lower `speed` and `max_speed` for easier gameplay
-- Increase `speed_increase_interval` to reduce difficulty scaling
-- Adjust `min_vertical_speed` if the ball gets stuck bouncing horizontally
-- Higher `impact_scale_amount` makes weapon hits more visually satisfying
-
----
-
-## Brick Parameters
-**Script:** `scripts/brick.gd`  
-**Node:** Brick (StaticBody2D)
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `health` | int | 1 | Number of hits required to destroy the brick |
-
-**Tips:**
-- Set `health` to higher values for tougher bricks
-- Different brick types can have different health values
-- Purple bricks may have different default values
-
----
-
-## Game Manager Parameters
-**Script:** `scripts/game_manager.gd`  
-**Autoload:** Global singleton
-
-### Initial Values
-
-| Variable | Type | Default | Description |
-|----------|------|---------|-------------|
-| `current_score` | int | 0 | Starting score value |
-| `current_lives` | int | 5 | Number of lives the player starts with |
-| `current_level` | int | 1 | Starting level number |
-
-**Tips:**
-- Adjust `current_lives` to change game difficulty
-- These are initial values; modify them in the script for different starting conditions
-
----
-
-## Camera & Effects Parameters
-**Script:** `scripts/game.gd`  
-**Node:** Game scene
-
-### Camera Shake Settings
-
-| Variable | Type | Default | Description |
-|----------|------|---------|-------------|
-| `shake_intensity` | float | 0.0 (runtime) | Current shake intensity (controlled by weapon hits) |
-| `shake_decay` | float | 5.0 | How quickly the camera shake effect fades out |
-
-**Notes:**
-- Camera shake is triggered by weapon hits through signals
-- The shake intensity is passed from the player script via the `weapon_hit` signal
-- Adjust `shake_decay` in the code if you want longer/shorter shake effects
-
----
-
-## Physics Material Settings
-**Location:** Ball script `_ready()` function
-
-The ball uses a custom physics material for perfect bouncing:
-
-```gdscript
-var physics_mat = PhysicsMaterial.new()
-physics_mat.bounce = 1.0  # Perfect bounce (no energy loss)
-physics_mat.friction = 0.0  # No friction
 ```
-
-**Tips:**
-- `bounce = 1.0` creates classic brick breaker physics
-- Lower bounce values (0.8-0.95) create more realistic but potentially frustrating gameplay
-- Non-zero friction values can add unpredictable movement
-
----
-
-## Recommended Parameter Sets
-
-### Easy Mode
+godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rules
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
 ```
-Player:
-  max_speed: 350.0
-  
-Ball:
-  speed: 350
-  max_speed: 650
-  speed_increase_interval: 7.0
-
-Game Manager:
-  current_lives: 7
-```
-
-### Hard Mode
-```
-Player:
-  max_speed: 450.0
-  weapon_hit_boost: 1.3
-  
-Ball:
-  speed: 450
-  max_speed: 900
-  speed_increase_interval: 3.0
-
-Game Manager:
-  current_lives: 3
-```
-
-### Impact Feel - Subtle
-```
-Player:
-  hitstop_duration: 0.05
-  impact_scale_amount: 1.08
-  shake_intensity: 4.0
-  
-Ball:
-  impact_scale_amount: 1.15
-```
-
-### Impact Feel - Extreme
-```
-Player:
-  hitstop_duration: 0.12
-  impact_scale_amount: 1.25
-  shake_intensity: 15.0
-  
-Ball:
-  impact_scale_amount: 1.4
-```
-
----
-
-## How to Adjust Parameters
-
-1. **In Godot Editor:**
-   - Select the node (e.g., Player, Ball)
-   - Look in the Inspector panel
-   - Find the exported parameters under the script properties
-   - Adjust values and test in real-time
-
-2. **In Code:**
-   - Open the respective `.gd` script file
-   - Find the `@export` variable declarations
-   - Modify the default values
-   - Save and reload the scene
-
-3. **At Runtime (Advanced):**
-   - Access parameters via code: `$Player.max_speed = 500.0`
-   - Useful for difficulty scaling or power-ups
-
----
-
-## Testing Tips
-
-- **Movement Feel:** Adjust `max_speed`, `acceleration`, and `deceleration` together for cohesive feel
-- **Visual Polish:** Fine-tune `tilt_amount`, `float_amplitude`, and scale amounts for satisfying animations
-- **Impact Weight:** Balance `hitstop_duration`, `shake_intensity`, and scale effects for desired punch
-- **Difficulty Curve:** Test the relationship between ball `speed_increase_interval` and player `max_speed`
-- **Weapon Feel:** Experiment with `weapon_hit_boost` vs. `hitstop_duration` for different combat styles
-
----
-
-**Last Updated:** February 3, 2026  
-**Game Version:** MVP - Brick Breaker with Weapon Mechanic

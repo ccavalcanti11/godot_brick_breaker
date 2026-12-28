@@ -1,0 +1,41 @@
+extends Node
+## Plays sound effects from anywhere: Sfx.play("block").
+
+const SOUNDS := {
+	"block": "res://assets/sounds/block.wav",
+	"wall": "res://assets/sounds/wall.wav",
+	"swing": "res://assets/sounds/swing.wav",
+	"swing_hit": "res://assets/sounds/swing_hit.wav",
+	"crack": "res://assets/sounds/crack.wav",
+	"clank": "res://assets/sounds/clank.wav",
+	"brick_break": "res://assets/sounds/bottle-break-2.wav",
+	"special_ready": "res://assets/sounds/special_ready.wav",
+	"rage": "res://assets/sounds/rage.wav",
+	"ball_lost": "res://assets/sounds/ball_lost.wav",
+	"stage_clear": "res://assets/sounds/stage_clear.wav",
+	"game_over": "res://assets/sounds/game_over.wav",
+}
+const VOICES := 10
+
+@export var effects_volume_db := -10.0
+
+var _players: Array[AudioStreamPlayer] = []
+var _next := 0
+var _streams := {}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for sound in SOUNDS:
+		_streams[sound] = load(SOUNDS[sound])
+	for i in VOICES:
+		var voice := AudioStreamPlayer.new()
+		voice.volume_db = effects_volume_db
+		add_child(voice)
+		_players.append(voice)
+
+func play(sound: String, pitch_variation := 0.06) -> void:
+	var voice := _players[_next]
+	_next = (_next + 1) % VOICES
+	voice.stream = _streams[sound]
+	voice.pitch_scale = randf_range(1.0 - pitch_variation, 1.0 + pitch_variation)
+	voice.play()

@@ -1,32 +1,41 @@
-[gd_scene load_steps=2 format=3 uid="uid://cn8frkes28q6b"]
+[gd_scene format=3 uid="uid://cn8frkes28q6b"]
 
-[ext_resource type="Script" uid="uid://byh3ft0dj3cyl" path="res://scripts/pause_menu.gd" id="1_jvnd5"]
+[ext_resource type="Script" uid="uid://byh3ft0dj3cyl" path="res://scripts/pause_menu.gd" id="1_script"]
 
-[node name="Node2D" type="ColorRect"]
-color = Color(0, 0, 0, 0.745098)
-script = ExtResource("1_jvnd5")
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_script")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
-layout_mode = 1
+[node name="Dim" type="ColorRect" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+color = Color(0, 0, 0, 0.75)
 
-[node name="Label" type="Label" parent="VBoxContainer"]
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 8
-text = "PAUSED"
+theme_override_constants/separation = 14
 
-[node name="ResumeButton" type="Button" parent="VBoxContainer"]
+[node name="Label" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Center/VBoxContainer"]
 layout_mode = 2
 text = "RESUME"
 
-[node name="MainMenuButton" type="Button" parent="VBoxContainer"]
+[node name="MainMenuButton" type="Button" parent="Center/VBoxContainer"]
 layout_mode = 2
 text = "MAIN MENU"
 
-[connection signal="pressed" from="VBoxContainer/ResumeButton" to="." method="_on_resume_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/MainMenuButton" to="." method="_on_main_menu_button_pressed"]
+[connection signal="pressed" from="Center/VBoxContainer/ResumeButton" to="." method="_on_resume_button_pressed"]
+[connection signal="pressed" from="Center/VBoxContainer/MainMenuButton" to="." method="_on_main_menu_button_pressed"]

@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://bt8rx0ss6wrn3"]
+
+[ext_resource type="Script" uid="uid://b1eihynjuor1x" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" uid="uid://bfmqsr8y8ikku" path="res://scenes/LevelBoundaries.tscn" id="2_bounds"]
+
+[node name="Level2" type="Node2D"]
+script = ExtResource("1_level")
+stage_name = "Side doors"
+layout = ".PPBBBBBBBBBBBPP.
+PBBB..BBPBB..BBBP
+BBB..BBPPPBB..BBB
+.................
+....SSSS.SSSS...."
+
+[node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
+
+[node name="Bricks" type="Node2D" parent="."]

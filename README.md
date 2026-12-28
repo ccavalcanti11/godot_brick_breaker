@@ -76,7 +76,7 @@ If you're new to Godot, this project doubles as a tutorial. Follow the guide in 
 
 ## Installation and Setup
 
-Getting started is straightforward. This project is built with Godot 4.x, so ensure you have it installed.
+Getting started is straightforward. This project is built with Godot 4.8, so ensure you have that version installed.
 
 ### Prerequisites
 - **Godot Engine**: Download the latest stable version (4.2 or higher as of 2025) from [godotengine.org](https://godotengine.org){target="_blank"}. No additional libraries needed—everything is built-in!
@@ -102,7 +102,7 @@ Getting started is straightforward. This project is built with Godot 4.x, so ens
 
 ### 3. **Run the Game**:
 
-| - In the Godot editor, press F5 (or click the play button) to run the main scene (`Main.tscn`). |
+| - In the Godot editor, press F5 (or click the play button) to run the game (it opens `MainMenu.tscn`). |
 |---|
 
 
