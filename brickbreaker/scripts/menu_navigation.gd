@@ -1,0 +1,32 @@
+extends Node
+## Keyboard support shared by every menu. Godot already moves between buttons with the
+## arrow keys. This adds W/A/S/D, going around from the last button to the first,
+## and picking a button again when none is highlighted.
+
+const EXTRA_KEYS := {"ui_up": KEY_W, "ui_down": KEY_S, "ui_left": KEY_A, "ui_right": KEY_D}
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS # The pause menu needs it too
+	for action in EXTRA_KEYS:
+		var key := InputEventKey.new()
+		key.physical_keycode = EXTRA_KEYS[action]
+		InputMap.action_add_event(action, key)
+
+## Only gets the key presses that did not already move the highlight.
+func _unhandled_input(event: InputEvent) -> void:
+	var forward := event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right")
+	var back := event.is_action_pressed("ui_up") or event.is_action_pressed("ui_left")
+	if not forward and not back:
+		return
+	var buttons := _get_buttons()
+	if buttons.is_empty():
+		return
+	var nothing_selected := get_viewport().gui_get_focus_owner() == null
+	buttons[0 if forward or nothing_selected else -1].grab_focus()
+	get_viewport().set_input_as_handled()
+
+func _get_buttons() -> Array:
+	if get_tree().current_scene == null:
+		return []
+	return get_tree().current_scene.find_children("*", "Button", true, false).filter(
+		func(button: Button): return button.is_visible_in_tree() and not button.disabled)

@@ -21,6 +21,11 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, blocks: i
 	await get_tree().create_timer(0.4).timeout
 	(_next if has_next else _retry).grab_focus()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_main_menu_button_pressed()
+
 func _on_next_button_pressed() -> void:
 	GameManager.load_level(GameManager.current_level + 1)
 

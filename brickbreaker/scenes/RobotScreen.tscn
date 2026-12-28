@@ -57,11 +57,12 @@ offset_bottom = 260.0
 
 [node name="Hint" type="Label" parent="."]
 offset_left = 330.0
-offset_top = 268.0
+offset_top = 258.0
 offset_right = 600.0
-offset_bottom = 280.0
+offset_bottom = 284.0
 modulate = Color(1, 1, 1, 0.6)
-text = "Left / right: change part"
+text = "Up / down: choose slot
+Left / right: change part   Esc: back"
 
 [node name="BackButton" type="Button" parent="."]
 offset_left = 330.0
