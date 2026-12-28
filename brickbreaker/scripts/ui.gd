@@ -1,12 +1,19 @@
 extends CanvasLayer
 
-@onready var score_label = $ScoreLabel
-@onready var lives_label = $LivesLabel
+@onready var score_label: Label = $ScoreLabel
+@onready var lives_label: Label = $LivesLabel
+@onready var stage_label: Label = $StageLabel
+@onready var prompt_label: Label = $PromptLabel
 
-# Updates the score displayed in ScoreLabel
 func update_score(score: int) -> void:
 	score_label.text = "Score: %s" % score
 
-# Updates the lives displayed in LivesLabel
 func update_lives(lives: int) -> void:
 	lives_label.text = "Lives: %s" % lives
+
+func show_stage(number: int, stage_name: String) -> void:
+	stage_label.text = "Stage %s: %s" % [number, stage_name]
+
+func show_prompt(text: String) -> void:
+	prompt_label.text = text
+	prompt_label.visible = text != ""

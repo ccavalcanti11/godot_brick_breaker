@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bm3qgdkufvkwq"]
+
+[ext_resource type="Script" uid="uid://b1eihynjuor1x" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" uid="uid://bfmqsr8y8ikku" path="res://scenes/LevelBoundaries.tscn" id="2_bounds"]
+
+[node name="Level3" type="Node2D"]
+script = ExtResource("1_level")
+stage_name = "Armoury"
+layout = "PPPAAAAAAAPPP
+.PP.PAAAP.PP.
+SPP..PAP..PPS
+.P.S..P..S.P."
+
+[node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
+
+[node name="Bricks" type="Node2D" parent="."]

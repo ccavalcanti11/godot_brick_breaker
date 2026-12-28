@@ -1,31 +1,56 @@
 extends Node
+## Keeps what has to survive a scene change: score, lives and current stage.
 
-var current_score = 0
-var current_lives = 5
-var current_level = 1
+const STAGE_COUNT := 3
+const LIVES_PER_STAGE := 3
+
+var current_score := 0
+var current_lives := LIVES_PER_STAGE
+var current_level := 1
+
+var _score_at_stage_start := 0
 
 signal score_updated(new_score)
 signal lives_updated(new_lives)
 
-func reset_game():
+func reset_game() -> void:
 	current_score = 0
-	current_lives = 5
+	_score_at_stage_start = 0
 	current_level = 1
+	_refill_lives()
 	score_updated.emit(current_score)
-	lives_updated.emit(current_lives)
 
-func lose_life():
+func lose_life() -> void:
 	current_lives -= 1
 	lives_updated.emit(current_lives)
-	
-	if current_lives <= 0:
-		get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 
-func add_score(amount: int):
+func add_score(amount: int) -> void:
 	current_score += amount
 	score_updated.emit(current_score)
 
-func load_level(level_num):
+func has_next_level() -> bool:
+	return current_level < STAGE_COUNT
+
+## Starts a stage with full lives. The score carries over from the previous one.
+func load_level(level_num: int) -> void:
 	current_level = level_num
+	_score_at_stage_start = current_score
+	_open_game()
+
+## Plays the same stage again, without the points earned in the failed or finished try.
+func retry_level() -> void:
+	current_score = _score_at_stage_start
+	_open_game()
+
+func go_to_main_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+
+func _open_game() -> void:
+	_refill_lives()
+	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/Game.tscn")
-	
+
+func _refill_lives() -> void:
+	current_lives = LIVES_PER_STAGE
+	lives_updated.emit(current_lives)

@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://btqehccku4rb3"]
+
+[ext_resource type="Script" uid="uid://cexkp88gojfv2" path="res://scripts/stage_result.gd" id="1_script"]
+
+[node name="StageResult" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.75)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="Title" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "STAGE CLEAR!"
+horizontal_alignment = 1
+
+[node name="Stats" type="Label" parent="Center/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
+[node name="NextButton" type="Button" parent="Center/VBoxContainer"]
+layout_mode = 2
+text = "NEXT STAGE"
+
+[node name="RetryButton" type="Button" parent="Center/VBoxContainer"]
+layout_mode = 2
+text = "PLAY AGAIN"
+
+[node name="MainMenuButton" type="Button" parent="Center/VBoxContainer"]
+layout_mode = 2
+text = "MAIN MENU"
+
+[connection signal="pressed" from="Center/VBoxContainer/NextButton" to="." method="_on_next_button_pressed"]
+[connection signal="pressed" from="Center/VBoxContainer/RetryButton" to="." method="_on_retry_button_pressed"]
+[connection signal="pressed" from="Center/VBoxContainer/MainMenuButton" to="." method="_on_main_menu_button_pressed"]

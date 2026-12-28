@@ -1,13 +1,15 @@
-[gd_scene load_steps=4 format=3 uid="uid://h8swijcshsmy"]
+[gd_scene format=3 uid="uid://h8swijcshsmy"]
 
 [ext_resource type="Texture2D" uid="uid://cpbskolfdysug" path="res://assets/sprites/ball.png" id="1_d73vv"]
 [ext_resource type="Script" uid="uid://bjbvr76whio52" path="res://scripts/ball.gd" id="1_ja1hk"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ig1eg"]
-radius = 18.0
+radius = 7.0
 
-[node name="Ball" type="RigidBody2D" groups=["ball"]]
+[node name="Ball" type="CharacterBody2D" groups=["ball"]]
+collision_layer = 8
 collision_mask = 3
+motion_mode = 1
 script = ExtResource("1_ja1hk")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
