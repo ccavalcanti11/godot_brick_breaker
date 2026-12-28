@@ -19,7 +19,6 @@ const StageResultScene = preload("res://scenes/StageResult.tscn")
 @export var pierce_duration := 2.5
 
 # Impact feel
-@export var hitstop_duration := 0.08
 @export var shake_decay := 15.0
 
 var state := State.READY
@@ -106,7 +105,7 @@ func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
 	_add_charge(parry_charge if parried else swing_charge)
 	_shake = 4.0 if parried else 2.0
-	_hitstop(hitstop_duration * (1.5 if parried else 1.0))
+	_hitstop(ball.get_hit_freeze(parried))
 
 func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()

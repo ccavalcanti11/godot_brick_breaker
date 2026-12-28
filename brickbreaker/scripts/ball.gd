@@ -18,8 +18,10 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 # Deformation when the bat hits, as ball length along its path (1 = round)
 @export var hit_squash := 0.4 # Flattened against the bat during the freeze
 @export var hit_stretch := 1.9 # Stretched out as it shoots away
-@export var hit_squash_time := 0.08 # Matches the freeze in game.gd
-@export var hit_recover_time := 0.45 # Seconds of wobble before it is round again
+@export var hit_freeze_time := 0.15 # Seconds the ball stays crushed against the bat
+@export var parry_freeze_time := 0.2 # The same for a parry
+@export var hit_stretch_time := 0.09 # Seconds to spring from flat to stretched
+@export var hit_recover_time := 0.6 # Seconds of wobble before it is round again
 
 # How much a block changes the bounce
 @export var block_offset_influence := 0.35
@@ -128,7 +130,11 @@ func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
 	_boost_fade_rate = (boost - 1.0) / boost_fade_time
 	_idle_bounces = 0
 	_set_direction(dir)
-	_play_hit_deformation()
+	_play_hit_deformation(0.05 if is_rage_ball else get_hit_freeze(parried))
+
+## How long the hit freezes. The ball, bat and robot all stop for this time.
+func get_hit_freeze(parried: bool) -> float:
+	return parry_freeze_time if parried else hit_freeze_time
 
 ## White hot after a parry, blue while piercing
 func _update_color() -> void:
@@ -139,13 +145,13 @@ func _update_color() -> void:
 	else:
 		_sprite.modulate = Color.WHITE
 
-func _play_hit_deformation() -> void:
+func _play_hit_deformation(hold: float) -> void:
 	if _deform_tween:
 		_deform_tween.kill()
 	_deform(hit_squash)
 	_deform_tween = create_tween()
-	_deform_tween.tween_interval(hit_squash_time)
-	_deform_tween.tween_method(_deform, hit_squash, hit_stretch, 0.05)
+	_deform_tween.tween_interval(hold)
+	_deform_tween.tween_method(_deform, hit_squash, hit_stretch, hit_stretch_time)
 	_deform_tween.tween_method(_deform, hit_stretch, 1.0, hit_recover_time) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
