@@ -46,6 +46,7 @@ var _time_in_reach := {} # Seconds each ball has been inside the swing area
 func _ready() -> void:
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
+	_swing_effect.finished.connect(func(): _visual.show_arms(true))
 	_set_size(1.0)
 
 func get_width() -> float:
@@ -100,7 +101,8 @@ func _start_swing() -> void:
 	_hit_time_left = hit_duration
 	_cooldown_left = _hit_cooldown
 	_balls_hit.clear()
-	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _size), hit_duration)
+	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _size), hit_duration, _size)
+	_visual.show_arms(false) # The swing draws the arms holding the bat
 	Sfx.play("swing")
 
 func _hit_balls_in_reach() -> void:
@@ -112,8 +114,7 @@ func _hit_balls_in_reach() -> void:
 		var angle := aim * swing_angle + offset * swing_angle_spread
 		var parried := _is_parry(ball)
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried)
-		if parried:
-			_swing_effect.show_parry()
+		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
 		Sfx.play("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried)
 

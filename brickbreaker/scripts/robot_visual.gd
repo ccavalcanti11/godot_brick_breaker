@@ -15,6 +15,9 @@ func refresh() -> void:
 	for slot in _layers:
 		_layers[slot].frame = RobotParts.equipped[slot]
 
+func show_arms(shown: bool) -> void:
+	$Arms.visible = shown
+
 func _process(delta: float) -> void:
 	_time += delta
 	var down := int(_time / BOB_TIME) % 2

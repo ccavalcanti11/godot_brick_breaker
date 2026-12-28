@@ -1,38 +1,73 @@
 extends Node2D
-## Draws the bat and its trail during a swing. The arc matches the area that can hit the ball.
+## Draws the bat, its trail and the arms holding it during a swing.
+## The arc matches the area that can hit the ball.
+
+signal finished
 
 const TRAIL := Color("ba6156")
 const PARRY_TRAIL := Color("ffe066")
 const BAT := Color("e8b27a")
 const OUTLINE := Color("0c0810")
+const ARM := Color("73275c")
+const HANDS := [Color("de5c82"), Color("96a0b2"), Color("ffcc5c")] # One per arms part
+const SHOULDER := Vector2(17, -25) # From the robot's feet
+const START_ANGLE := -2.0
+const END_ANGLE := 1.4
+const HEAD_SPEED := 1.3 # The bat arrives before the trail has faded
 
 var _side := 1.0
 var _size := Vector2.ONE
+var _robot_scale := 1.0
+var _duration := 0.2
 var _progress := 1.0
 var _color := TRAIL
+var _tween: Tween
 
 ## `area` is the size of the swing's hit area
-func play(side: float, area: Vector2, duration: float) -> void:
+func play(side: float, area: Vector2, duration: float, robot_scale: float) -> void:
 	_side = side
 	_size = Vector2(area.x / 2.0, area.y)
+	_duration = duration
+	_robot_scale = robot_scale
 	_color = TRAIL
 	_progress = 0.0
-	create_tween().tween_property(self, "_progress", 1.0, duration)
+	_run(0.0)
 
-func show_parry() -> void:
-	_color = PARRY_TRAIL
+## Puts the bat on the ball and holds it there while the hit freezes, then follows through.
+func hit(ball_position: Vector2, hold: float, parried: bool) -> void:
+	var at := to_local(ball_position) / _size
+	var angle := atan2(at.x, -at.y) * _side
+	_progress = clampf(inverse_lerp(START_ANGLE, END_ANGLE, angle), 0.0, 1.0) / HEAD_SPEED
+	if parried:
+		_color = PARRY_TRAIL
+	_run(hold)
+
+func is_playing() -> bool:
+	return _progress < 1.0
+
+func _run(wait: float) -> void:
+	if _tween:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_interval(wait)
+	_tween.tween_property(self, "_progress", 1.0, _duration * (1.0 - _progress))
+	_tween.tween_callback(_finish)
+
+func _finish() -> void:
+	hide()
+	finished.emit()
 
 func _process(_delta: float) -> void:
-	visible = _progress < 1.0
+	visible = is_playing()
 	queue_redraw()
 
 func _point(t: float, depth: float) -> Vector2:
 	# t goes from 0 to 1 along the arc, starting on the side opposite to the aim
-	var angle := lerpf(-2.0, 1.4, t) * _side
+	var angle := lerpf(START_ANGLE, END_ANGLE, t) * _side
 	return Vector2(sin(angle) * _size.x, -cos(angle) * _size.y) * depth
 
 func _draw() -> void:
-	var head := minf(_progress * 1.3, 1.0)
+	var head := minf(_progress * HEAD_SPEED, 1.0)
 	var tail := maxf(0.0, _progress * 1.6 - 0.6)
 	if head - tail > 0.02:
 		var outer := PackedVector2Array()
@@ -44,5 +79,18 @@ func _draw() -> void:
 			inner.append(_point(t, lerpf(0.98, 0.6, k)))
 		inner.reverse()
 		draw_colored_polygon(outer + inner, _color)
-	draw_line(_point(head, 0.35), _point(head, 1.02), OUTLINE, 7.0)
-	draw_line(_point(head, 0.4), _point(head, 0.98), BAT, 4.0)
+	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 7.0)
+	draw_line(_point(head, 0.34), _point(head, 0.98), BAT, 4.0)
+	# The arm on the far side of the bat holds the end of the handle
+	_draw_arm(-_side, _point(head, 0.36))
+	_draw_arm(_side, _point(head, 0.5))
+
+func _draw_arm(side: float, hand: Vector2) -> void:
+	var shoulder := Vector2(SHOULDER.x * side, SHOULDER.y) * _robot_scale - position
+	var elbow := (shoulder + hand) / 2.0 + Vector2(side * 5.0, 3.0) * _robot_scale
+	var arm := PackedVector2Array([shoulder, elbow, hand])
+	draw_polyline(arm, OUTLINE, 7.0 * _robot_scale)
+	draw_polyline(arm, ARM, 4.0 * _robot_scale)
+	var size := Vector2.ONE * roundf(5.0 * _robot_scale)
+	draw_rect(Rect2(hand - size / 2.0, size).grow(1.0), OUTLINE)
+	draw_rect(Rect2(hand - size / 2.0, size), HANDS[RobotParts.equipped["arms"]])

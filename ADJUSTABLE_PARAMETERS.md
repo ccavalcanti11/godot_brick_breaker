@@ -40,8 +40,9 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `speed_increase_interval` | 5 | Seconds between speed gains |
 | `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
 | `hit_squash` / `hit_stretch` | 0.4 / 1.9 | Ball length when the bat flattens it, then as it shoots away (1 = round) |
-| `hit_squash_time` | 0.08 | Seconds it stays flat; keep equal to `hitstop_duration` |
-| `hit_recover_time` | 0.45 | Seconds of wobble before the ball is round again |
+| `hit_freeze_time` / `parry_freeze_time` | 0.15 / 0.2 | Seconds the ball, bat and robot freeze with the ball crushed |
+| `hit_stretch_time` | 0.09 | Seconds to spring from flat to stretched |
+| `hit_recover_time` | 0.6 | Seconds of wobble before the ball is round again |
 | `max_angle` | 75 | Flattest angle allowed, in degrees from vertical |
 | `block_offset_influence` | 0.35 | How much the landing spot on the robot steers a block |
 | `block_velocity_influence` | 0.2 | How much the robot's movement steers a block |
@@ -53,7 +54,6 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 |---|---|---|
 | `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
-| `hitstop_duration` | 0.08 | Freeze when a swing connects, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
 
 Lives per stage and the number of stages are constants in `scripts/game_manager.gd`.
