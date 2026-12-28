@@ -28,6 +28,7 @@ func _initialize() -> void:
 		await _check_special_bar_and_rage()
 		await _check_parts()
 		await _check_robot_screen()
+		await _check_menu_keys()
 		await _check_pause()
 		await _check_game_over_and_retry()
 		await _check_stage_clear()
@@ -182,6 +183,66 @@ func _check_robot_screen() -> void:
 	await send_action("ui_right")
 	check(parts.equipped["arms"] == 1, "down moves to the next slot")
 	_equip()
+
+## Presses a real key and returns the name of the highlighted button
+func _press_key(key: Key) -> String:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
+		await process_frame
+	var focused := root.gui_get_focus_owner()
+	return String(focused.name) if focused else ""
+
+func _check_keys(menu: String, keys: Array, expected: Array) -> void:
+	var seen := []
+	for key in keys:
+		seen.append(await _press_key(key))
+	check(seen == expected, "%s keys move the highlight %s" % [menu, seen])
+
+func _check_menu_keys() -> void:
+	change_scene_to_file("res://scenes/MainMenu.tscn")
+	await frames(5)
+	await _check_keys("main menu", [KEY_DOWN, KEY_S, KEY_S, KEY_DOWN, KEY_W],
+		["LevelSelectButton", "RobotButton", "QuitButton", "StartButton", "QuitButton"])
+	root.gui_release_focus()
+	await _check_keys("main menu without a highlight", [KEY_DOWN, KEY_DOWN], ["StartButton", "LevelSelectButton"])
+	await _press_key(KEY_ENTER)
+	await frames(5)
+	check(current_scene.name == "LevelSelect", "Enter opens the highlighted menu")
+	await _check_keys("level select", [KEY_D, KEY_RIGHT, KEY_D, KEY_S, KEY_S],
+		["Level2Button", "Level3Button", "Level1Button", "BackButton", "Level1Button"])
+	await _press_key(KEY_ESCAPE)
+	await frames(5)
+	check(current_scene.name == "MainMenu", "Esc goes back from level select")
+	change_scene_to_file("res://scenes/RobotScreen.tscn")
+	await frames(5)
+	await _check_keys("robot parts", [KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
+		["HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BackButton", "HeadButton"])
+	check(parts.equipped["head"] == 1, "D changes the part")
+	_equip()
+	await _press_key(KEY_ESCAPE)
+	await frames(5)
+	check(current_scene.name == "MainMenu", "Esc goes back from robot parts")
+	var game := await open_stage(1)
+	await _check_keys("pause menu", [KEY_ESCAPE, KEY_S, KEY_S, KEY_W], ["ResumeButton", "MainMenuButton", "ResumeButton", "MainMenuButton"])
+	await _press_key(KEY_ESCAPE)
+	check(not paused, "Esc closes the pause menu")
+	game._end_stage(true)
+	await frames(40)
+	await _check_keys("results", [KEY_S, KEY_S, KEY_S], ["RetryButton", "MainMenuButton", "NextButton"])
+	await _press_key(KEY_ENTER)
+	await frames(5)
+	check(gm.current_level == 2 and current_scene.state == 0, "Enter starts the next stage")
+	current_scene._end_stage(false)
+	await frames(40)
+	await _check_keys("game over", [KEY_S, KEY_S], ["MainMenuButton", "RetryButton"])
+	await _press_key(KEY_ESCAPE)
+	await frames(5)
+	check(current_scene.name == "MainMenu", "Esc leaves the game over screen")
 
 func _check_side_contact() -> void:
 	var stuck := false

@@ -50,4 +50,13 @@ offset_bottom = -16.0
 grow_vertical = 0
 text = "BACK"
 
+[node name="Hint" type="Label" parent="."]
+layout_mode = 0
+offset_top = 336.0
+offset_right = 640.0
+offset_bottom = 348.0
+modulate = Color(1, 1, 1, 0.6)
+text = "Arrows or WASD: move   Enter: select   Esc: back"
+horizontal_alignment = 1
+
 [connection signal="pressed" from="BackButton" to="." method="_on_back_button_pressed"]

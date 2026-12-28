@@ -59,6 +59,15 @@ text = "ROBOT PARTS"
 layout_mode = 2
 text = "QUIT"
 
+[node name="Hint" type="Label" parent="."]
+layout_mode = 0
+offset_top = 336.0
+offset_right = 640.0
+offset_bottom = 348.0
+modulate = Color(1, 1, 1, 0.6)
+text = "Arrows or WASD: move   Enter: select"
+horizontal_alignment = 1
+
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/LevelSelectButton" to="." method="_on_level_select_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/RobotButton" to="." method="_on_robot_button_pressed"]
