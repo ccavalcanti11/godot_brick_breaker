@@ -2,6 +2,9 @@ extends CharacterBody2D
 ## The robot. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
 
 signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a ball
+signal weapon_broke(weapon_name: String)
+signal hearts_changed(hearts: int)
+signal broke_down # The last heart is gone
 
 # Movement
 @export var deceleration := 2100.0
@@ -21,18 +24,26 @@ signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a 
 @export var rage_grow_time := 0.2
 @export var rage_shrink_time := 0.5 # The arms shrink over the last moments of Rage
 
+# Damage
+@export var safe_time := 1.0 # Seconds after a hit when nothing can hurt the robot
+
 const BODY_RADIUS := 23.0
 const BODY_HEIGHT := 52.0
 
 var aim := 1.0 # -1 is up-left, 1 is up-right
 var raging := false
+var _aims_up := false # The swing goes straight up instead
 var can_swing := false # Off while the ball waits to be launched
 var max_speed: float = RobotParts.get_stat("max_speed")
 
+var max_hearts: int = RobotParts.get_stat("hearts")
+var hearts := max_hearts
+
 var _acceleration: float = RobotParts.get_stat("acceleration")
 var _hit_boost: float = RobotParts.get_stat("swing_boost")
-var _hit_cooldown: float = RobotParts.get_stat("swing_cooldown")
-var _reach: float = RobotParts.get_stat("swing_reach")
+var _hit_cooldown: float
+var _reach: float
+var _safe_time_left := 0.0
 var _parry_window: float = RobotParts.get_stat("parry_window")
 
 var _hit_time_left := 0.0
@@ -56,7 +67,12 @@ func _ready() -> void:
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
 	_swing_effect.finished.connect(func(): _visual.show_arms(true))
+	_equip_weapon()
 	_set_size(1.0)
+
+func _equip_weapon() -> void:
+	_hit_cooldown = RobotParts.get_stat("swing_cooldown") * RobotParts.get_stat("weapon_cooldown")
+	_reach = RobotParts.get_stat("swing_reach") * RobotParts.get_stat("weapon_reach")
 
 func get_width() -> float:
 	return BODY_RADIUS * 2.0 * _size
@@ -64,6 +80,23 @@ func get_width() -> float:
 ## Where the ball rests before launch
 func get_ball_rest_position() -> Vector2:
 	return global_position + Vector2(0, -BODY_HEIGHT * _size - 14.0)
+
+## The ball or a boss attack struck the body. Rage makes the robot too strong to be hurt.
+## Returns true if it cost a heart.
+func take_hit() -> bool:
+	if raging or _safe_time_left > 0.0 or hearts == 0:
+		return false
+	hearts -= 1
+	_safe_time_left = safe_time
+	Sfx.play("robot_hit")
+	hearts_changed.emit(hearts)
+	if hearts == 0:
+		broke_down.emit()
+	return true
+
+func refill_hearts() -> void:
+	hearts = max_hearts
+	hearts_changed.emit(hearts)
 
 ## `duration` is how long Rage will last, so the arms can shrink as it runs out.
 func set_raging(active: bool, duration := 0.0) -> void:
@@ -109,8 +142,12 @@ func _physics_process(delta: float) -> void:
 
 	if input != 0.0:
 		aim = signf(input)
+	_aims_up = input == 0.0 and RobotParts.get_stat("swing_up")
 	var target_tilt := velocity.x / max_speed * tilt_amount
 	_visual.rotation_degrees = lerpf(_visual.rotation_degrees, target_tilt, tilt_speed * delta)
+
+	_safe_time_left = maxf(0.0, _safe_time_left - delta)
+	_visual.visible = fmod(_safe_time_left, 0.16) < 0.08 # Blinks while nothing can hurt it
 
 	_track_balls_in_reach(delta)
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
@@ -136,17 +173,30 @@ func _start_swing() -> void:
 	Sfx.play("swing")
 
 func _hit_balls_in_reach() -> void:
+	var first_hit := _balls_hit.is_empty()
 	for ball in _time_in_reach:
 		if ball in _balls_hit:
 			continue
 		_balls_hit.append(ball) # Each swing hits a ball once
 		var offset := clampf((ball.global_position.x - global_position.x) / (_weapon_hitbox.shape.size.x / 2.0), -1.0, 1.0)
-		var angle := aim * swing_angle + offset * swing_angle_spread
+		var angle := (0.0 if _aims_up else aim * swing_angle) + offset * swing_angle_spread
 		var parried := _is_parry(ball)
+		ball.swing_damage = RobotParts.get_stat("weapon_damage")
+		ball.boss_damage = RobotParts.get_stat("boss_damage")
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried)
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
 		Sfx.play("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried)
+	if first_hit and not _balls_hit.is_empty():
+		_wear_weapon()
+
+## A swing that hits something wears the weapon, however many balls it hit.
+func _wear_weapon() -> void:
+	var weapon_name: String = RobotParts.get_part("weapon")["name"]
+	if RobotParts.wear_weapon():
+		_equip_weapon()
+		_update_reach()
+		weapon_broke.emit(weapon_name)
 
 ## A parry is a swing that starts at the moment a falling ball comes into reach:
 ## the ball must have just arrived, and the swing must have just started.

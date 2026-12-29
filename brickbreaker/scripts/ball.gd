@@ -31,6 +31,8 @@ var direction := Vector2.UP
 var launched := false
 var is_rage_ball := false
 var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
+var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
+var boss_damage := 1 # Multiplier against the boss, also set by the weapon
 var piercing := false: # While on, the ball smashes through bricks without bouncing
 	set(value):
 		piercing = value
@@ -88,6 +90,10 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		_bounce_off_robot(body)
 		return
 
+	if body.is_in_group("boss"):
+		_bounce_off_boss(body, collision.get_normal())
+		return
+
 	if piercing and body.has_method("hit") and body.breakable:
 		add_collision_exception_with(body)
 		body.hit(body.health)
@@ -98,7 +104,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 	if body.has_method("hit"):
 		if body.breakable:
 			_idle_bounces = 0
-			body.hit(1 + bonus_damage)
+			body.hit(swing_damage + bonus_damage)
 			bonus_damage = 0
 			_update_color()
 		else:
@@ -110,11 +116,22 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		new_direction = new_direction.rotated(deg_to_rad([-20.0, 20.0].pick_random()))
 	_set_direction(new_direction)
 
+func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
+	if direction.dot(normal) >= 0.0:
+		return # The boss moved into a ball that was already leaving
+	_idle_bounces = 0
+	if boss.hit((swing_damage + bonus_damage) * boss_damage):
+		bonus_damage = 0
+		_update_color()
+	_set_direction(direction.bounce(normal))
+
 ## Blocking always sends the ball up. Where it lands and how the robot moves set the angle.
 func _bounce_off_robot(robot: Node2D) -> void:
 	var offset := clampf((global_position.x - robot.global_position.x) / robot.get_width(), -1.0, 1.0)
 	var push: float = robot.velocity.x / robot.max_speed
 	_idle_bounces = 0
+	swing_damage = 1
+	boss_damage = 1
 	_set_direction(Vector2(
 		direction.x + offset * block_offset_influence + push * block_velocity_influence,
 		-maxf(absf(direction.y), 0.3)))

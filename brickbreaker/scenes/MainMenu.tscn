@@ -47,13 +47,9 @@ alignment = 1
 layout_mode = 2
 text = "START"
 
-[node name="LevelSelectButton" type="Button" parent="VBoxContainer/VBoxContainer"]
-layout_mode = 2
-text = "LEVEL SELECT"
-
 [node name="RobotButton" type="Button" parent="VBoxContainer/VBoxContainer"]
 layout_mode = 2
-text = "ROBOT PARTS"
+text = "WORKSHOP"
 
 [node name="QuitButton" type="Button" parent="VBoxContainer/VBoxContainer"]
 layout_mode = 2
@@ -69,6 +65,5 @@ text = "Arrows or WASD: move   Enter: select"
 horizontal_alignment = 1
 
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/StartButton" to="." method="_on_start_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/VBoxContainer/LevelSelectButton" to="." method="_on_level_select_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/RobotButton" to="." method="_on_robot_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]

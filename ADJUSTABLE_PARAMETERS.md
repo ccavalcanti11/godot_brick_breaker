@@ -4,10 +4,11 @@ Values you can change in the Godot Inspector to tune how the game feels.
 
 The screen is 640×360 and scales by whole numbers. Bricks sit on a 32×16 grid.
 
-## Robot parts: `scripts/robot_parts.gd`
+## Weapons, armour and robot parts: `scripts/robot_parts.gd`
 
 `BASE` holds the robot's normal stats, and `PARTS` lists the parts for each slot with only the
-stats they change. A part's place in the list is also its frame in the slot's sprite sheet.
+stats they change, the materials to craft it (`cost`), and for weapons how many hits it lasts (`uses`).
+A part's place in the list is also its frame in the slot's sprite sheet. The first of each slot is free.
 
 | Stat | Default | What it does |
 |---|---|---|
@@ -19,6 +20,11 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `charge_rate` | 1.0 | Multiplier for everything that fills the special bar |
 | `special` | rage | Special attack: `rage` or `pierce` |
 | `rage_balls` | 5 | Balls thrown by Rage |
+| `hearts` | 2 | Hits the robot's body can take before it loses a life |
+| `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
+| `boss_damage` | 1 | Multiplies that damage against the boss |
+| `weapon_reach` / `weapon_cooldown` | 1.0 | Multiply the arms' `swing_reach` and `swing_cooldown` |
+| `swing_up` | false | Swinging while standing still aims straight up |
 
 ## Robot: `scenes/Player.tscn`
 
@@ -29,6 +35,7 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle |
+| `safe_time` | 1 | Seconds after a hit when nothing can hurt the robot |
 | `rage_scale` | 1.35 | Size of the robot's body during Rage |
 | `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
 | `rage_speed` | 1.15 | Movement speed multiplier during Rage |
@@ -63,14 +70,29 @@ Lives per stage and the number of stages are constants in `scripts/game_manager.
 
 ## Bricks: `scenes/*Brick.tscn`
 
-Each brick type has its own `health`, `points`, `breakable` and `debris_color`.
+Each brick type has its own `health`, `points`, `breakable` `debris_color` and `drops`.
+`drops` lists materials with their chance to drop: 1 is always, 0.6 is 60%.
 
-## Stages: `scenes/levels/Level1.tscn` to `Level3.tscn`
+Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
+
+## Boss: `scenes/Boss.tscn`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `max_health` | 50 | Damage needed to beat it |
+| `speed` / `travel` | 45 / 190 | How fast and how far it slides |
+| `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
+| `rebuild_interval` / `rebuild_count` | 8 / 2 | How often it rebuilds bricks, and how many |
+| `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
+| `angry_factor` | 1.5 | Speeds everything up below half health |
+
+The speed of its junk is in `scenes/BossJunk.tscn`.
+
+## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
 `B` basic, `P` purple, `A` armoured, `S` solid (cannot break), `.` empty.
-To add a stage, copy a level scene as `Level4.tscn`, raise `STAGE_COUNT` in
-`scripts/game_manager.gd` and add a button to `scenes/LevelSelect.tscn`.
+`Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
 
 ## Automatic checks
 
@@ -79,4 +101,5 @@ From the `brickbreaker` folder:
 ```
 godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rules
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2  # the boss, seed 7, weapon 1, armour 2
 ```

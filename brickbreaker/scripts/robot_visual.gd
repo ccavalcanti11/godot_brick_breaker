@@ -5,18 +5,19 @@ const BOB_TIME := 0.33 # Seconds per idle step
 
 var _time := 0.0
 
-@onready var _layers := {"legs": $Legs, "core": $Core, "head": $Head}
+@onready var _layers := {"legs": $Legs, "core": $Core, "head": $Head, "armour": $Armour}
 
 func _ready() -> void:
-	RobotParts.changed.connect(refresh)
+	RobotParts.changed.connect(func(): refresh())
 	refresh()
 
-func refresh() -> void:
+## The workshop passes the parts it is showing. Otherwise these are the equipped ones.
+func refresh(parts: Dictionary = RobotParts.equipped) -> void:
 	for slot in _layers:
-		_layers[slot].frame = RobotParts.equipped[slot]
+		_layers[slot].frame = parts[slot]
 	# The arms sheet has a left and a right half for each part
-	$Arms/Left.frame = RobotParts.equipped["arms"] * 2
-	$Arms/Right.frame = RobotParts.equipped["arms"] * 2 + 1
+	$Arms/Left.frame = parts["arms"] * 2
+	$Arms/Right.frame = parts["arms"] * 2 + 1
 
 ## Each arm grows from its own shoulder, so it stays attached to the body.
 func set_arm_scale(size: float) -> void:
@@ -32,3 +33,4 @@ func _process(delta: float) -> void:
 	$Head.position.y = down * 2
 	$Arms.position.y = down
 	$Core.position.y = down
+	$Armour.position.y = down

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://nxckna6084lt"]
 
 [ext_resource type="Script" uid="uid://d21hon1yj775p" path="res://scripts/ui.gd" id="1_dj8aq"]
+[ext_resource type="Script" path="res://scripts/material_bar.gd" id="2_bar"]
 
 [node name="UI" type="CanvasLayer"]
 script = ExtResource("1_dj8aq")
@@ -13,9 +14,9 @@ offset_bottom = 15.0
 text = "Score: 0"
 
 [node name="StageLabel" type="Label" parent="."]
-offset_left = 160.0
+offset_left = 230.0
 offset_top = 3.0
-offset_right = 480.0
+offset_right = 450.0
 offset_bottom = 15.0
 text = "Stage 1"
 horizontal_alignment = 1
@@ -30,7 +31,40 @@ horizontal_alignment = 2
 
 [node name="PromptLabel" type="Label" parent="."]
 offset_left = 120.0
-offset_top = 170.0
+offset_top = 210.0
 offset_right = 520.0
-offset_bottom = 210.0
+offset_bottom = 250.0
 horizontal_alignment = 1
+
+[node name="Materials" type="HBoxContainer" parent="."]
+offset_left = 100.0
+offset_top = 3.0
+offset_right = 230.0
+offset_bottom = 15.0
+theme_override_constants/separation = 2
+script = ExtResource("2_bar")
+
+[node name="Hearts" type="Node2D" parent="."]
+position = Vector2(560, 5)
+
+[node name="WeaponLabel" type="Label" parent="."]
+offset_left = 12.0
+offset_top = 346.0
+offset_right = 200.0
+offset_bottom = 358.0
+
+[node name="BossBar" type="ColorRect" parent="."]
+visible = false
+offset_left = 160.0
+offset_top = 17.0
+offset_right = 480.0
+offset_bottom = 24.0
+color = Color(0.05, 0.07, 0.125, 1)
+
+[node name="Fill" type="ColorRect" parent="BossBar"]
+layout_mode = 0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = 319.0
+offset_bottom = 6.0
+color = Color(0.94, 0.25, 0.28, 1)

@@ -1,14 +1,17 @@
 extends Node
 ## Keeps what has to survive a scene change: score, lives and current stage.
 
-const STAGE_COUNT := 3
+const STAGE_COUNT := 4
+const BOSS_STAGE := 4
 const LIVES_PER_STAGE := 3
+const STAGE_SELECT := "res://scenes/LevelSelect.tscn"
 
 var current_score := 0
 var current_lives := LIVES_PER_STAGE
 var current_level := 1
 
 var _score_at_stage_start := 0
+var _workshop_exit := STAGE_SELECT
 
 signal score_updated(new_score)
 signal lives_updated(new_lives)
@@ -45,6 +48,19 @@ func retry_level() -> void:
 func go_to_main_menu() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+
+func go_to_stage_select() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(STAGE_SELECT)
+
+## Leaving the workshop leads back to the menu it was opened from, or to the stages after a stage.
+func open_workshop() -> void:
+	var from := get_tree().current_scene.scene_file_path
+	_workshop_exit = STAGE_SELECT if from.ends_with("Game.tscn") else from
+	get_tree().change_scene_to_file("res://scenes/RobotScreen.tscn")
+
+func leave_workshop() -> void:
+	get_tree().change_scene_to_file(_workshop_exit)
 
 func _open_game() -> void:
 	_refill_lives()

@@ -1,9 +1,12 @@
 extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
+## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
 ##   B = basic   P = purple   A = armoured   S = solid   . = empty
 
-signal brick_destroyed(points: int, at: Vector2, color: Color)
+signal brick_destroyed(points: int, at: Vector2, color: Color, drops: Array)
 signal cleared
+
+const BALL_CLEARANCE := 40.0 # A brick is never rebuilt on top of a ball
 
 const BRICKS := {
 	"B": preload("res://scenes/Brick.tscn"),
@@ -19,8 +22,15 @@ const BRICKS := {
 @export var center_x := 320.0
 
 var bricks_left := 0
+var boss: Node2D
+
+var _broken: Array[Dictionary] = [] # Bricks the boss can rebuild
 
 func _ready() -> void:
+	boss = get_node_or_null("Boss")
+	if boss:
+		boss.defeated.connect(cleared.emit)
+		boss.rebuild.connect(_rebuild_bricks)
 	var rows := layout.strip_edges().split("\n")
 	for row in rows.size():
 		var line := rows[row].strip_edges()
@@ -29,16 +39,33 @@ func _ready() -> void:
 				var x := center_x + (column - (line.length() - 1) / 2.0) * cell_size.x
 				_add_brick(BRICKS[line[column]], Vector2(x, top + row * cell_size.y))
 
-func _add_brick(scene: PackedScene, at: Vector2) -> void:
+func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 	var brick := scene.instantiate()
 	brick.position = at
 	$Bricks.add_child(brick)
 	if brick.breakable:
 		bricks_left += 1
 		brick.destroyed.connect(_on_brick_destroyed)
+		brick.destroyed.connect(func(_points, _at, _color, _drops): _broken.append({"scene": scene, "at": at}))
+	return brick
 
-func _on_brick_destroyed(points: int, at: Vector2, color: Color) -> void:
+func _on_brick_destroyed(points: int, at: Vector2, color: Color, drops: Array) -> void:
 	bricks_left -= 1
-	brick_destroyed.emit(points, at, color)
-	if bricks_left == 0:
+	brick_destroyed.emit(points, at, color, drops)
+	if bricks_left == 0 and boss == null:
 		cleared.emit()
+
+## The boss puts some broken bricks back as cover.
+func _rebuild_bricks(count: int) -> void:
+	_broken.shuffle()
+	var balls := get_tree().get_nodes_in_group("ball")
+	for slot in _broken.duplicate():
+		if count == 0:
+			return
+		if balls.any(func(ball): return ball.global_position.distance_to(slot["at"]) < BALL_CLEARANCE):
+			continue
+		_broken.erase(slot)
+		count -= 1
+		var brick := _add_brick(slot["scene"], slot["at"])
+		brick.modulate = Color(3, 3, 3, 0)
+		create_tween().tween_property(brick, "modulate", Color.WHITE, 0.3)

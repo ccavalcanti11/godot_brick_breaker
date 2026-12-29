@@ -14,6 +14,11 @@ const SOUNDS := {
 	"rage": "res://assets/sounds/rage.wav",
 	"ball_lost": "res://assets/sounds/ball_lost.wav",
 	"stage_clear": "res://assets/sounds/stage_clear.wav",
+	"pickup": "res://assets/sounds/pickup.wav",
+	"craft": "res://assets/sounds/craft.wav",
+	"boss_hit": "res://assets/sounds/boss_hit.wav",
+	"boss_die": "res://assets/sounds/boss_die.wav",
+	"robot_hit": "res://assets/sounds/robot_hit.wav",
 	"game_over": "res://assets/sounds/game_over.wav",
 }
 const VOICES := 10

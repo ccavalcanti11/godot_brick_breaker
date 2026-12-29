@@ -3,6 +3,9 @@ extends SceneTree
 ## Run from the brickbreaker folder:
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd            (rule checks)
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  (bot plays stage 2)
+##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
+
+const Inventory = preload("res://scripts/inventory.gd")
 
 var failures := 0
 var gm: Node
@@ -13,12 +16,17 @@ func _initialize() -> void:
 	gm = root.get_node("GameManager")
 	parts = root.get_node("RobotParts")
 	parts.saving_enabled = false
+	Inventory.saving_enabled = false
+	Inventory.clear()
 	_equip()
 	var args := OS.get_cmdline_user_args()
 	await process_frame
 	if args.size() >= 2 and args[0] == "play":
 		if args.size() >= 3:
 			seed(int(args[2]))
+		if args.size() >= 5:
+			_give_item("weapon", int(args[3]))
+			_give_item("armour", int(args[4]))
 		await _play_stage(int(args[1]))
 	else:
 		await _check_no_swing_before_launch()
@@ -34,6 +42,12 @@ func _initialize() -> void:
 		await _check_pause()
 		await _check_game_over_and_retry()
 		await _check_stage_clear()
+		await _check_hearts()
+		await _check_materials()
+		await _check_crafting()
+		await _check_weapons()
+		await _check_unlocking()
+		await _check_boss()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -43,8 +57,14 @@ func check(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1
 
+## Hands over a crafted item for free and equips it
+func _give_item(slot: String, index: int) -> void:
+	if index > 0:
+		Inventory.crafted["%s/%d" % [slot, index]] = parts.PARTS[slot][index].get("uses", -1)
+	parts.equipped[slot] = index
+
 func _equip(head := 0, arms := 0, legs := 0, core := 0) -> void:
-	parts.equipped = {"head": head, "arms": arms, "legs": legs, "core": core}
+	parts.equipped = {"weapon": 0, "armour": 0, "head": head, "arms": arms, "legs": legs, "core": core}
 
 func frames(count: int) -> void:
 	for i in count:
@@ -228,8 +248,12 @@ func _check_parts() -> void:
 	_equip()
 
 func _check_robot_screen() -> void:
+	for item in ["head/1", "head/2", "arms/1"]:
+		Inventory.crafted[item] = -1
 	change_scene_to_file("res://scenes/RobotScreen.tscn")
 	await frames(5)
+	await send_action("ui_down")
+	await send_action("ui_down")
 	await send_action("ui_right")
 	check(parts.equipped["head"] == 1, "right picks the next part")
 	await send_action("ui_left")
@@ -262,43 +286,46 @@ func _check_keys(menu: String, keys: Array, expected: Array) -> void:
 func _check_menu_keys() -> void:
 	change_scene_to_file("res://scenes/MainMenu.tscn")
 	await frames(5)
-	await _check_keys("main menu", [KEY_DOWN, KEY_S, KEY_S, KEY_DOWN, KEY_W],
-		["LevelSelectButton", "RobotButton", "QuitButton", "StartButton", "QuitButton"])
+	await _check_keys("main menu", [KEY_DOWN, KEY_S, KEY_DOWN, KEY_W],
+		["RobotButton", "QuitButton", "StartButton", "QuitButton"])
 	root.gui_release_focus()
-	await _check_keys("main menu without a highlight", [KEY_DOWN, KEY_DOWN], ["StartButton", "LevelSelectButton"])
+	await _check_keys("main menu without a highlight", [KEY_DOWN], ["StartButton"])
+	Inventory.stages_cleared = 1
 	await _press_key(KEY_ENTER)
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "Enter opens the highlighted menu")
-	await _check_keys("level select", [KEY_D, KEY_RIGHT, KEY_D, KEY_S, KEY_S],
-		["Level2Button", "Level3Button", "Level1Button", "BackButton", "Level1Button"])
+	await _check_keys("level select", [KEY_A, KEY_RIGHT, KEY_S, KEY_S],
+		["Level1Button", "Level2Button", "WorkshopButton", "BackButton"])
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
 	check(current_scene.name == "MainMenu", "Esc goes back from level select")
-	change_scene_to_file("res://scenes/RobotScreen.tscn")
+	gm.open_workshop()
 	await frames(5)
-	await _check_keys("robot parts", [KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
-		["HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BackButton", "HeadButton"])
+	await _check_keys("workshop", [KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
+		["ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BackButton", "WeaponButton"])
 	check(parts.equipped["head"] == 1, "D changes the part")
 	_equip()
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
-	check(current_scene.name == "MainMenu", "Esc goes back from robot parts")
+	check(current_scene.name == "MainMenu", "Esc goes back from the workshop")
 	var game := await open_stage(1)
 	await _check_keys("pause menu", [KEY_ESCAPE, KEY_S, KEY_S, KEY_W], ["ResumeButton", "MainMenuButton", "ResumeButton", "MainMenuButton"])
 	await _press_key(KEY_ESCAPE)
 	check(not paused, "Esc closes the pause menu")
 	game._end_stage(true)
 	await frames(40)
-	await _check_keys("results", [KEY_S, KEY_S, KEY_S], ["RetryButton", "MainMenuButton", "NextButton"])
+	await _check_keys("results", [KEY_S, KEY_S, KEY_S], ["RetryButton", "WorkshopButton", "StagesButton"])
+	await _press_key(KEY_S)
 	await _press_key(KEY_ENTER)
 	await frames(5)
 	check(gm.current_level == 2 and current_scene.state == 0, "Enter starts the next stage")
 	current_scene._end_stage(false)
 	await frames(40)
-	await _check_keys("game over", [KEY_S, KEY_S], ["MainMenuButton", "RetryButton"])
+	await _check_keys("game over", [KEY_S, KEY_S], ["WorkshopButton", "StagesButton"])
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
-	check(current_scene.name == "MainMenu", "Esc leaves the game over screen")
+	check(current_scene.name == "LevelSelect", "Esc leaves the game over screen")
+	Inventory.clear()
 
 func _check_side_contact() -> void:
 	var stuck := false
@@ -373,10 +400,147 @@ func _check_stage_clear() -> void:
 		await frames(3)
 		check(game.state == 2 and gm.current_level == stage, "stage %d ends when its last brick breaks" % stage)
 		var result := game.get_node("StageResult")
-		check(result.get_node("Center/VBoxContainer/NextButton").visible == (stage < 3), "stage %d offers the right next step" % stage)
+		check(result.get_node("Center/VBoxContainer/NextButton").visible, "stage %d offers the right next step" % stage)
 		if stage < 3:
 			result._on_next_button_pressed()
 			await frames(5)
+
+## Drops the ball on the robot's body without swinging
+func _strike_body(game: Node) -> void:
+	await place_ball(game, game.player.global_position + Vector2(0, -80), Vector2.DOWN)
+	await frames(25)
+
+func _check_hearts() -> void:
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	check(player.hearts == 2, "the robot starts with 2 hearts")
+	await _strike_body(game)
+	check(player.hearts == 1 and gm.current_lives == 3 and game.main_ball.direction.y < 0.0, "a ball on the body costs a heart and still bounces")
+	await _strike_body(game)
+	check(player.hearts == 1, "the robot is safe for a moment after a hit")
+	await frames(50)
+	await _strike_body(game)
+	check(gm.current_lives == 2 and game.state == 0 and player.hearts == 2, "losing both hearts costs a life and refills them")
+	await frames(70)
+	await place_ball(game, player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	await frames(30)
+	check(game.swings == 1 and player.hearts == 2, "hitting the ball with the bat is safe")
+	player.set_raging(true, 1.0)
+	check(not player.take_hit(), "nothing hurts the robot during Rage")
+	_give_item("armour", 2)
+	game = await open_stage(1)
+	check(game.player.hearts == 4, "brass plating gives 4 hearts")
+	_equip()
+	Inventory.clear()
+
+func _check_materials() -> void:
+	var game := await open_stage(3)
+	await tap("launch_ball")
+	var count := {100: 0, 250: 0, 500: 0}
+	for brick in game.level.get_node("Bricks").get_children():
+		if brick.breakable:
+			count[brick.points] += 1
+			brick.hit(9)
+	await frames(3)
+	check(game.found["scrap"] == count[250], "every purple brick gives scrap (%d)" % count[250])
+	var crystal: int = game.found["crystal"] - count[500]
+	check(crystal > 0 and crystal < count[250], "every armoured and some purple bricks give crystal (%d of %d)" % [crystal, count[250]])
+	check(game.found.get("brass", 0) > 0 and game.found["brass"] < count[500], "some armoured bricks give brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
+	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50, "the chest adds gold and material")
+	Inventory.clear()
+	game = await open_stage(1)
+	await tap("launch_ball")
+	game.level.get_node("Bricks").get_child(0).hit(9)
+	game._end_stage(false)
+	await frames(3)
+	check(Inventory.amount("scrap") == 1 and Inventory.amount("gold") == 0 and Inventory.stages_cleared == 0, "losing keeps the material but gives no chest")
+	Inventory.clear()
+
+func _check_crafting() -> void:
+	gm.open_workshop()
+	await frames(5)
+	await _press_key(KEY_D)
+	await _press_key(KEY_ENTER)
+	check(parts.equipped["weapon"] == 0, "crafting needs enough materials")
+	Inventory.amounts = {"scrap": 35, "crystal": 12, "brass": 4, "gold": 60}
+	await _press_key(KEY_ENTER)
+	check(parts.equipped["weapon"] == 1 and Inventory.amount("scrap") == 5 and Inventory.amount("gold") == 0, "crafting pays the cost and equips the weapon")
+	check(not parts.can_craft("weapon", 1), "a new weapon cannot be crafted twice")
+	await _press_key(KEY_D)
+	check(parts.equipped["weapon"] == 1, "looking at an item does not equip it")
+	_equip()
+	Inventory.clear()
+
+func _check_weapons() -> void:
+	_give_item("weapon", 1)
+	var game := await open_stage(1)
+	check(is_equal_approx(game.player._hit_cooldown, 0.7), "the hammer is slower to swing again")
+	Inventory.crafted["weapon/1"] = 1
+	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	while game.swings == 0:
+		await physics_frame
+	check(game.main_ball.swing_damage == 2 and game.main_ball.boss_damage == 2, "the hammer makes the ball stronger")
+	await frames(2)
+	check(parts.equipped["weapon"] == 0 and game.player._hit_cooldown == 0.5, "a worn out weapon breaks and the bat takes over")
+	_give_item("weapon", 2)
+	game = await open_stage(1)
+	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	while game.swings == 0:
+		await physics_frame
+	check(absf(game.main_ball.direction.x) < 0.1, "the blade aims straight up when standing still")
+	_equip()
+	Inventory.clear()
+
+func _check_unlocking() -> void:
+	check(Inventory.is_unlocked(1) and not Inventory.is_unlocked(2), "only stage 1 is open at first")
+	Inventory.open_chest(1)
+	Inventory.open_chest(3)
+	Inventory.open_chest(1)
+	check(Inventory.is_unlocked(4), "clearing stage 3 opens the boss, and replaying stage 1 keeps it open")
+	Inventory.clear()
+
+func _check_boss() -> void:
+	var game := await open_stage(4)
+	var boss: Node2D = game.level.boss
+	var start := boss.position.x
+	await frames(30)
+	check(boss.position.x == start, "the boss waits for the launch")
+	await place_ball(game, Vector2(boss.position.x, 145), Vector2.UP)
+	await frames(10)
+	check(boss.health == boss.max_health - 1, "a ball deals 1 damage to the boss")
+	check(boss.position.x != start, "the boss moves")
+	boss._safe_time_left = 0.0
+	game.main_ball.piercing = true
+	game.main_ball.swing_damage = 2
+	game.main_ball.boss_damage = 2
+	game.main_ball.global_position = Vector2(boss.position.x, 145)
+	game.main_ball._set_direction(Vector2.UP)
+	await frames(10)
+	check(boss.health == boss.max_health - 5, "the hammer deals 4, and Pierce does not go through the boss")
+	game.main_ball.piercing = false
+	var bricks: Array = game.level.get_node("Bricks").get_children()
+	for brick in bricks:
+		brick.hit(9)
+	await frames(3)
+	check(game.state == 1, "breaking every brick does not end the boss fight")
+	game.level._rebuild_bricks(2)
+	check(game.level.bricks_left == 2, "the boss rebuilds bricks")
+	game.main_ball.global_position = Vector2(600, 200)
+	game.main_ball._set_direction(Vector2.UP)
+	boss._drop_junk()
+	for i in 110:
+		game.main_ball.global_position = Vector2(600, 200)
+		await physics_frame
+	check(game.player.hearts == 1, "junk from the boss costs a heart")
+	boss._safe_time_left = 0.0
+	boss.hit(99)
+	check(game.state == 2 and Inventory.amount("boss_part") == 1, "beating the boss ends the stage and gives a boss part")
+	await frames(120)
+	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
+	Inventory.clear()
 
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
 ## and swings most of the time.
@@ -399,7 +563,7 @@ func _play_stage(number: int) -> void:
 		var falling: bool = ball.direction.y > 0.0
 		if falling and not was_falling:
 			error = randf_range(-20.0, 20.0)
-			wants_swing = randf() < 0.7
+			wants_swing = randf() < 0.9
 			swing_distance = randf_range(66.0, 125.0) # Early, late or just right
 		was_falling = falling
 		var target := ball.global_position.x # Follow the ball while it rises
@@ -407,6 +571,9 @@ func _play_stage(number: int) -> void:
 			var drop: float = player.global_position.y - (65.0 if wants_swing else 40.0) - ball.global_position.y
 			var x: float = ball.global_position.x + ball.direction.x / ball.direction.y * maxf(drop, 0.0)
 			target = 15.0 + pingpong(x - 15.0, 610.0) + error
+		for junk in get_nodes_in_group("junk"): # Step aside unless the ball is close
+			if (not falling or ball.global_position.y < 200.0) and absf(junk.global_position.x - player.global_position.x) < 45.0 and junk.global_position.y > 180.0:
+				target = player.global_position.x + (60.0 if junk.global_position.x < player.global_position.x else -60.0)
 		var gap: float = target - player.global_position.x
 		Input.action_release("move_left")
 		Input.action_release("move_right")
@@ -426,6 +593,7 @@ func _play_stage(number: int) -> void:
 		was_raging = game.special_active
 		await physics_frame
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
-		number, "cleared" if game.level.bricks_left == 0 else "lost", game.stage_time, gm.current_lives,
-		game.level.bricks_left, game.swings, game.parries, game.blocks, rages, gm.current_score])
+		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
+		game.level.bricks_left if game.level.boss == null else game.level.boss.health, game.swings, game.parries, game.blocks, rages, gm.current_score])
+	print("found %s, hits left on the weapon %d" % [game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")
