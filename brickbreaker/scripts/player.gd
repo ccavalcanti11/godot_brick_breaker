@@ -15,7 +15,11 @@ signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a 
 @export var swing_angle_spread := 14.0 # How much the hit position changes the angle
 
 # Rage
-@export var rage_scale := 1.35
+@export var rage_scale := 1.35 # Size of the body
+@export var rage_arm_scale := 2.0 # Size of the arms and bat, and the reach of the swing
+@export var rage_speed := 1.15 # Movement speed multiplier
+@export var rage_grow_time := 0.2
+@export var rage_shrink_time := 0.5 # The arms shrink over the last moments of Rage
 
 const BODY_RADIUS := 23.0
 const BODY_HEIGHT := 52.0
@@ -34,6 +38,11 @@ var _parry_window: float = RobotParts.get_stat("parry_window")
 var _hit_time_left := 0.0
 var _cooldown_left := 0.0
 var _size := 1.0
+var _arm_scale := 1.0: # Changes gradually, and the reach always matches it
+	set(value):
+		_arm_scale = value
+		_update_reach()
+var _arm_tween: Tween
 var _balls_hit: Array[Node2D] = []
 var _time_in_reach := {} # Seconds each ball has been inside the swing area
 
@@ -56,20 +65,41 @@ func get_width() -> float:
 func get_ball_rest_position() -> Vector2:
 	return global_position + Vector2(0, -BODY_HEIGHT * _size - 14.0)
 
-func set_raging(active: bool) -> void:
+## `duration` is how long Rage will last, so the arms can shrink as it runs out.
+func set_raging(active: bool, duration := 0.0) -> void:
+	if active == raging:
+		return
 	raging = active
+	max_speed = RobotParts.get_stat("max_speed") * (rage_speed if active else 1.0)
+	if _arm_tween:
+		_arm_tween.kill()
+	_arm_tween = create_tween()
+	if active:
+		_arm_tween.tween_property(self, "_arm_scale", rage_arm_scale, rage_grow_time) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_arm_tween.tween_interval(maxf(0.0, duration - rage_grow_time - rage_shrink_time))
+		_arm_tween.tween_property(self, "_arm_scale", 1.0, rage_shrink_time)
+	else:
+		_arm_tween.tween_property(self, "_arm_scale", 1.0, 0.1)
 	_set_size(rage_scale if active else 1.0)
 	_visual.modulate = Color(1.6, 0.8, 0.6) if active else Color.WHITE
+	_swing_effect.arm_tint = _visual.modulate
 
 func _set_size(size: float) -> void:
 	_size = size
 	_body.shape.radius = BODY_RADIUS * size
 	_body.shape.height = BODY_HEIGHT * size
 	_body.position.y = -BODY_HEIGHT * size / 2.0
-	_weapon_hitbox.shape.size = Vector2(weapon_size.x * _reach, weapon_size.y) * size
-	_weapon_area.position.y = -(BODY_HEIGHT + 10.0) * size
 	_swing_effect.position.y = -BODY_HEIGHT * 0.7 * size
 	create_tween().tween_property(_visual, "scale", Vector2.ONE * size, 0.15)
+	_update_reach()
+
+## The swing area grows up and to the sides. Its lower edge stays at the robot's head.
+func _update_reach() -> void:
+	var area := Vector2(weapon_size.x * _reach, weapon_size.y) * _arm_scale
+	_weapon_hitbox.shape.size = area
+	_weapon_area.position.y = -39.0 * _size - area.y / 2.0
+	_visual.set_arm_scale(_arm_scale / _size)
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_axis("move_left", "move_right")
@@ -101,7 +131,7 @@ func _start_swing() -> void:
 	_hit_time_left = hit_duration
 	_cooldown_left = _hit_cooldown
 	_balls_hit.clear()
-	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _size), hit_duration, _size)
+	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _arm_scale), hit_duration, _size, _arm_scale)
 	_visual.show_arms(false) # The swing draws the arms holding the bat
 	Sfx.play("swing")
 

@@ -15,20 +15,24 @@ const START_ANGLE := -2.0
 const END_ANGLE := 1.4
 const HEAD_SPEED := 1.3 # The bat arrives before the trail has faded
 
+var arm_tint := Color.WHITE # Matches the color of the body
+
 var _side := 1.0
 var _size := Vector2.ONE
 var _robot_scale := 1.0
+var _arm_scale := 1.0
 var _duration := 0.2
 var _progress := 1.0
 var _color := TRAIL
 var _tween: Tween
 
 ## `area` is the size of the swing's hit area
-func play(side: float, area: Vector2, duration: float, robot_scale: float) -> void:
+func play(side: float, area: Vector2, duration: float, robot_scale: float, arm_scale: float) -> void:
 	_side = side
 	_size = Vector2(area.x / 2.0, area.y)
 	_duration = duration
 	_robot_scale = robot_scale
+	_arm_scale = arm_scale
 	_color = TRAIL
 	_progress = 0.0
 	_run(0.0)
@@ -79,18 +83,18 @@ func _draw() -> void:
 			inner.append(_point(t, lerpf(0.98, 0.6, k)))
 		inner.reverse()
 		draw_colored_polygon(outer + inner, _color)
-	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 7.0)
-	draw_line(_point(head, 0.34), _point(head, 0.98), BAT, 4.0)
+	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 4.0 * _arm_scale + 3.0)
+	draw_line(_point(head, 0.34), _point(head, 0.98), BAT, 4.0 * _arm_scale)
 	# The arm on the far side of the bat holds the end of the handle
 	_draw_arm(-_side, _point(head, 0.36))
 	_draw_arm(_side, _point(head, 0.5))
 
 func _draw_arm(side: float, hand: Vector2) -> void:
 	var shoulder := Vector2(SHOULDER.x * side, SHOULDER.y) * _robot_scale - position
-	var elbow := (shoulder + hand) / 2.0 + Vector2(side * 5.0, 3.0) * _robot_scale
+	var elbow := (shoulder + hand) / 2.0 + Vector2(side * 5.0, 3.0) * _arm_scale
 	var arm := PackedVector2Array([shoulder, elbow, hand])
-	draw_polyline(arm, OUTLINE, 7.0 * _robot_scale)
-	draw_polyline(arm, ARM, 4.0 * _robot_scale)
-	var size := Vector2.ONE * roundf(5.0 * _robot_scale)
+	draw_polyline(arm, OUTLINE, 4.0 * _arm_scale + 3.0)
+	draw_polyline(arm, ARM * arm_tint, 4.0 * _arm_scale)
+	var size := Vector2.ONE * roundf(5.0 * _arm_scale)
 	draw_rect(Rect2(hand - size / 2.0, size).grow(1.0), OUTLINE)
-	draw_rect(Rect2(hand - size / 2.0, size), HANDS[RobotParts.equipped["arms"]])
+	draw_rect(Rect2(hand - size / 2.0, size), HANDS[RobotParts.equipped["arms"]] * arm_tint)

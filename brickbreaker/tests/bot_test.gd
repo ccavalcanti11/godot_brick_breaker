@@ -26,6 +26,7 @@ func _initialize() -> void:
 		await _check_side_contact()
 		await _check_parry()
 		await _check_special_bar_and_rage()
+		await _check_rage_robot()
 		await _check_special_ends_with_the_ball()
 		await _check_parts()
 		await _check_robot_screen()
@@ -144,6 +145,31 @@ func _check_parry() -> void:
 	check(not is_instance_valid(purple) and game.main_ball.bonus_damage == 0, "a parried ball breaks a purple brick in one hit")
 	game = await _swing_after(5)
 	check(game.parries == 0 and is_equal_approx(game._charge, 0.1), "a late swing is a normal hit and charges 10%")
+
+func _check_rage_robot() -> void:
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	var reach: Vector2 = player._weapon_hitbox.shape.size
+	await tap("launch_ball")
+	for i in 10:
+		game._add_charge(0.1)
+	await tap("special_attack")
+	for i in 60:
+		game.main_ball.global_position = Vector2(560, 100)
+		await physics_frame
+	check(player._weapon_hitbox.shape.size.is_equal_approx(reach * player.rage_arm_scale), "Rage makes the swing reach as far as the bigger bat")
+	Input.action_press("move_right")
+	var fastest := 0.0
+	for i in 25:
+		game.main_ball.global_position = Vector2(560, 100)
+		fastest = maxf(fastest, player.velocity.x)
+		await physics_frame
+	Input.action_release("move_right")
+	check(is_equal_approx(fastest, 320.0 * 1.15), "Rage makes the robot 15%% faster (%.0f)" % fastest)
+	for i in 120:
+		game.main_ball.global_position = Vector2(560, 100)
+		await physics_frame
+	check(not player.raging and player.max_speed == 320.0 and player._weapon_hitbox.shape.size.is_equal_approx(reach), "reach and speed return to normal after Rage")
 
 ## Losing the main ball during a special must leave nothing of it behind
 func _check_special_ends_with_the_ball() -> void:

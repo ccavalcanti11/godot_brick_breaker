@@ -174,7 +174,7 @@ func _pierce() -> void:
 
 ## The robot grows and throws extra balls. Losing one costs no life.
 func _rage() -> void:
-	player.set_raging(true)
+	player.set_raging(true, rage_duration)
 	Sfx.play("rage", 0.0)
 	_shake = 4.0
 	var rage_balls: int = RobotParts.get_stat("rage_balls")
