@@ -1,7 +1,6 @@
 extends Node2D
 ## Draws the bat, its trail and the arms holding it during a swing.
 ## The arc matches the area that can hit the ball.
-## This node sits before RobotVisual in the scene, so the body covers the arms.
 
 signal finished
 
@@ -80,11 +79,11 @@ func _draw() -> void:
 			inner.append(_point(t, lerpf(0.98, 0.6, k)))
 		inner.reverse()
 		draw_colored_polygon(outer + inner, _color)
-	draw_line(_point(head, 0.42), _point(head, 1.02), OUTLINE, 7.0)
-	draw_line(_point(head, 0.46), _point(head, 0.98), BAT, 4.0)
+	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 7.0)
+	draw_line(_point(head, 0.34), _point(head, 0.98), BAT, 4.0)
 	# The arm on the far side of the bat holds the end of the handle
-	_draw_arm(-_side, _point(head, 0.5))
-	_draw_arm(_side, _point(head, 0.65))
+	_draw_arm(-_side, _point(head, 0.36))
+	_draw_arm(_side, _point(head, 0.5))
 
 func _draw_arm(side: float, hand: Vector2) -> void:
 	var shoulder := Vector2(SHOULDER.x * side, SHOULDER.y) * _robot_scale - position
