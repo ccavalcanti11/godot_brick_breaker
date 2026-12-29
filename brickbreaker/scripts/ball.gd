@@ -44,6 +44,7 @@ var _boost_fade_rate := 0.0
 var _idle_bounces := 0
 var _deform_tween: Tween
 
+@onready var _start_speed := speed
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
@@ -60,6 +61,16 @@ func make_rage_ball() -> void:
 	var small := CircleShape2D.new()
 	small.radius = _shape.shape.radius * 0.625
 	_shape.shape = small
+
+## Back to the starting speed and to a plain ball, for hitting the treasure chest.
+func calm_down() -> void:
+	speed = _start_speed
+	_time_since_increase = 0.0
+	bonus_damage = 0
+	piercing = false
+
+func aim_at(point: Vector2) -> void:
+	_set_direction(point - global_position)
 
 func current_speed() -> float:
 	return speed * _boost

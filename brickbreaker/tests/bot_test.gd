@@ -17,10 +17,10 @@ func _initialize() -> void:
 	parts = root.get_node("RobotParts")
 	parts.saving_enabled = false
 	Inventory.saving_enabled = false
+	var args := OS.get_cmdline_user_args()
+	await process_frame # The player's save is loaded in the first frame, so clear it after that
 	Inventory.clear()
 	_equip()
-	var args := OS.get_cmdline_user_args()
-	await process_frame
 	if args.size() >= 2 and args[0] == "play":
 		if args.size() >= 3:
 			seed(int(args[2]))
@@ -31,6 +31,7 @@ func _initialize() -> void:
 	else:
 		await _check_no_swing_before_launch()
 		await _check_swing()
+		await _check_straight_swing()
 		await _check_side_contact()
 		await _check_parry()
 		await _check_special_bar_and_rage()
@@ -42,6 +43,7 @@ func _initialize() -> void:
 		await _check_pause()
 		await _check_game_over_and_retry()
 		await _check_stage_clear()
+		await _check_chest_aim()
 		await _check_hearts()
 		await _check_materials()
 		await _check_crafting()
@@ -121,11 +123,13 @@ func _check_swing() -> void:
 		var game := await open_stage(1)
 		var player: Node2D = game.player
 		var ball := await place_ball(game, player.global_position + Vector2(0, -115), Vector2.DOWN)
-		player.aim = side
+		var move := "move_right" if side > 0.0 else "move_left"
+		Input.action_press(move)
 		var before: float = ball.speed
 		await tap("player_hit")
 		while game.swings == 0 or not ball.is_physics_processing(): # Wait for the hit and its freeze
 			await physics_frame
+		Input.action_release(move)
 		check(not ball._sprite.transform.is_equal_approx(Transform2D.IDENTITY), "the bat deforms the ball")
 		check(game.swings == 1, "a swing hits the ball once")
 		check(signf(ball.direction.x) == side and ball.direction.y < 0.0, "a swing aims up and to side %d" % side)
@@ -135,6 +139,19 @@ func _check_swing() -> void:
 		check(player.get_node("RobotVisual/Arms").visible, "the arms return after the swing")
 		check(ball._sprite.transform.is_equal_approx(Transform2D.IDENTITY), "the ball is round again after the hit")
 		check(is_equal_approx(ball.current_speed(), ball.speed), "the boost has faded after a second")
+
+## Standing still, the middle of the bat hits straight up and the ends hit to the side.
+func _check_straight_swing() -> void:
+	var angles := []
+	for offset in [-35.0, -12.0, 0.0, 12.0, 35.0]:
+		var game := await open_stage(1)
+		await place_ball(game, game.player.global_position + Vector2(offset, -115), Vector2.DOWN)
+		await tap("player_hit")
+		while game.swings == 0:
+			await physics_frame
+		angles.append(roundf(rad_to_deg(Vector2.UP.angle_to(game.main_ball.direction))))
+	check(angles[2] == 0.0 and absf(angles[1]) < 4.0 and absf(angles[3]) < 4.0, "standing still, the middle of the bat hits straight up %s" % [angles])
+	check(angles[0] < -12.0 and angles[4] > 12.0, "standing still, the ends of the bat hit to their side")
 
 ## Drops the ball into reach and swings after waiting for a number of frames
 func _swing_after(wait: int) -> Node:
@@ -397,13 +414,41 @@ func _check_stage_clear() -> void:
 		for brick in game.level.get_node("Bricks").get_children():
 			if brick.breakable:
 				brick.hit(9)
-		await frames(3)
+		await _open_chest(game)
 		check(game.state == 2 and gm.current_level == stage, "stage %d ends when its last brick breaks" % stage)
 		var result := game.get_node("StageResult")
 		check(result.get_node("Center/VBoxContainer/NextButton").visible, "stage %d offers the right next step" % stage)
 		if stage < 3:
 			result._on_next_button_pressed()
 			await frames(5)
+
+## Hits the ball into the treasure chest and waits for the results
+func _open_chest(game: Node) -> void:
+	await frames(3)
+	check(game.state == 4 and game.chest != null and not game.has_node("StageResult"), "a chest appears before the results")
+	await frames(40)
+	for unlocked in [false, true]:
+		check(game.chest.health == 1, "the chest is closed until the player hits the ball into it")
+		game.chest.unlocked = unlocked
+		game.main_ball.global_position = game.chest.position + Vector2(0, 70)
+		game.main_ball._set_direction(Vector2.UP)
+		await frames(20)
+	check(game.chest.health == 0 and game._loot_pieces_left > 0, "the ball opens the chest and loot flies out")
+	await frames(260)
+	check(game._loot_in_air.values().all(func(left): return left == 0), "all the loot reaches the counters")
+
+func _check_chest_aim() -> void:
+	var game := await open_stage(1)
+	await place_ball(game, Vector2(320, 200), Vector2.UP)
+	for brick in game.level.get_node("Bricks").get_children():
+		brick.hit(9)
+	await frames(45)
+	game.player.global_position.x = 560.0
+	await place_ball(game, Vector2(560, 230), Vector2.DOWN)
+	await tap("player_hit")
+	await frames(90)
+	check(game.chest.health == 0, "one swing from the far side sends the ball into the chest")
+	Inventory.clear()
 
 ## Drops the ball on the robot's body without swinging
 func _strike_body(game: Node) -> void:
@@ -443,6 +488,13 @@ func _check_materials() -> void:
 			count[brick.points] += 1
 			brick.hit(9)
 	await frames(3)
+	var lives: int = gm.current_lives
+	await place_ball(game, Vector2(560, 350), Vector2.DOWN)
+	await frames(20)
+	check(gm.current_lives == lives and game.state == 0, "losing the ball costs nothing once the chest is there")
+	await tap("launch_ball")
+	await tap("player_hit")
+	check(game.state == 4, "the ball can be launched again at the chest")
 	check(game.found["scrap"] == count[250], "every purple brick gives scrap (%d)" % count[250])
 	var crystal: int = game.found["crystal"] - count[500]
 	check(crystal > 0 and crystal < count[250], "every armoured and some purple bricks give crystal (%d of %d)" % [crystal, count[250]])
@@ -484,13 +536,6 @@ func _check_weapons() -> void:
 	check(game.main_ball.swing_damage == 2 and game.main_ball.boss_damage == 2, "the hammer makes the ball stronger")
 	await frames(2)
 	check(parts.equipped["weapon"] == 0 and game.player._hit_cooldown == 0.5, "a worn out weapon breaks and the bat takes over")
-	_give_item("weapon", 2)
-	game = await open_stage(1)
-	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
-	await tap("player_hit")
-	while game.swings == 0:
-		await physics_frame
-	check(absf(game.main_ball.direction.x) < 0.1, "the blade aims straight up when standing still")
 	_equip()
 	Inventory.clear()
 
@@ -537,8 +582,10 @@ func _check_boss() -> void:
 	check(game.player.hearts == 1, "junk from the boss costs a heart")
 	boss._safe_time_left = 0.0
 	boss.hit(99)
-	check(game.state == 2 and Inventory.amount("boss_part") == 1, "beating the boss ends the stage and gives a boss part")
+	check(Inventory.amount("boss_part") == 1, "beating the boss gives a boss part")
 	await frames(120)
+	await tap("launch_ball")
+	await _open_chest(game)
 	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
 
@@ -552,11 +599,16 @@ func _play_stage(number: int) -> void:
 	var rages := 0
 	var was_falling := false
 	var was_raging := false
+	var chest_frames := 0
 	for i in 60 * 60 * 12:
 		if game.state == 2:
 			break
+		chest_frames += int(game.chest != null)
 		if game.state == 0:
 			await tap("launch_ball")
+			continue
+		if game.state == 3:
+			await physics_frame
 			continue
 		var ball: Node2D = game.main_ball
 		var player: Node2D = game.player
@@ -594,6 +646,6 @@ func _play_stage(number: int) -> void:
 		await physics_frame
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
-		game.level.bricks_left if game.level.boss == null else game.level.boss.health, game.swings, game.parries, game.blocks, rages, gm.current_score])
-	print("found %s, hits left on the weapon %d" % [game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
+		game.level.bricks_left if number < 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
+	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

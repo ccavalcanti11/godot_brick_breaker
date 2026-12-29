@@ -24,7 +24,6 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
 | `boss_damage` | 1 | Multiplies that damage against the boss |
 | `weapon_reach` / `weapon_cooldown` | 1.0 | Multiply the arms' `swing_reach` and `swing_cooldown` |
-| `swing_up` | false | Swinging while standing still aims straight up |
 
 ## Robot: `scenes/Player.tscn`
 
@@ -34,7 +33,8 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
-| `swing_angle_spread` | 14 | How much the hit position changes that angle |
+| `swing_angle_spread` | 14 | How much the hit position changes that angle while moving |
+| `still_angle_spread` | 35 | The same while standing still: the middle of the bat goes straight up, the ends this far to the side |
 | `safe_time` | 1 | Seconds after a hit when nothing can hurt the robot |
 | `rage_scale` | 1.35 | Size of the robot's body during Rage |
 | `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
@@ -65,6 +65,8 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
+| `chest_position` | 320, 110 | Where the treasure chest lands |
+| `loot_pieces` / `loot_gap` | 12 / 0.04 | Most icons per material flying out of it, and seconds between them |
 
 Lives per stage and the number of stages are constants in `scripts/game_manager.gd`.
 

@@ -1,11 +1,13 @@
 extends Node2D
 ## Runs one stage: launching, scoring, lives, the special bar and special attacks.
 
-enum State { READY, PLAYING, ENDED }
+## After a win: WAITING while the boss explodes or the loot flies, CHEST while the ball can open it
+enum State { READY, PLAYING, ENDED, WAITING, CHEST }
 
 const Inventory = preload("res://scripts/inventory.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
+const ChestScene = preload("res://scenes/Chest.tscn")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
@@ -23,6 +25,11 @@ const StageResultScene = preload("res://scenes/StageResult.tscn")
 # Impact feel
 @export var shake_decay := 15.0
 
+# Treasure chest
+@export var chest_position := Vector2(320, 110)
+@export var loot_pieces := 12 # Most icons that fly out for each material
+@export var loot_gap := 0.04 # Seconds between two icons
+
 var state := State.READY
 var main_ball: CharacterBody2D
 var level: Node2D
@@ -32,9 +39,13 @@ var parries := 0
 var blocks := 0
 var special_active := false
 var found := {} # Materials picked up in this stage
+var chest: StaticBody2D # Appears when the stage is won
+var chest_loot := {}
 
 var _charge := 0.0
 var _life_lost := false
+var _loot_in_air := {}
+var _loot_pieces_left := 0
 var _shake := 0.0
 var _pierce_timer: Tween
 
@@ -67,7 +78,7 @@ func _load_level(level_number: int) -> void:
 	level = load("res://scenes/levels/Level%s.tscn" % level_number).instantiate()
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
-	level.cleared.connect(_end_stage.bind(true))
+	level.cleared.connect(_on_stage_won)
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
 	ui.show_stage(level.stage_name if level.boss else "Stage %d: %s" % [level_number, level.stage_name])
 	ui.show_boss_health(1.0 if level.boss else -1.0)
@@ -83,6 +94,9 @@ func _give_ball() -> void:
 	_life_lost = false
 	player.can_swing = false
 	player.refill_hearts()
+	if chest:
+		ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special)
 
@@ -92,10 +106,10 @@ func _physics_process(delta: float) -> void:
 	if state == State.READY:
 		main_ball.global_position = player.get_ball_rest_position()
 		if Input.is_action_just_pressed("launch_ball"):
-			state = State.PLAYING
+			state = State.CHEST if chest else State.PLAYING
 			player.can_swing = true
 			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
-			ui.show_prompt("")
+			ui.show_prompt("Hit the ball into the chest!" if chest else "")
 	elif state == State.PLAYING:
 		stage_time += delta
 		if Input.is_action_just_pressed("special_attack") and _charge >= 1.0:
@@ -114,6 +128,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Ball events ---
 
 func _on_ball_blocked() -> void:
+	if state != State.PLAYING:
+		return
 	blocks += 1
 	_add_charge(block_charge)
 	player.take_hit() # The body is not a paddle: only the bat is safe
@@ -121,18 +137,26 @@ func _on_ball_blocked() -> void:
 func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 	if ball != main_ball: # Rage balls give no charge, or Rage would refill itself
 		return
-	swings += 1
+	if chest:
+		chest.unlocked = true
+		ball.aim_at(chest.position) # One good hit is enough for the reward
+	else:
+		swings += 1
+		parries += int(parried)
+		_add_charge(parry_charge if parried else swing_charge)
 	if parried:
-		parries += 1
 		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
 	ui.update_weapon.call_deferred() # After the hit has worn the weapon
-	_add_charge(parry_charge if parried else swing_charge)
 	_shake = 4.0 if parried else 2.0
 	_hitstop(ball.get_hit_freeze(parried))
 
 func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()
-	if ball == main_ball:
+	if ball != main_ball:
+		return
+	if state == State.CHEST:
+		_give_ball.call_deferred() # Nothing is lost any more, so just try again
+	else:
 		_lose_life()
 
 func _on_hearts_changed(hearts: int) -> void:
@@ -240,6 +264,90 @@ func _throw_rage_ball() -> void:
 	ball.make_rage_ball()
 	ball.launch(Vector2.UP.rotated(deg_to_rad(randf_range(-40.0, 40.0))))
 
+# --- Treasure chest ---
+
+func _on_stage_won() -> void:
+	if state != State.PLAYING:
+		return
+	# The loot counts right away, so leaving early never loses it
+	chest_loot = Inventory.open_chest(GameManager.current_level)
+	Inventory.save_progress()
+	_loot_in_air = chest_loot.duplicate()
+	ui.update_materials(_loot_in_air)
+	_cancel_special()
+	player.free_swings = true
+	state = State.WAITING
+	if level.boss:
+		_clear_balls()
+		var boss: Node2D = level.boss
+		level.boss = null
+		ui.show_boss_health(-1.0)
+		await boss.explode()
+		boss.queue_free()
+		_show_chest()
+		_give_ball()
+	else:
+		for ball in ball_container.get_children():
+			if ball != main_ball:
+				ball.queue_free()
+		main_ball.calm_down()
+		_show_chest()
+		state = State.CHEST
+		ui.show_prompt("Hit the ball into the chest!")
+
+func _show_chest() -> void:
+	level.remove_bricks()
+	chest = ChestScene.instantiate()
+	chest.position = chest_position
+	chest.opened.connect(_on_chest_opened)
+	add_child(chest)
+
+func _on_chest_opened() -> void:
+	state = State.WAITING
+	_shake = 6.0
+	ui.show_prompt("")
+	_spawn_debris(chest.position, Color("ffcc5c"))
+	_clear_balls()
+	var pieces := []
+	for material in chest_loot:
+		var count: int = mini(chest_loot[material], loot_pieces)
+		for i in count: # Each icon stands for an equal share of the loot
+			pieces.append([material, chest_loot[material] * (i + 1) / count - chest_loot[material] * i / count])
+	pieces.shuffle()
+	_loot_pieces_left = pieces.size()
+	for i in pieces.size():
+		_throw_loot(pieces[i][0], pieces[i][1], i * loot_gap)
+
+## An icon jumps out of the chest, falls in an arc, and then flies to its counter.
+func _throw_loot(material: String, count: int, wait: float) -> void:
+	var from := chest.position + Vector2(0, -10)
+	var to := from + Vector2(randf_range(-130, 130), randf_range(50, 100))
+	var peak := from.y - randf_range(35, 70)
+	var icon := _create_icon(material, from)
+	icon.scale = Vector2.ONE * 2.0
+	icon.hide()
+	var tween := icon.create_tween()
+	tween.tween_interval(maxf(wait, 0.001))
+	tween.tween_callback(icon.show)
+	tween.tween_property(icon, "position:x", to.x, 0.7)
+	tween.parallel().tween_property(icon, "position:y", peak, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(icon, "position:y", to.y, 0.42).set_delay(0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_interval(0.25)
+	tween.tween_property(icon, "position", ui.get_material_position(material), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(icon, "scale", Vector2.ONE, 0.4)
+	tween.tween_callback(func():
+		icon.queue_free()
+		_on_loot_landed(material, count))
+
+func _on_loot_landed(material: String, count: int) -> void:
+	_loot_in_air[material] -= count
+	ui.update_materials(_loot_in_air)
+	Sfx.play("pickup")
+	_loot_pieces_left -= 1
+	if _loot_pieces_left == 0:
+		await get_tree().create_timer(0.6, false).timeout
+		_end_stage(true)
+
 # --- End of the stage ---
 
 func _end_stage(won: bool) -> void:
@@ -252,13 +360,10 @@ func _end_stage(won: bool) -> void:
 	_cancel_special()
 	player.set_physics_process(false)
 	player.get_node("RobotVisual").show() # It may have been blinking
-	var chest: Dictionary = Inventory.open_chest(GameManager.current_level) if won else {}
 	Inventory.save_progress()
-	if won and level.boss:
-		await level.boss.explode()
 	var result := StageResultScene.instantiate()
 	add_child(result)
-	result.show_result(won, stage_time, swings, parries, found, chest)
+	result.show_result(won, stage_time, swings, parries, found, chest_loot)
 
 # --- Impact effects ---
 
@@ -296,19 +401,23 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 func _pick_up(material: String, at: Vector2) -> void:
 	Inventory.add(material, 1)
 	found[material] = found.get(material, 0) + 1
-	var icon := Sprite2D.new()
-	icon.texture = MaterialBar.icon(material)
-	icon.position = at
-	icon.z_index = 5
-	add_child(icon)
+	var icon := _create_icon(material, at)
 	var tween := icon.create_tween()
 	tween.tween_property(icon, "position:y", at.y + 10.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(icon, "position", ui.get_material_position(material), 0.45) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
 		Sfx.play("pickup")
-		ui.update_materials()
+		ui.update_materials(_loot_in_air)
 		icon.queue_free())
+
+func _create_icon(material: String, at: Vector2) -> Sprite2D:
+	var icon := Sprite2D.new()
+	icon.texture = MaterialBar.icon(material)
+	icon.position = at
+	icon.z_index = 5
+	add_child(icon)
+	return icon
 
 func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> void:
 	var popup := Label.new()

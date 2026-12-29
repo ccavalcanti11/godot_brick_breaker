@@ -25,7 +25,6 @@ const BASE := {
 	"boss_damage": 1, # Multiplier against the boss after a swing
 	"weapon_reach": 1.0, # Multiplies swing_reach
 	"weapon_cooldown": 1.0, # Multiplies swing_cooldown
-	"swing_up": false, # Swinging without moving aims straight up
 }
 
 ## Each item lists only the stats it changes. Its place in the list is also its sprite frame.
@@ -36,8 +35,8 @@ const PARTS := {
 		{"name": "Heavy hammer", "info": "+ Ball deals 2 damage, x2 to the boss\n- Slower to swing again",
 			"stats": {"weapon_damage": 2, "boss_damage": 2, "weapon_cooldown": 1.4}, "uses": 60,
 			"cost": {"scrap": 30, "crystal": 12, "brass": 4, "gold": 60}},
-		{"name": "Long blade", "info": "+ Wider swing, x3 damage to the boss\n+ Stand still to aim straight up\n- Wears out sooner",
-			"stats": {"boss_damage": 3, "weapon_reach": 1.3, "swing_up": true}, "uses": 40,
+		{"name": "Long blade", "info": "+ Wider swing, x3 damage to the boss\n- Wears out sooner",
+			"stats": {"boss_damage": 3, "weapon_reach": 1.3}, "uses": 40,
 			"cost": {"scrap": 30, "crystal": 8, "gold": 40}},
 	],
 	"armour": [

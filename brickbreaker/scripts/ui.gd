@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Inventory = preload("res://scripts/inventory.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass"] # The ones bricks drop
 const HEART_SIZE := Vector2(9, 8)
 
@@ -33,8 +34,12 @@ func update_hearts(hearts: int, max_hearts: int) -> void:
 		heart.position.x = (i - max_hearts) * (HEART_SIZE.x + 2.0)
 		_hearts.add_child(heart)
 
-func update_materials() -> void:
-	_materials.show_owned(PLAY_MATERIALS)
+## `in_air` is loot that already counts but is still flying to the counter.
+func update_materials(in_air := {}) -> void:
+	var texts := {}
+	for material in PLAY_MATERIALS + in_air.keys():
+		texts[material] = Inventory.amount(material) - in_air.get(material, 0)
+	_materials.show_texts(texts)
 
 func get_material_position(material: String) -> Vector2:
 	return _materials.get_icon_position(material)

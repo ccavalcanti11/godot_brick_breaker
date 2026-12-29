@@ -55,6 +55,14 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drops: Array) -
 	if bricks_left == 0 and boss == null:
 		cleared.emit()
 
+## Clears the way to the treasure chest.
+func remove_bricks() -> void:
+	for brick in $Bricks.get_children():
+		brick.collision_layer = 0
+		var tween := brick.create_tween()
+		tween.tween_property(brick, "modulate:a", 0.0, 0.3)
+		tween.tween_callback(brick.queue_free)
+
 ## The boss puts some broken bricks back as cover.
 func _rebuild_bricks(count: int) -> void:
 	_broken.shuffle()

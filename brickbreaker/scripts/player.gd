@@ -16,6 +16,7 @@ signal broke_down # The last heart is gone
 @export var hit_duration := 0.2 # Seconds the swing can hit the ball
 @export var swing_angle := 28.0 # Degrees from vertical
 @export var swing_angle_spread := 14.0 # How much the hit position changes the angle
+@export var still_angle_spread := 35.0 # The same when standing still, where the middle goes straight up
 
 # Rage
 @export var rage_scale := 1.35 # Size of the body
@@ -32,7 +33,8 @@ const BODY_HEIGHT := 52.0
 
 var aim := 1.0 # -1 is up-left, 1 is up-right
 var raging := false
-var _aims_up := false # The swing goes straight up instead
+var free_swings := false # Hitting the treasure chest does not wear the weapon
+var _still := true # Not moving, so the swing aims by where the ball meets the bat
 var can_swing := false # Off while the ball waits to be launched
 var max_speed: float = RobotParts.get_stat("max_speed")
 
@@ -142,7 +144,7 @@ func _physics_process(delta: float) -> void:
 
 	if input != 0.0:
 		aim = signf(input)
-	_aims_up = input == 0.0 and RobotParts.get_stat("swing_up")
+	_still = input == 0.0
 	var target_tilt := velocity.x / max_speed * tilt_amount
 	_visual.rotation_degrees = lerpf(_visual.rotation_degrees, target_tilt, tilt_speed * delta)
 
@@ -179,7 +181,7 @@ func _hit_balls_in_reach() -> void:
 			continue
 		_balls_hit.append(ball) # Each swing hits a ball once
 		var offset := clampf((ball.global_position.x - global_position.x) / (_weapon_hitbox.shape.size.x / 2.0), -1.0, 1.0)
-		var angle := (0.0 if _aims_up else aim * swing_angle) + offset * swing_angle_spread
+		var angle := _get_swing_angle(offset)
 		var parried := _is_parry(ball)
 		ball.swing_damage = RobotParts.get_stat("weapon_damage")
 		ball.boss_damage = RobotParts.get_stat("boss_damage")
@@ -190,8 +192,18 @@ func _hit_balls_in_reach() -> void:
 	if first_hit and not _balls_hit.is_empty():
 		_wear_weapon()
 
+## `offset` is where the ball meets the bat, from -1 (left end) to 1 (right end).
+## Moving aims to that side. Standing still sends the ball straight up from the middle,
+## and squaring the offset makes that straight part of the bat wide.
+func _get_swing_angle(offset: float) -> float:
+	if _still:
+		return offset * absf(offset) * still_angle_spread
+	return aim * swing_angle + offset * swing_angle_spread
+
 ## A swing that hits something wears the weapon, however many balls it hit.
 func _wear_weapon() -> void:
+	if free_swings:
+		return
 	var weapon_name: String = RobotParts.get_part("weapon")["name"]
 	if RobotParts.wear_weapon():
 		_equip_weapon()
