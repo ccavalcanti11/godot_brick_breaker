@@ -2,6 +2,7 @@ extends CharacterBody2D
 ## The robot. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
 
 signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a ball
+signal junk_hit(at: Vector2, parried: bool) # Emitted when the swing connects with boss junk
 signal weapon_broke(weapon_name: String)
 signal hearts_changed(hearts: int)
 signal broke_down # The last heart is gone
@@ -56,8 +57,9 @@ var _arm_scale := 1.0: # Changes gradually, and the reach always matches it
 		_arm_scale = value
 		_update_reach()
 var _arm_tween: Tween
-var _balls_hit: Array[Node2D] = []
-var _time_in_reach := {} # Seconds each ball has been inside the swing area
+var _balls_hit: Array[Node2D] = [] # Balls and junk hit by this swing
+var _swing_wore := false # This swing has already worn the weapon
+var _time_in_reach := {} # Seconds each ball or piece of junk has been inside the swing area
 
 @onready var _body: CollisionShape2D = $CollisionShape2D
 @onready var _weapon_area: Area2D = $WeaponArea
@@ -164,22 +166,30 @@ func _track_balls_in_reach(delta: float) -> void:
 	for ball in _weapon_area.get_overlapping_bodies():
 		if ball.is_in_group("ball") and ball.launched:
 			now[ball] = _time_in_reach.get(ball, -delta) + delta
+	for area in _weapon_area.get_overlapping_areas():
+		if area.is_in_group("junk") and not area.returned:
+			now[area] = _time_in_reach.get(area, -delta) + delta
 	_time_in_reach = now
 
 func _start_swing() -> void:
 	_hit_time_left = hit_duration
 	_cooldown_left = _hit_cooldown
 	_balls_hit.clear()
+	_swing_wore = false
 	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _arm_scale), hit_duration, _size, _arm_scale)
 	_visual.show_arms(false) # The swing draws the arms holding the bat
 	Sfx.play("swing")
 
 func _hit_balls_in_reach() -> void:
-	var first_hit := _balls_hit.is_empty()
+	var hit_ball := false
 	for ball in _time_in_reach:
 		if ball in _balls_hit:
 			continue
 		_balls_hit.append(ball) # Each swing hits a ball once
+		if ball.is_in_group("junk"):
+			_hit_junk(ball)
+			continue
+		hit_ball = true
 		var offset := clampf((ball.global_position.x - global_position.x) / (_weapon_hitbox.shape.size.x / 2.0), -1.0, 1.0)
 		var angle := _get_swing_angle(offset)
 		var parried := _is_parry(ball)
@@ -189,8 +199,19 @@ func _hit_balls_in_reach() -> void:
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
 		Sfx.play("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried)
-	if first_hit and not _balls_hit.is_empty():
+	if hit_ball and not _swing_wore:
+		_swing_wore = true
 		_wear_weapon()
+
+## The bat protects the robot from the boss. This does not wear the weapon.
+func _hit_junk(junk: Node2D) -> void:
+	var parried := _is_parry(junk)
+	if parried:
+		junk.send_back()
+	else:
+		junk.smash()
+	_swing_effect.hit(junk.global_position, 0.0, parried)
+	junk_hit.emit(junk.global_position, parried)
 
 ## `offset` is where the ball meets the bat, from -1 (left end) to 1 (right end).
 ## Moving aims to that side. Standing still sends the ball straight up from the middle,
@@ -210,8 +231,8 @@ func _wear_weapon() -> void:
 		_update_reach()
 		weapon_broke.emit(weapon_name)
 
-## A parry is a swing that starts at the moment a falling ball comes into reach:
-## the ball must have just arrived, and the swing must have just started.
+## A parry is a swing that starts at the moment a falling ball or piece of junk comes into reach:
+## it must have just arrived, and the swing must have just started.
 func _is_parry(ball: Node2D) -> bool:
 	var margin := 0.001 # Keeps rounding from cutting off the last frame
 	var swing_age := hit_duration - _hit_time_left

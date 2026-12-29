@@ -83,14 +83,16 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `max_health` | 50 | Damage needed to beat it |
+| `max_health` | 60 | Damage needed to beat it |
 | `speed` / `travel` | 45 / 190 | How fast and how far it slides |
 | `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
 | `rebuild_interval` / `rebuild_count` | 8 / 2 | How often it rebuilds bricks, and how many |
 | `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
-| `angry_factor` | 1.5 | Speeds everything up below half health |
+| `angry_factor` | 1.5 | Moves and rebuilds this much faster below half health |
+| `angry_attack_factor` | 2 | Throws this much more often below half health |
 
-The speed of its junk is in `scenes/BossJunk.tscn`.
+`scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed and damage of junk knocked back by a
+parry (`return_speed` 380, `return_damage` 1).
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 

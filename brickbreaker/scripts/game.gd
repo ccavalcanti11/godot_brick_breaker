@@ -63,6 +63,7 @@ func _ready() -> void:
 	ui.update_lives(GameManager.current_lives)
 	ui.update_score(GameManager.current_score)
 	player.weapon_hit.connect(_on_weapon_hit)
+	player.junk_hit.connect(_on_junk_hit)
 	player.weapon_broke.connect(_on_weapon_broke)
 	player.hearts_changed.connect(_on_hearts_changed)
 	player.broke_down.connect(_lose_life)
@@ -99,7 +100,8 @@ func _give_ball() -> void:
 		ui.show_prompt("Press SPACE, then hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
-	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special)
+	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
+			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
 	if level.boss:
@@ -151,6 +153,12 @@ func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 	ui.update_weapon.call_deferred() # After the hit has worn the weapon
 	_shake = 4.0 if parried else 2.0
 	_hitstop(ball.get_hit_freeze(parried))
+
+func _on_junk_hit(at: Vector2, parried: bool) -> void:
+	_shake = maxf(_shake, 4.0 if parried else 2.0)
+	_spawn_debris(at, Color("a8b2c6"))
+	if parried:
+		_spawn_popup(at + Vector2(0, 16), "PARRY!", Color("ffe066"))
 
 func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()

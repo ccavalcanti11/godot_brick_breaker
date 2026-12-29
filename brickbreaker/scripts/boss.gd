@@ -9,7 +9,7 @@ signal rebuild(count: int)
 const JunkScene = preload("res://scenes/BossJunk.tscn")
 const MOUTH := Vector2(0, 98)
 
-@export var max_health := 50
+@export var max_health := 60
 @export var speed := 45.0
 @export var travel := 190.0 # How far it goes to each side of the middle
 @export var attack_interval := 3.6 # Seconds
@@ -17,7 +17,8 @@ const MOUTH := Vector2(0, 98)
 @export var rebuild_interval := 8.0
 @export var rebuild_count := 2
 @export var hit_safe_time := 0.35 # Stops a ball trapped above the bricks from ending the fight
-@export var angry_factor := 1.5 # Speeds everything up below half health
+@export var angry_factor := 1.5 # Moves and rebuilds this much faster below half health
+@export var angry_attack_factor := 2.0 # Throws this much more often below half health
 
 var health := max_health
 var active := false # Only acts while the ball is in play
@@ -38,12 +39,14 @@ func _ready() -> void:
 func is_angry() -> bool:
 	return health * 2 <= max_health
 
-## Returns false if the boss was still safe from the last hit.
-func hit(damage := 1) -> bool:
-	if _safe_time_left > 0.0 or health <= 0:
+## Returns false if the boss was still safe from the last hit. Returned junk always hurts
+## and leaves no safe time, so it never takes away a hit from the ball.
+func hit(damage := 1, from_ball := true) -> bool:
+	if (from_ball and _safe_time_left > 0.0) or health <= 0:
 		Sfx.play("clank")
 		return false
-	_safe_time_left = hit_safe_time
+	if from_ball:
+		_safe_time_left = hit_safe_time
 	health = maxi(0, health - damage)
 	health_changed.emit(float(health) / max_health)
 	Sfx.play("boss_hit")
@@ -61,15 +64,18 @@ func _physics_process(delta: float) -> void:
 	_safe_time_left = maxf(0.0, _safe_time_left - delta)
 	if not active:
 		return
+	var attack_rate := 1.0
 	if is_angry():
+		attack_rate = angry_attack_factor / angry_factor
 		delta *= angry_factor
 	position.x += _direction * speed * delta
 	if absf(position.x - _middle) >= travel:
 		position.x = _middle + _direction * travel
 		_direction = -_direction
 
-	_attack_in -= delta
-	_sprite.frame = 1 if _attack_in < warning_time else 0
+	_attack_in -= delta * attack_rate
+	var warning := warning_time * (angry_attack_factor if is_angry() else 1.0) # The warning stays as long
+	_sprite.frame = 1 if _attack_in < warning else 0
 	if _attack_in <= 0.0:
 		_attack_in = attack_interval
 		_drop_junk()

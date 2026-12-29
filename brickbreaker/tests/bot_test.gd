@@ -50,6 +50,7 @@ func _initialize() -> void:
 		await _check_weapons()
 		await _check_unlocking()
 		await _check_boss()
+		await _check_defence()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -617,6 +618,43 @@ func _check_boss() -> void:
 	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
 
+## Drops junk on the robot and swings after it has been in reach for a number of frames
+func _defend_after(wait: int) -> Node:
+	_give_item("weapon", 1)
+	var game := await open_stage(4)
+	await tap("launch_ball")
+	game.main_ball.launched = false # Keeps the ball out of the way, resting on the robot
+	game.main_ball.collision_layer = 0
+	await frames(3)
+	var junk: Node2D = load("res://scenes/BossJunk.tscn").instantiate()
+	junk.position = game.player.global_position + Vector2(0, -140)
+	game.level.add_child(junk)
+	while game.player._time_in_reach.is_empty():
+		await physics_frame
+	await frames(wait)
+	await tap("player_hit")
+	return game
+
+func _check_defence() -> void:
+	var game := await _defend_after(6)
+	var boss: Node2D = game.level.boss
+	await frames(60)
+	check(get_nodes_in_group("junk").is_empty() and game.player.hearts == 2 and boss.health == boss.max_health, "a swing smashes the junk")
+	check(parts.get_uses("weapon", 1) == 60 and game.swings == 0, "smashing junk does not wear the weapon")
+	game = await _defend_after(0)
+	boss = game.level.boss
+	var returned: Array = get_nodes_in_group("junk").filter(func(junk): return junk.returned)
+	check(returned.size() == 1, "a parry sends the junk back")
+	boss._safe_time_left = 0.0
+	for i in 60:
+		if boss.health < boss.max_health:
+			break
+		await physics_frame
+	check(boss.health == boss.max_health - 1 and boss._safe_time_left == 0.0, "returned junk deals 1 damage and the ball can still hit")
+	check(game.player.hearts == 2, "returned junk never hurts the robot")
+	_equip()
+	Inventory.clear()
+
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
 ## and swings most of the time.
 func _play_stage(number: int) -> void:
@@ -628,6 +666,12 @@ func _play_stage(number: int) -> void:
 	var was_falling := false
 	var was_raging := false
 	var chest_frames := 0
+	var defends := OS.get_cmdline_user_args().has("defend")
+	var junk_distance := 90.0
+	var smashed := [0, 0]
+	game.player.junk_hit.connect(func(_at, parried):
+		smashed[int(parried)] += 1
+		junk_distance = randf_range(66.0, 105.0))
 	for i in 60 * 60 * 12:
 		if game.state == 2:
 			break
@@ -651,7 +695,15 @@ func _play_stage(number: int) -> void:
 			var drop: float = player.global_position.y - (65.0 if wants_swing else 40.0) - ball.global_position.y
 			var x: float = ball.global_position.x + ball.direction.x / ball.direction.y * maxf(drop, 0.0)
 			target = 15.0 + pingpong(x - 15.0, 610.0) + error
+		var defend := false
 		for junk in get_nodes_in_group("junk"): # Step aside unless the ball is close
+			if junk.returned:
+				continue
+			if defends and (not falling or ball.global_position.y < 200.0): # Swing at it instead
+				var above: Vector2 = player.global_position - junk.global_position
+				if absf(above.x) < 40.0 and above.y > 45.0 and above.y < junk_distance:
+					defend = true
+				continue
 			if (not falling or ball.global_position.y < 200.0) and absf(junk.global_position.x - player.global_position.x) < 45.0 and junk.global_position.y > 180.0:
 				target = player.global_position.x + (60.0 if junk.global_position.x < player.global_position.x else -60.0)
 		var gap: float = target - player.global_position.x
@@ -660,7 +712,7 @@ func _play_stage(number: int) -> void:
 		if absf(gap) > 6.0:
 			Input.action_press("move_right" if gap > 0.0 else "move_left")
 		var near: bool = ball.global_position.y > player.global_position.y - swing_distance
-		if falling and near and wants_swing and i % 2 == 0:
+		if ((falling and near and wants_swing) or defend) and i % 2 == 0:
 			Input.action_press("player_hit")
 		else:
 			Input.action_release("player_hit")
@@ -675,5 +727,6 @@ func _play_stage(number: int) -> void:
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
 		game.level.bricks_left if number < 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
+	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")
