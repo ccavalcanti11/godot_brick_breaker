@@ -31,6 +31,7 @@ script = ExtResource("3_bar")
 [node name="RobotVisual" parent="." instance=ExtResource("2_visual")]
 position = Vector2(160, 260)
 scale = Vector2(3, 3)
+holds_weapon = true
 
 [node name="Rows" type="VBoxContainer" parent="."]
 offset_left = 330.0

@@ -3,6 +3,9 @@ extends Node2D
 
 const BOB_TIME := 0.33 # Seconds per idle step
 
+## Shows the weapon in the hand. Off in the game, where the swing draws the weapon.
+@export var holds_weapon := false
+
 var _time := 0.0
 
 @onready var _layers := {"legs": $Legs, "core": $Core, "head": $Head, "armour": $Armour}
@@ -15,6 +18,8 @@ func _ready() -> void:
 func refresh(parts: Dictionary = RobotParts.equipped) -> void:
 	for slot in _layers:
 		_layers[slot].frame = parts[slot]
+	$Arms/Weapon.visible = holds_weapon
+	$Arms/Weapon.frame = parts["weapon"]
 	# The arms sheet has a left and a right half for each part
 	$Arms/Left.frame = parts["arms"] * 2
 	$Arms/Right.frame = parts["arms"] * 2 + 1

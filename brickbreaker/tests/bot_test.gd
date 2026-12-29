@@ -539,7 +539,10 @@ func _check_crafting() -> void:
 	Inventory.clear()
 	gm.open_workshop()
 	await frames(5)
+	var held: Sprite2D = current_scene.get_node("RobotVisual/Arms/Weapon")
+	check(held.visible and held.frame == 0, "the robot in the workshop holds its weapon")
 	await _press_key(KEY_D)
+	check(held.frame == 1, "the robot holds the weapon the player is looking at")
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 0, "crafting needs enough materials")
 	Inventory.amounts = {"scrap": 35, "crystal": 12, "brass": 4, "gold": 60}
