@@ -189,13 +189,13 @@ func _lose_life() -> void:
 	else:
 		_end_stage(false)
 
-func _on_brick_destroyed(points: int, at: Vector2, color: Color, drops: Array) -> void:
+func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String) -> void:
 	GameManager.add_score(points)
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
 	_spawn_popup(at, str(points), Color.WHITE)
-	for i in drops.size():
-		_pick_up(drops[i], at + Vector2((i - (drops.size() - 1) / 2.0) * 14.0, 0))
+	if drop != "":
+		_pick_up(drop, at)
 
 func _clear_balls() -> void:
 	for ball in ball_container.get_children():

@@ -3,7 +3,8 @@ extends Node2D
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
 ##   B = basic   P = purple   A = armoured   S = solid   . = empty
 
-signal brick_destroyed(points: int, at: Vector2, color: Color, drops: Array)
+## `drop` is the material the brick gave, or empty if it gave none
+signal brick_destroyed(points: int, at: Vector2, color: Color, drop: String)
 signal cleared
 
 const BALL_CLEARANCE := 40.0 # A brick is never rebuilt on top of a ball
@@ -46,12 +47,12 @@ func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 	if brick.breakable:
 		bricks_left += 1
 		brick.destroyed.connect(_on_brick_destroyed)
-		brick.destroyed.connect(func(_points, _at, _color, _drops): _broken.append({"scene": scene, "at": at}))
+		brick.destroyed.connect(func(_points, _at, _color, _drop): _broken.append({"scene": scene, "at": at}))
 	return brick
 
-func _on_brick_destroyed(points: int, at: Vector2, color: Color, drops: Array) -> void:
+func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String) -> void:
 	bricks_left -= 1
-	brick_destroyed.emit(points, at, color, drops)
+	brick_destroyed.emit(points, at, color, drop)
 	if bricks_left == 0 and boss == null:
 		cleared.emit()
 

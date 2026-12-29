@@ -73,8 +73,9 @@ Lives per stage and the number of stages are constants in `scripts/game_manager.
 
 ## Bricks: `scenes/*Brick.tscn`
 
-Each brick type has its own `health`, `points`, `breakable` `debris_color` and `drops`.
-`drops` lists materials with their chance to drop: 1 is always, 0.6 is 60%.
+Each brick type has its own `health`, `points`, `breakable`, `debris_color`, `drop` and `drop_chance`.
+`drop` is the only material the brick can give, matching its color: scrap from red, crystal from
+purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half the time.
 
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 

@@ -512,21 +512,31 @@ func _check_materials() -> void:
 	await tap("launch_ball")
 	await tap("player_hit")
 	check(game.state == 4, "the ball can be launched again at the chest")
-	check(game.found["scrap"] == count[250], "every purple brick gives scrap (%d)" % count[250])
-	var crystal: int = game.found["crystal"] - count[500]
-	check(crystal > 0 and crystal < count[250], "every armoured and some purple bricks give crystal (%d of %d)" % [crystal, count[250]])
-	check(game.found.get("brass", 0) > 0 and game.found["brass"] < count[500], "some armoured bricks give brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
+	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "purple bricks give crystal and nothing else (%d)" % count[250])
+	check(game.found.get("brass", 0) > 0 and game.found["brass"] < count[500], "some golden bricks give brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
 	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50, "the chest adds gold and material")
 	Inventory.clear()
 	game = await open_stage(1)
 	await tap("launch_ball")
-	game.level.get_node("Bricks").get_child(0).hit(9)
+	for brick in game.level.get_node("Bricks").get_children().slice(0, 5):
+		brick.hit(9)
 	game._end_stage(false)
 	await frames(3)
-	check(Inventory.amount("scrap") == 1 and Inventory.amount("gold") == 0 and Inventory.stages_cleared == 0, "losing keeps the material but gives no chest")
+	check(game.found == {"scrap": 5}, "red bricks give scrap and nothing else")
+	check(Inventory.amount("scrap") == 5 and Inventory.amount("gold") == 0 and Inventory.stages_cleared == 0, "losing keeps the material but gives no chest")
 	Inventory.clear()
 
 func _check_crafting() -> void:
+	for stage in [1, 2, 3]:
+		var game := await open_stage(stage)
+		await tap("launch_ball")
+		for brick in game.level.get_node("Bricks").get_children():
+			if brick.breakable:
+				brick.hit(9)
+		await frames(3)
+	check(parts.craft("weapon", 1) and parts.craft("armour", 1), "clearing each stage once pays for the hammer and scrap plating, leaving %s" % Inventory.amounts)
+	_equip()
+	Inventory.clear()
 	gm.open_workshop()
 	await frames(5)
 	await _press_key(KEY_D)

@@ -3,9 +3,9 @@ extends Control
 
 const Inventory = preload("res://scripts/inventory.gd")
 const STAGE_INFO := {
-	1: "Mostly red bricks: scrap",
-	2: "Red and purple bricks: scrap and crystal",
-	3: "Purple and armoured bricks: crystal and brass",
+	1: "Mostly red bricks, which give scrap",
+	2: "Red bricks give scrap, purple ones give crystal",
+	3: "Purple bricks give crystal, golden ones sometimes give brass",
 	4: "Craft a weapon first: it makes the ball hurt the boss much more",
 }
 
