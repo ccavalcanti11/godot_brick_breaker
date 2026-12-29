@@ -19,4 +19,4 @@ shape = SubResource("RectangleShape2D_chest")
 position = Vector2(0, 24)
 texture = ExtResource("2_tex")
 offset = Vector2(0, -30)
-hframes = 2
+hframes = 3

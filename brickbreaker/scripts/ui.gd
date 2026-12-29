@@ -13,6 +13,7 @@ const HeartTexture = preload("res://assets/sprites/heart.png")
 @onready var weapon_label: Label = $WeaponLabel
 @onready var _materials: HBoxContainer = $Materials
 @onready var _hearts: Node2D = $Hearts
+@onready var _banner: Label = $Banner
 @onready var _boss_bar: ColorRect = $BossBar
 
 func update_score(score: int) -> void:
@@ -57,6 +58,15 @@ func show_stage(text: String) -> void:
 func show_boss_health(share: float) -> void:
 	_boss_bar.visible = share >= 0.0
 	$BossBar/Fill.size.x = (_boss_bar.size.x - 2.0) * maxf(share, 0.0)
+
+## The big message in the middle. It pops in, and an empty text hides it.
+func show_banner(text: String) -> void:
+	_banner.text = text
+	_banner.visible = text != ""
+	_banner.pivot_offset = _banner.size / 2.0
+	_banner.scale = Vector2.ONE * 0.3
+	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.35) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func show_prompt(text: String) -> void:
 	prompt_label.text = text

@@ -65,6 +65,7 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
+| `banner_time` | 1.8 | Seconds the "stage clear" message shows before the chest drops in |
 | `chest_position` | 320, 110 | Where the treasure chest lands |
 | `loot_pieces` / `loot_gap` | 12 / 0.04 | Most icons per material flying out of it, and seconds between them |
 

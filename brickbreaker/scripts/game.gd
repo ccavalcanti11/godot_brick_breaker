@@ -26,6 +26,7 @@ const StageResultScene = preload("res://scenes/StageResult.tscn")
 @export var shake_decay := 15.0
 
 # Treasure chest
+@export var banner_time := 1.8 # Seconds the "stage clear" message shows before the chest drops in
 @export var chest_position := Vector2(320, 110)
 @export var loot_pieces := 12 # Most icons that fly out for each material
 @export var loot_gap := 0.04 # Seconds between two icons
@@ -103,8 +104,9 @@ func _give_ball() -> void:
 func _physics_process(delta: float) -> void:
 	if level.boss:
 		level.boss.active = state == State.PLAYING
-	if state == State.READY:
+	if is_instance_valid(main_ball) and not main_ball.launched:
 		main_ball.global_position = player.get_ball_rest_position()
+	if state == State.READY:
 		if Input.is_action_just_pressed("launch_ball"):
 			state = State.CHEST if chest else State.PLAYING
 			player.can_swing = true
@@ -277,26 +279,31 @@ func _on_stage_won() -> void:
 	_cancel_special()
 	player.free_swings = true
 	state = State.WAITING
+	_clear_balls()
+	level.remove_bricks()
+	var message := "STAGE CLEAR!"
 	if level.boss:
-		_clear_balls()
+		message = "BOSS DEFEATED!"
 		var boss: Node2D = level.boss
 		level.boss = null
 		ui.show_boss_health(-1.0)
 		await boss.explode()
 		boss.queue_free()
-		_show_chest()
-		_give_ball()
 	else:
-		for ball in ball_container.get_children():
-			if ball != main_ball:
-				ball.queue_free()
-		main_ball.calm_down()
-		_show_chest()
-		state = State.CHEST
-		ui.show_prompt("Hit the ball into the chest!")
+		await get_tree().physics_frame # The old ball is still in the middle of its bounce
+	# First the ball returns to the robot under a clear message, then the chest drops in
+	_give_ball()
+	state = State.WAITING
+	ui.show_prompt("")
+	ui.show_banner(message)
+	Sfx.play("stage_clear", 0.0)
+	await get_tree().create_timer(banner_time, false, true).timeout
+	ui.show_banner("")
+	_show_chest()
+	state = State.READY
+	ui.show_prompt("Press SPACE, then hit the ball into the chest!")
 
 func _show_chest() -> void:
-	level.remove_bricks()
 	chest = ChestScene.instantiate()
 	chest.position = chest_position
 	chest.opened.connect(_on_chest_opened)
@@ -345,6 +352,7 @@ func _on_loot_landed(material: String, count: int) -> void:
 	Sfx.play("pickup")
 	_loot_pieces_left -= 1
 	if _loot_pieces_left == 0:
+		chest.show_empty()
 		await get_tree().create_timer(0.6, false).timeout
 		_end_stage(true)
 
@@ -355,7 +363,8 @@ func _end_stage(won: bool) -> void:
 		return
 	state = State.ENDED
 	ui.show_prompt("")
-	Sfx.play("stage_clear" if won else "game_over", 0.0)
+	if not won:
+		Sfx.play("game_over", 0.0)
 	_clear_balls()
 	_cancel_special()
 	player.set_physics_process(false)

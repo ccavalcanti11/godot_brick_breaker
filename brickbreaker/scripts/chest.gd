@@ -46,6 +46,9 @@ func hit(_damage := 1) -> void:
 	Sfx.play("chest_open", 0.0)
 	opened.emit()
 
+func show_empty() -> void:
+	_sprite.frame = 2
+
 func _squash(size: Vector2) -> void:
 	_sprite.scale = size
 	create_tween().tween_property(_sprite, "scale", Vector2.ONE, 0.5) \

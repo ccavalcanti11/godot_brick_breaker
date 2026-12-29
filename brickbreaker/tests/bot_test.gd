@@ -422,10 +422,24 @@ func _check_stage_clear() -> void:
 			result._on_next_button_pressed()
 			await frames(5)
 
+## After a win the ball rests on the robot under a message, and then the chest drops in.
+func _wait_for_chest(game: Node) -> void:
+	await frames(5)
+	while not game.ui._banner.visible: # The boss explodes first
+		await physics_frame
+	await tap("launch_ball")
+	check(game.chest == null and not game.main_ball.launched
+			and game.main_ball.global_position.is_equal_approx(game.player.get_ball_rest_position()),
+			"the ball waits on the robot under '%s'" % game.ui._banner.text)
+	while game.chest == null:
+		await physics_frame
+	check(not game.ui._banner.visible and game.state == 0, "the chest drops in after the message")
+
 ## Hits the ball into the treasure chest and waits for the results
 func _open_chest(game: Node) -> void:
-	await frames(3)
-	check(game.state == 4 and game.chest != null and not game.has_node("StageResult"), "a chest appears before the results")
+	await _wait_for_chest(game)
+	await tap("launch_ball")
+	check(game.state == 4 and not game.has_node("StageResult"), "the ball is launched at the chest before the results")
 	await frames(40)
 	for unlocked in [false, true]:
 		check(game.chest.health == 1, "the chest is closed until the player hits the ball into it")
@@ -436,12 +450,14 @@ func _open_chest(game: Node) -> void:
 	check(game.chest.health == 0 and game._loot_pieces_left > 0, "the ball opens the chest and loot flies out")
 	await frames(260)
 	check(game._loot_in_air.values().all(func(left): return left == 0), "all the loot reaches the counters")
+	check(game.chest._sprite.frame == 2, "the chest is empty after the loot has flown out")
 
 func _check_chest_aim() -> void:
 	var game := await open_stage(1)
 	await place_ball(game, Vector2(320, 200), Vector2.UP)
 	for brick in game.level.get_node("Bricks").get_children():
 		brick.hit(9)
+	await _wait_for_chest(game)
 	await frames(45)
 	game.player.global_position.x = 560.0
 	await place_ball(game, Vector2(560, 230), Vector2.DOWN)
@@ -489,6 +505,7 @@ func _check_materials() -> void:
 			brick.hit(9)
 	await frames(3)
 	var lives: int = gm.current_lives
+	await _wait_for_chest(game)
 	await place_ball(game, Vector2(560, 350), Vector2.DOWN)
 	await frames(20)
 	check(gm.current_lives == lives and game.state == 0, "losing the ball costs nothing once the chest is there")
@@ -583,8 +600,6 @@ func _check_boss() -> void:
 	boss._safe_time_left = 0.0
 	boss.hit(99)
 	check(Inventory.amount("boss_part") == 1, "beating the boss gives a boss part")
-	await frames(120)
-	await tap("launch_ball")
 	await _open_chest(game)
 	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
