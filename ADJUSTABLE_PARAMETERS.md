@@ -29,7 +29,10 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle |
-| `rage_scale` | 1.35 | Size of the robot during Rage |
+| `rage_scale` | 1.35 | Size of the robot's body during Rage |
+| `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
+| `rage_speed` | 1.15 | Movement speed multiplier during Rage |
+| `rage_grow_time` / `rage_shrink_time` | 0.2 / 0.5 | Seconds the arms take to grow, and to shrink before Rage ends |
 
 ## Ball: `scenes/Ball.tscn`
 
