@@ -31,7 +31,7 @@ const BASE := {
 ## The first item of each slot is free. `uses` is how many swings that hit a ball a weapon lasts.
 const PARTS := {
 	"weapon": [
-		{"name": "Starting bat", "info": "Never breaks\n- No bonus against the boss", "stats": {}},
+		{"name": "Starting bat", "info": "- No bonus against the boss", "stats": {}},
 		{"name": "Heavy hammer", "info": "+ Ball deals 2 damage, x2 to the boss\n- Slower to swing again",
 			"stats": {"weapon_damage": 2, "boss_damage": 2, "weapon_cooldown": 1.4}, "uses": 60,
 			"cost": {"scrap": 30, "crystal": 12, "brass": 4, "gold": 60}},

@@ -12,6 +12,8 @@ const Inventory = preload("res://scripts/inventory.gd")
 @onready var _info: Label = $Info
 @onready var _cost: HBoxContainer = $Cost
 @onready var _action: Label = $Action
+@onready var _durability: Label = $Durability
+@onready var _durability_bar: ColorRect = $DurabilityBar
 
 var _slot := "weapon"
 var _shown := {} # The item each row is showing, which may not be crafted yet
@@ -64,13 +66,30 @@ func _refresh() -> void:
 	_info.text = part["info"]
 	_cost.show_cost(part.get("cost", {}) if worn or not RobotParts.is_owned(_slot, index) else {})
 	if RobotParts.can_craft(_slot, index):
-		_action.text = "Equipped, %d hits left. Enter: make a new one" % uses if worn else "Enter: craft"
+		_action.text = "Equipped. Enter: make a new one" if worn else "Enter: craft"
 	elif not RobotParts.is_owned(_slot, index):
 		_action.text = "Not enough materials"
 	else:
-		_action.text = "Equipped" if uses < 0 else "Equipped, %d hits left" % uses
+		_action.text = "Equipped"
+	_show_durability()
 	$Materials.show_owned()
 	$RobotVisual.refresh(_shown)
+
+## How many hits the weapon in the robot's hands has left. One not crafted yet shows a full bar.
+func _show_durability() -> void:
+	var index: int = _shown["weapon"]
+	var full: int = RobotParts.PARTS["weapon"][index].get("uses", -1)
+	_durability_bar.visible = full > 0
+	if full < 0:
+		_durability.text = "Durability: never breaks"
+		return
+	var owned := RobotParts.is_owned("weapon", index)
+	var left := RobotParts.get_uses("weapon", index) if owned else full
+	_durability.text = "Durability: %d / %d hits" % [left, full] if owned else "Durability: %d hits when new" % full
+	var fill: ColorRect = $DurabilityBar/Fill
+	fill.size.x = (_durability_bar.size.x - 2.0) * left / full
+	fill.color = Color("ff7a7a") if left <= 10 else Color("5fd38d") # Red like the weapon label during a stage
+	_durability_bar.modulate.a = 1.0 if owned else 0.4
 
 func _on_back_button_pressed() -> void:
 	GameManager.leave_workshop()

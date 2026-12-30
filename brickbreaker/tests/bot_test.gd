@@ -552,14 +552,23 @@ func _check_crafting() -> void:
 	gm.open_workshop()
 	await frames(5)
 	var held: Sprite2D = current_scene.get_node("RobotVisual/Arms/Weapon")
+	var durability: Label = current_scene.get_node("Durability")
+	check(durability.text == "Durability: never breaks", "the workshop says the bat never breaks")
 	check(held.visible and held.frame == 0, "the robot in the workshop holds its weapon")
 	await _press_key(KEY_D)
 	check(held.frame == 1, "the robot holds the weapon the player is looking at")
+	check(durability.text == "Durability: 60 hits when new", "it says how long a weapon lasts before crafting it")
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 0, "crafting needs enough materials")
 	Inventory.amounts = {"scrap": 35, "crystal": 12, "brass": 4, "gold": 60}
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 1 and Inventory.amount("scrap") == 5 and Inventory.amount("gold") == 0, "crafting pays the cost and equips the weapon")
+	check(durability.text == "Durability: 60 / 60 hits", "a crafted weapon starts with all its hits")
+	Inventory.crafted["weapon/1"] = 15
+	current_scene._refresh()
+	var bar: ColorRect = current_scene.get_node("DurabilityBar")
+	check(durability.text == "Durability: 15 / 60 hits" and is_equal_approx(bar.get_node("Fill").size.x, (bar.size.x - 2.0) / 4.0), "a worn weapon shows the hits it has left")
+	Inventory.crafted["weapon/1"] = 60
 	check(not parts.can_craft("weapon", 1), "a new weapon cannot be crafted twice")
 	await _press_key(KEY_D)
 	check(parts.equipped["weapon"] == 1, "looking at an item does not equip it")
