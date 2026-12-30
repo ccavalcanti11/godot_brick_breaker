@@ -5,7 +5,9 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  (bot plays stage 2)
 ##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
 ##   ... -- play 4 7 1 2 head=1 defend clumsy  (other items, and how the bot plays)
+##   ... -- play 4 7 1 2 skills=net,heart,legs:2  (the same with learned skills)
 
+const Skills = preload("res://scripts/skills.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 
 var failures := 0
@@ -21,6 +23,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	await process_frame # The player's save is loaded in the first frame, so clear it after that
 	Inventory.clear()
+	Skills.clear()
 	_equip()
 	if args.size() >= 2 and args[0] == "play":
 		if args.size() >= 3:
@@ -29,8 +32,11 @@ func _initialize() -> void:
 			_give_item("weapon", int(args[3]))
 			_give_item("armour", int(args[4]))
 		for arg in args.slice(5): # Such as head=1
-			if "=" in arg:
+			if "=" in arg and not arg.begins_with("skills="):
 				_give_item(arg.get_slice("=", 0), int(arg.get_slice("=", 1)))
+			elif arg.begins_with("skills="):
+				for skill in arg.trim_prefix("skills=").split(",", false):
+					Skills.ranks[skill.get_slice(":", 0)] = int(skill.get_slice(":", 1)) if ":" in skill else 1
 		await _play_stage(int(args[1]))
 	else:
 		await _check_no_swing_before_launch()
@@ -60,6 +66,9 @@ func _initialize() -> void:
 		await _check_sliding_row()
 		await _check_last_bricks()
 		await _check_coins()
+		await _check_skill_points()
+		await _check_skill_effects()
+		await _check_skill_screen()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -348,14 +357,15 @@ func _check_menu_keys() -> void:
 	check(not paused, "Esc closes the pause menu")
 	game._end_stage(true)
 	await frames(40)
-	await _check_keys("results", [KEY_S, KEY_S, KEY_S], ["RetryButton", "WorkshopButton", "StagesButton"])
+	await _check_keys("results", [KEY_S, KEY_S, KEY_S], ["RetryButton", "WorkshopButton", "SkillsButton"])
+	await _press_key(KEY_S)
 	await _press_key(KEY_S)
 	await _press_key(KEY_ENTER)
 	await frames(5)
 	check(gm.current_level == 2 and current_scene.state == 0, "Enter starts the next stage")
 	current_scene._end_stage(false)
 	await frames(40)
-	await _check_keys("game over", [KEY_S, KEY_S], ["WorkshopButton", "StagesButton"])
+	await _check_keys("game over", [KEY_S, KEY_S, KEY_S], ["WorkshopButton", "SkillsButton", "StagesButton"])
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "Esc leaves the game over screen")
@@ -830,6 +840,122 @@ func _check_coins() -> void:
 		check(Inventory.amounts == {"gold": 5} and game.found == {"gold": 5}, "a coin block gives 5 gold and nothing else")
 		check(game.level.bricks_left == left - 1, "a coin block counts as a brick")
 		Inventory.clear()
+
+func _check_skill_points() -> void:
+	Skills.clear()
+	check(Skills.xp_for(1) == 4000 and Skills.xp_for(2) == 10000, "each skill point needs more experience than the last")
+	Skills.add_xp(3950)
+	var game := await open_stage(1)
+	await tap("launch_ball")
+	check(Skills.free_points() == 0, "no skill point yet")
+	_find_bricks(game, 100)[0].hit()
+	await frames(3)
+	check(Skills.free_points() == 1, "breaking bricks earns a skill point")
+	game._end_stage(false)
+	check(Skills.xp == 4050, "losing keeps the experience")
+	game = await open_stage(4)
+	await tap("launch_ball")
+	game.level.boss.hit(5)
+	check(Skills.xp == 4550, "hurting the boss gives experience")
+	game.level.boss.hit(1, false)
+	check(Skills.xp == 4650, "so does junk sent back at it")
+	Skills.add_xp(9999999)
+	check(Skills.free_points() == Skills.MAX_POINTS, "the points stop at the maximum")
+	check(not Skills.can_learn("lives", 1) and not Skills.learn("lives", 1), "a skill needs the one above it")
+	var cost := 0
+	for branch in Skills.TREE:
+		for index in Skills.TREE[branch].size():
+			var skill: Dictionary = Skills.TREE[branch][index]
+			cost += skill["ranks"] * skill["cost"]
+			for stat in skill.get("add", {}).keys() + skill.get("scale", {}).keys():
+				check(parts.BASE.has(stat), "%s improves a stat that exists (%s)" % [skill["name"], stat])
+			while Skills.learn(branch, index):
+				pass
+	check(Skills.free_points() == 0 and cost > Skills.MAX_POINTS, "the points do not pay for the whole tree (%d of %d)" % [Skills.MAX_POINTS, cost])
+	Skills.reset()
+	check(Skills.free_points() == Skills.MAX_POINTS and Skills.ranks.is_empty(), "a reset gives every point back")
+	Skills.clear()
+	Inventory.clear()
+
+func _check_skill_effects() -> void:
+	Skills.ranks = {"heart": 1, "life": 1, "net": 1, "legs": 2, "hands": 2}
+	_give_item("armour", 1)
+	var game := await open_stage(1)
+	check(game.player.hearts == 4 and gm.current_lives == 4, "skills add a heart to the armour and a life")
+	check(is_equal_approx(game.player.max_speed, 320.0 * 1.08 * 1.08) and is_equal_approx(game.player._hit_cooldown, 0.5 * 0.9 * 0.9), "skills make the robot and its swing faster")
+	check(game._net.visible, "the safety net can be seen")
+	await place_ball(game, Vector2(480, 350), Vector2(0.3, 1))
+	await frames(20)
+	check(gm.current_lives == 4 and game.state == 1 and game.main_ball.direction.y < 0.0 and not game._net.visible, "the safety net throws the first ball back")
+	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
+	await frames(20)
+	check(gm.current_lives == 3 and game.state == 0, "the second ball is lost")
+	_equip()
+
+	Skills.ranks = {}
+	for can_dash in [false, true]:
+		Skills.ranks = {"dash": 1} if can_dash else {}
+		game = await open_stage(1)
+		Input.action_press("move_right")
+		await frames(12)
+		Input.action_press("dash")
+		var fastest := 0.0
+		for i in 15:
+			await physics_frame
+			fastest = maxf(fastest, game.player.velocity.x)
+		Input.action_release("dash")
+		check((fastest > 700.0) == can_dash, "the dash %s (%.0f)" % ["is a fast burst" if can_dash else "has to be learned", fastest])
+		if can_dash:
+			check(game.player.velocity.x <= 320.0, "the dash ends at normal speed")
+			game.player.global_position.x = 200.0
+			Input.action_press("dash")
+			await frames(4)
+			check(game.player.velocity.x <= 320.0, "the dash needs a moment before the next one")
+			Input.action_release("dash")
+		Input.action_release("move_right")
+
+	Skills.ranks = {"charge": 2, "special": 1, "parry": 1}
+	game = await _swing_after(0)
+	check(game.main_ball.bonus_damage == 2, "a power parry adds 2 damage")
+	check(is_equal_approx(game._charge, 0.2 * 1.12 * 1.12), "the special bar fills faster")
+	for i in 10:
+		game._add_charge(0.1)
+	await tap("special_attack")
+	var thrown := [1] # The first Rage ball is already in the air
+	game.ball_container.child_entered_tree.connect(func(_ball): thrown[0] += 1)
+	var raged := 0
+	for i in 300:
+		game.main_ball.global_position = Vector2(320, 200)
+		raged += int(game.player.raging)
+		await physics_frame
+	check(raged > 230 and raged < 260 and thrown[0] == 7, "Rage lasts longer and throws more balls (%d frames, %d balls)" % [raged, thrown[0]])
+	Skills.clear()
+	Inventory.clear()
+
+func _check_skill_screen() -> void:
+	Skills.clear()
+	Skills.add_xp(Skills.xp_for(3))
+	change_scene_to_file("res://scenes/LevelSelect.tscn")
+	await frames(5)
+	check(current_scene.get_node("SkillsButton").text == "SKILLS (3 TO SPEND)", "the stage list shows the points to spend")
+	await _check_keys("skills button", [KEY_S, KEY_D], ["WorkshopButton", "SkillsButton"])
+	await _press_key(KEY_ENTER)
+	await frames(5)
+	check(current_scene.name == "SkillScreen", "Enter opens the skill tree")
+	await _press_key(KEY_ENTER)
+	check(Skills.rank("net") == 1 and Skills.free_points() == 2, "Enter learns the highlighted skill")
+	await _press_key(KEY_ENTER)
+	check(Skills.free_points() == 2, "a finished skill takes no more points")
+	await _check_keys("skill tree", [KEY_D, KEY_S, KEY_S, KEY_D, KEY_S, KEY_W], ["Speed1", "Speed2", "Speed3", "Abilities3", "ResetButton", "Speed3"])
+	await _press_key(KEY_ENTER)
+	check(Skills.rank("dash") == 0, "a locked skill cannot be learned")
+	await _press_key(KEY_S)
+	await _press_key(KEY_ENTER)
+	check(Skills.free_points() == 3, "the reset button gives the points back")
+	await _press_key(KEY_ESCAPE)
+	await frames(5)
+	check(current_scene.name == "LevelSelect", "Esc goes back to the stage list")
+	Skills.clear()
 
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
 ## and swings most of the time.

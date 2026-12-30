@@ -12,6 +12,11 @@ signal broke_down # The last heart is gone
 @export var tilt_amount := 6.0 # Degrees the robot tilts when moving
 @export var tilt_speed := 8.0
 
+# Dash, a skill
+@export var dash_speed := 2.4 # Multiplies the top speed
+@export var dash_time := 0.14 # Seconds
+@export var dash_delay := 1.2 # Seconds before the next dash
+
 # Swing
 @export var weapon_size := Vector2(92, 46)
 @export var hit_duration := 0.2 # Seconds the swing can hit the ball
@@ -48,6 +53,11 @@ var _reach: float
 var _safe_time_left := 0.0
 var _parry_window: float = RobotParts.get_stat("parry_window")
 
+var _can_dash: bool = RobotParts.get_stat("dash") > 0
+var _dash_time_left := 0.0
+var _dash_wait := 0.0
+var _dash_direction := 1.0
+
 var _hit_time_left := 0.0
 var _cooldown_left := 0.0
 var _size := 1.0
@@ -67,6 +77,11 @@ var _time_in_reach := {} # Seconds each ball or piece of junk has been inside th
 @onready var _swing_effect: Node2D = $SwingEffect
 
 func _ready() -> void:
+	if not InputMap.has_action("dash"):
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_SHIFT
+		InputMap.add_action("dash")
+		InputMap.action_add_event("dash", key)
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
 	_swing_effect.finished.connect(func(): _visual.show_arms(true))
@@ -141,12 +156,13 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_axis("move_left", "move_right")
 	var rate := _acceleration if input != 0.0 else deceleration
 	velocity = Vector2(move_toward(velocity.x, input * max_speed, rate * delta), 0.0)
+	_dash(input, delta)
 	move_and_slide()
 
 	if input != 0.0:
 		aim = signf(input)
 	_still = input == 0.0
-	var target_tilt := velocity.x / max_speed * tilt_amount
+	var target_tilt := clampf(velocity.x / max_speed, -1.5, 1.5) * tilt_amount
 	_visual.rotation_degrees = lerpf(_visual.rotation_degrees, target_tilt, tilt_speed * delta)
 
 	_safe_time_left = maxf(0.0, _safe_time_left - delta)
@@ -159,6 +175,31 @@ func _physics_process(delta: float) -> void:
 	if _hit_time_left > 0.0:
 		_hit_balls_in_reach()
 		_hit_time_left -= delta
+
+## A short burst to the side the robot is moving to. It ends at normal speed, so it is easy to stop.
+func _dash(input: float, delta: float) -> void:
+	_dash_wait = maxf(0.0, _dash_wait - delta)
+	if _can_dash and input != 0.0 and _dash_wait == 0.0 and Input.is_action_just_pressed("dash"):
+		_dash_time_left = dash_time
+		_dash_wait = dash_delay
+		_dash_direction = signf(input)
+		Sfx.play("swing")
+	if _dash_time_left <= 0.0:
+		return
+	_dash_time_left -= delta
+	velocity.x = _dash_direction * max_speed * (dash_speed if _dash_time_left > 0.0 else 1.0)
+	_leave_ghost()
+
+## A fading copy of the robot behind a dash
+func _leave_ghost() -> void:
+	var ghost: Node2D = _visual.duplicate()
+	ghost.modulate = Color(0.5, 1.2, 1.6, 0.35)
+	ghost.z_index = -1
+	get_parent().add_child(ghost)
+	ghost.global_transform = _visual.global_transform
+	var tween := ghost.create_tween()
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	tween.tween_callback(ghost.queue_free)
 
 func _track_balls_in_reach(delta: float) -> void:
 	var now := {}

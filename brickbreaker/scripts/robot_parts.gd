@@ -6,6 +6,7 @@ extends Node
 signal changed
 
 const Inventory = preload("res://scripts/inventory.gd")
+const Skills = preload("res://scripts/skills.gd")
 const SAVE_PATH := "user://robot.cfg"
 const MOVED_WEAPONS := {1: 3, 2: 2} # Places of the hammer and blade in saves from before the spiked bat
 const SLOTS := ["weapon", "armour", "head", "arms", "legs", "core"]
@@ -29,6 +30,12 @@ const BASE := {
 	"safe_time": 1.0, # Seconds after a hit when nothing can hurt the robot
 	"junk_damage": 1, # Damage of boss junk sent back by a parry
 	"radar": false, # Marks where the ball will land
+	# Only skills change these (see skills.gd)
+	"lives": 3, # Tries in each stage
+	"safety_nets": 0, # Falling balls saved in each stage
+	"dash": 0, # 1 if the robot can dash
+	"special_time": 1.0, # Multiplies how long a special lasts
+	"parry_damage": 1, # Damage a parry adds to the next hit
 }
 
 ## Each item lists only the stats it changes. Its place in the list is also its sprite frame.
@@ -101,6 +108,7 @@ var saving_enabled := true # The automatic checks turn this off to protect the p
 
 func _ready() -> void:
 	Inventory.load_progress()
+	Skills.load_progress()
 	var file := ConfigFile.new()
 	if file.load(SAVE_PATH) == OK:
 		for slot in SLOTS:
@@ -113,7 +121,11 @@ func _ready() -> void:
 func get_part(slot: String) -> Dictionary:
 	return PARTS[slot][equipped[slot]]
 
+## The equipped parts set a stat, and the learned skills improve it.
 func get_stat(stat: String) -> Variant:
+	return Skills.improve(stat, _get_equipped_stat(stat))
+
+func _get_equipped_stat(stat: String) -> Variant:
 	for slot in SLOTS:
 		var stats: Dictionary = get_part(slot)["stats"]
 		if stats.has(stat):

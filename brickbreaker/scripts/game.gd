@@ -5,6 +5,7 @@ extends Node2D
 enum State { READY, PLAYING, ENDED, WAITING, CHEST }
 
 const Inventory = preload("res://scripts/inventory.gd")
+const Skills = preload("res://scripts/skills.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
@@ -45,6 +46,9 @@ var chest: StaticBody2D # Appears when the stage is won
 var chest_loot := {}
 
 var _charge := 0.0
+var _nets_left: int = RobotParts.get_stat("safety_nets")
+var _net: ColorRect # The glowing line below the robot while a net is left
+var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
 var _loot_in_air := {}
 var _loot_pieces_left := 0
@@ -76,9 +80,11 @@ func _ready() -> void:
 		_landing_marker = LandingMarker.new()
 		add_child(_landing_marker)
 	_load_level(GameManager.current_level)
+	_show_net()
 	_give_ball()
 
 func _exit_tree() -> void:
+	Skills.save_progress()
 	Inventory.save_progress() # Materials are kept however the stage ends
 
 func _load_level(level_number: int) -> void:
@@ -109,6 +115,7 @@ func _give_ball() -> void:
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
+			+ ("   Dash: SHIFT" if RobotParts.get_stat("dash") > 0 else "")
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
@@ -172,6 +179,9 @@ func _on_junk_hit(at: Vector2, parried: bool) -> void:
 		_spawn_popup(at + Vector2(0, 16), "PARRY!", Color("ffe066"))
 
 func _on_ball_lost(ball: Node2D) -> void:
+	if ball == main_ball and state == State.PLAYING and _nets_left > 0:
+		_use_net()
+		return
 	ball.queue_free()
 	if ball != main_ball:
 		return
@@ -179,6 +189,31 @@ func _on_ball_lost(ball: Node2D) -> void:
 		_give_ball.call_deferred() # Nothing is lost any more, so just try again
 	else:
 		_lose_life()
+
+## The Safety net skill throws the ball back up instead of losing it.
+func _use_net() -> void:
+	_nets_left -= 1
+	_show_net()
+	main_ball.turn_to(Vector2(main_ball.direction.x, -absf(main_ball.direction.y)))
+	_shake = 4.0
+	Sfx.play("parry")
+	_spawn_popup(Vector2(main_ball.position.x, 330), "SAVED!", Color("ff9d9d"), 1.0)
+
+func _show_net() -> void:
+	if _nets_left > 0 and not _net:
+		_net = ColorRect.new()
+		_net.color = Color("ff7a7a")
+		_net.position = Vector2(level.LEFT, 357)
+		_net.size = Vector2(level.RIGHT - level.LEFT, 3)
+		add_child(_net)
+	if _net:
+		_net.visible = _nets_left > 0
+
+## Experience counts at once and is kept however the stage ends.
+func _gain_xp(amount: int) -> void:
+	if Skills.add_xp(amount):
+		_spawn_popup(player.global_position + Vector2(0, -80), "+1 SKILL POINT!", Color("5fd38d"), 1.6)
+		Sfx.play("special_ready", 0.0)
 
 func _on_hearts_changed(hearts: int) -> void:
 	ui.update_hearts(hearts, player.max_hearts)
@@ -190,6 +225,8 @@ func _on_weapon_broke(weapon_name: String) -> void:
 
 func _on_boss_hit(share: float) -> void:
 	ui.show_boss_health(share)
+	_gain_xp(roundi((_boss_share - share) * level.boss.max_health * Skills.BOSS_XP))
+	_boss_share = share
 	_shake = maxf(_shake, 3.0)
 
 ## The ball fell below the screen, or the robot ran out of hearts.
@@ -210,6 +247,7 @@ func _lose_life() -> void:
 
 func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int) -> void:
 	GameManager.add_score(points)
+	_gain_xp(points)
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
 	_spawn_popup(at, str(points), Color.WHITE)
@@ -273,19 +311,20 @@ func _pierce() -> void:
 	var ball := main_ball
 	ball.piercing = true
 	_pierce_timer = create_tween()
-	_pierce_timer.tween_property(special_bar, "value", 0.0, pierce_duration)
+	_pierce_timer.tween_property(special_bar, "value", 0.0, pierce_duration * RobotParts.get_stat("special_time"))
 	await _pierce_timer.finished
 	if is_instance_valid(ball):
 		ball.piercing = false
 
 ## The robot grows and throws extra balls. Losing one costs no life.
 func _rage() -> void:
-	player.set_raging(true, rage_duration)
+	var duration: float = rage_duration * RobotParts.get_stat("special_time")
+	player.set_raging(true, duration)
 	Sfx.play("rage", 0.0)
 	_shake = 4.0
 	var rage_balls: int = RobotParts.get_stat("rage_balls")
 	var ball_at_start := main_ball
-	var throw_gap := rage_duration / rage_balls
+	var throw_gap := duration / rage_balls
 	for i in rage_balls:
 		if state != State.PLAYING or main_ball != ball_at_start:
 			return # The main ball was lost or the stage ended
@@ -405,6 +444,7 @@ func _end_stage(won: bool) -> void:
 	_cancel_special()
 	player.set_physics_process(false)
 	player.get_node("RobotVisual").show() # It may have been blinking
+	Skills.save_progress()
 	Inventory.save_progress()
 	var result := StageResultScene.instantiate()
 	add_child(result)

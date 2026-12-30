@@ -56,11 +56,19 @@ horizontal_alignment = 1
 
 [node name="WorkshopButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 245.0
+offset_left = 155.0
 offset_top = 226.0
-offset_right = 395.0
+offset_right = 310.0
 offset_bottom = 252.0
 text = "WORKSHOP"
+
+[node name="SkillsButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 226.0
+offset_right = 485.0
+offset_bottom = 252.0
+text = "SKILLS"
 
 [node name="Materials" type="HBoxContainer" parent="."]
 layout_mode = 0
@@ -91,3 +99,4 @@ horizontal_alignment = 1
 
 [connection signal="pressed" from="BackButton" to="." method="_on_back_button_pressed"]
 [connection signal="pressed" from="WorkshopButton" to="." method="_on_workshop_button_pressed"]
+[connection signal="pressed" from="SkillsButton" to="." method="_on_skills_button_pressed"]

@@ -2,6 +2,7 @@ extends Control
 ## The stages of a level and its boss. Clearing one opens the next, and all of them can be replayed.
 
 const Inventory = preload("res://scripts/inventory.gd")
+const Skills = preload("res://scripts/skills.gd")
 const STAGE_INFO := {
 	1: "Mostly red bricks, which give scrap",
 	2: "Red bricks give scrap, purple ones give crystal",
@@ -11,6 +12,7 @@ const STAGE_INFO := {
 
 func _ready() -> void:
 	$Materials.show_owned()
+	$SkillsButton.text = Skills.button_text()
 	for stage in range(1, GameManager.STAGE_COUNT + 1):
 		var button: Button = $Stages.get_node("Level%dButton" % stage)
 		var state := "Cleared" if stage <= Inventory.stages_cleared else ("Open" if Inventory.is_unlocked(stage) else "Locked")
@@ -33,6 +35,9 @@ func _on_level_button_pressed(level_number: int) -> void:
 
 func _on_workshop_button_pressed() -> void:
 	GameManager.open_workshop()
+
+func _on_skills_button_pressed() -> void:
+	GameManager.open_skill_tree()
 
 func _on_back_button_pressed() -> void:
 	GameManager.go_to_main_menu()
