@@ -15,7 +15,23 @@ const LIT := Color("ffe066")
 const LOW_USES := 10
 
 var ball_loaded := false
+var _held := {} # What to show for each item slot while the chest is closed, or empty
 var _item_sheet: Texture2D = load(Items.SHEET_PATH)
+
+## Keeps showing the items as they are now. A stage's chest counts as soon as the stage is won,
+## and the player should only see that when it opens.
+func hold_items() -> void:
+	for slot in Items.SLOTS:
+		_held[slot] = _get_item(slot)
+
+func release_items() -> void:
+	_held.clear()
+	queue_redraw()
+
+## The chosen item of a slot, and how many there are
+func _get_item(slot: String) -> Array:
+	var item := Items.get_selected(slot)
+	return _held.get(slot, [item, Items.amount(item["id"])])
 
 func _draw() -> void:
 	_draw_item("repair", Vector2(1, 0), false)
@@ -54,8 +70,9 @@ func _draw_weapon(place: int, at: Vector2, held: bool) -> void:
 
 func _draw_item(slot: String, at: Vector2, lit: bool) -> void:
 	var cell := _cell(at)
-	var item := Items.get_selected(slot)
-	var left := Items.amount(item["id"])
+	var shown := _get_item(slot)
+	var item: Dictionary = shown[0]
+	var left: int = shown[1]
 	var fade := Color(1, 1, 1, 1.0 if left > 0 else 0.35)
 	draw_rect(cell, BACK)
 	var icon := Vector2.ONE * Items.ICON_SIZE

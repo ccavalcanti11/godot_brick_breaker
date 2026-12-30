@@ -68,6 +68,13 @@ func update_items(ball_loaded := false) -> void:
 	_quick_slots.ball_loaded = ball_loaded
 	_quick_slots.queue_redraw()
 
+## Between winning a stage and opening its chest, the items in the chest stay a secret.
+func hold_items() -> void:
+	_quick_slots.hold_items()
+
+func release_items() -> void:
+	_quick_slots.release_items()
+
 func show_stage(text: String) -> void:
 	stage_label.text = text
 
