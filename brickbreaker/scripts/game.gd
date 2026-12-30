@@ -515,6 +515,7 @@ func _on_stage_won() -> void:
 		return
 	# The loot counts right away, so leaving early never loses it
 	chest_loot = Inventory.open_chest(GameManager.current_level)
+	ui.hold_items()
 	chest_items = Items.open_chest(GameManager.current_level)
 	Inventory.save_progress()
 	loaded = {}
@@ -601,7 +602,7 @@ func _show_found_item(item: Dictionary, at: Vector2) -> void:
 	add_child(icon)
 	var tween := icon.create_tween()
 	tween.tween_property(icon, "position", at, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(func(): ui.update_items())
+	tween.tween_callback(ui.release_items)
 	_spawn_popup(at + Vector2(0, 16), "+1 " + item["name"], Color(item["color"]), 3.0)
 
 func _on_loot_landed(material: String, count: int) -> void:

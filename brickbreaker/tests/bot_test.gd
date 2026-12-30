@@ -1368,6 +1368,27 @@ func _check_item_supply() -> void:
 	Items.clear()
 	Inventory.clear()
 
+	# The screen shows the chest's items when it opens, not when the stage is won
+	_carry("saw", 1)
+	Items.use("saw") # An empty slot takes the ball from the chest, which must not show early either
+	game = await open_stage(1)
+	await tap("launch_ball")
+	for brick in game.level.get_node("Bricks").get_children():
+		brick.hit(9)
+	await _wait_for_chest(game)
+	var slots: Control = game.ui._quick_slots
+	check(Items.amount("explosive") == 1 and slots._get_item("ball")[0]["id"] == "saw" and slots._get_item("ball")[1] == 0 and slots._get_item("repair")[1] == 0,
+			"the item counts wait while the chest is closed")
+	await frames(45)
+	game.chest.unlocked = true
+	game.chest.hit()
+	await frames(5)
+	check(slots._get_item("ball")[1] == 0, "and until the items have come out of it")
+	await frames(35)
+	check(slots._get_item("ball")[0]["id"] == "explosive" and slots._get_item("ball")[1] == 1 and slots._get_item("repair")[1] == 1, "then the new items are counted")
+	Items.clear()
+	Inventory.clear()
+
 func _check_item_rows() -> void:
 	Inventory.amounts = {"scrap": 13, "gold": 20}
 	gm.open_workshop()
