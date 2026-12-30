@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/skill_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [node name="SkillScreen" type="Control"]
 layout_mode = 3
@@ -76,7 +77,8 @@ offset_top = 336.0
 offset_right = 640.0
 offset_bottom = 348.0
 modulate = Color(1, 1, 1, 0.6)
-text = "Arrows or WASD: move   Enter: learn   Esc: back"
+script = ExtResource("hint")
+text = "{menu_move}: move   {accept}: learn   {cancel}: back"
 horizontal_alignment = 1
 
 [connection signal="pressed" from="ResetButton" to="." method="_on_reset_button_pressed"]

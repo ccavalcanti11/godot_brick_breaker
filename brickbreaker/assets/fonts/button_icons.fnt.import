@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://c7y74osciooyn"
+path="res://.godot/imported/button_icons.fnt-77fe286a60b960d017d5b1096f379a4c.fontdata"
+
+[deps]
+
+source_file="res://assets/fonts/button_icons.fnt"
+dest_files=["res://.godot/imported/button_icons.fnt-77fe286a60b960d017d5b1096f379a4c.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

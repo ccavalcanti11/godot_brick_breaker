@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dtjtteywja1ig" path="res://scripts/level_select.gd" id="1_dbyaq"]
 [ext_resource type="Script" path="res://scripts/material_bar.gd" id="2_bar"]
+[ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
@@ -94,7 +95,8 @@ offset_top = 336.0
 offset_right = 640.0
 offset_bottom = 348.0
 modulate = Color(1, 1, 1, 0.6)
-text = "Arrows or WASD: move   Enter: select   Esc: back"
+script = ExtResource("hint")
+text = "{menu_move}: move   {accept}: select   {cancel}: back"
 horizontal_alignment = 1
 
 [connection signal="pressed" from="BackButton" to="." method="_on_back_button_pressed"]

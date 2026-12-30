@@ -71,8 +71,7 @@ var _sight: Line2D # Where a sniper shot will go
 @onready var special_bar = $Player/SpecialBar
 
 func _ready() -> void:
-	_add_key("use_ball", KEY_Q)
-	_add_key("use_repair", KEY_E)
+	add_to_group("stage") # Losing the controller pauses it
 	Items.start_stage()
 	_create_item_marks()
 	GameManager.lives_updated.connect(ui.update_lives)
@@ -126,11 +125,11 @@ func _give_ball() -> void:
 	player.refill_hearts()
 	_show_loaded()
 	if chest:
-		ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+		ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
-	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
-			+ ("   Dash: SHIFT" if RobotParts.get_stat("dash") > 0 else "")
+	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}\n%s: {special_attack} when the bar is full" % special
+			+ ("   Dash: {dash}" if RobotParts.get_stat("dash") > 0 else "")
 			+ (_items_hint() if Items.has_any() else "")
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
@@ -165,8 +164,13 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and state != State.ENDED:
 		get_viewport().set_input_as_handled()
-		get_tree().paused = true
-		add_child(PauseMenuScene.instantiate())
+		pause()
+
+func pause() -> void:
+	if state == State.ENDED or get_tree().paused:
+		return
+	get_tree().paused = true
+	add_child(PauseMenuScene.instantiate())
 
 # --- Ball events ---
 
@@ -373,20 +377,12 @@ func _throw_rage_ball() -> void:
 
 # --- Consumables ---
 
-func _add_key(action: String, code: Key) -> void:
-	if InputMap.has_action(action):
-		return
-	var key := InputEventKey.new()
-	key.physical_keycode = code
-	InputMap.add_action(action)
-	InputMap.action_add_event(action, key)
-
 func _items_hint() -> String:
 	var hints := []
 	for slot in Items.SLOTS:
 		var item := Items.get_selected(slot)
 		if Items.amount(item["id"]) > 0:
-			hints.append("%s: %s" % [item["name"], Items.KEYS[slot]])
+			hints.append("%s: {use_%s}" % [item["name"], slot])
 	return "\n" + "   ".join(hints)
 
 func _create_item_marks() -> void:
@@ -527,7 +523,7 @@ func _on_stage_won() -> void:
 	ui.show_banner("")
 	_show_chest()
 	state = State.READY
-	ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+	ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 
 func _show_chest() -> void:
 	chest = ChestScene.instantiate()

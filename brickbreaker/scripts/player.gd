@@ -77,11 +77,6 @@ var _time_in_reach := {} # Seconds each ball or piece of junk has been inside th
 @onready var _swing_effect: Node2D = $SwingEffect
 
 func _ready() -> void:
-	if not InputMap.has_action("dash"):
-		var key := InputEventKey.new()
-		key.physical_keycode = KEY_SHIFT
-		InputMap.add_action("dash")
-		InputMap.action_add_event("dash", key)
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
 	_swing_effect.finished.connect(func(): _visual.show_arms(true))

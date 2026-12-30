@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dwoo5vrcqpgwm"]
 
 [ext_resource type="Script" uid="uid://bjym2oqir6u2p" path="res://scripts/main_menu.gd" id="1_yqorp"]
+[ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_yqorp"]
 font_size = 32
@@ -61,7 +62,8 @@ offset_top = 336.0
 offset_right = 640.0
 offset_bottom = 348.0
 modulate = Color(1, 1, 1, 0.6)
-text = "Arrows or WASD: move   Enter: select"
+script = ExtResource("hint")
+text = "{menu_move}: move   {accept}: select"
 horizontal_alignment = 1
 
 [connection signal="pressed" from="VBoxContainer/VBoxContainer/StartButton" to="." method="_on_start_button_pressed"]

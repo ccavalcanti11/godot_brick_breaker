@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dj2aoo8bbdbq4" path="res://scripts/robot_screen.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bbvu2vpkufkoq" path="res://scenes/RobotVisual.tscn" id="2_visual"]
 [ext_resource type="Script" path="res://scripts/material_bar.gd" id="3_bar"]
+[ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [node name="RobotScreen" type="Control"]
 layout_mode = 3
@@ -133,7 +134,8 @@ offset_top = 336.0
 offset_right = 640.0
 offset_bottom = 348.0
 modulate = Color(1, 1, 1, 0.6)
-text = "Up / down: slot   Left / right: item   Enter: craft   Esc: back"
+script = ExtResource("hint")
+text = "{menu_rows}: slot   {menu_change}: item   {accept}: craft   {cancel}: back"
 horizontal_alignment = 1
 
 [node name="BackButton" type="Button" parent="."]
