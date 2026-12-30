@@ -61,6 +61,7 @@ var _shake := 0.0
 var _pierce_timer: Tween
 var _landing_marker: Node2D # Only with a radar
 var _loaded_icon: Sprite2D # Floats next to the robot while a special ball is loaded
+var _swap_popup: Label
 var _sight: Line2D # Where a sniper shot will go
 
 @onready var player = $Player
@@ -75,14 +76,7 @@ func _enter_tree() -> void:
 	RobotParts.hold_first_weapon()
 
 func _ready() -> void:
-	# The D-pad is a cross of quick slots: weapons to the sides, a repair above, a ball below.
-	# On the keyboard the left and right arrows move the robot, so up and down swap weapons.
-	_add_keys("weapon_previous", [KEY_DOWN], JOY_BUTTON_DPAD_LEFT)
-	_add_keys("weapon_next", [KEY_UP], JOY_BUTTON_DPAD_RIGHT)
-	_add_keys("use_repair", [KEY_E], JOY_BUTTON_DPAD_UP)
-	_add_keys("use_ball", [KEY_Q], JOY_BUTTON_DPAD_DOWN)
-	for place in RobotParts.CARRIED_WEAPONS:
-		_add_keys("weapon_%d" % (place + 1), [KEY_1 + place, KEY_KP_1 + place])
+	add_to_group("stage") # Losing the controller pauses it
 	Items.start_stage()
 	_create_item_marks()
 	GameManager.lives_updated.connect(ui.update_lives)
@@ -137,12 +131,12 @@ func _give_ball() -> void:
 	player.refill_hearts()
 	_show_loaded()
 	if chest:
-		ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+		ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
-	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
-			+ ("   Dash: SHIFT" if RobotParts.get_stat("dash") > 0 else "")
-			+ ("\nSwap weapon: up / down or 1 to 3" if RobotParts.get_usable_places().size() > 1 else "")
+	var swap := "   Swap: {weapon_swap}" if RobotParts.get_usable_places().size() > 1 else ""
+	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}%s\n%s: {special_attack} when the bar is full" % [swap, special]
+			+ ("   Dash: {dash}" if RobotParts.get_stat("dash") > 0 else "")
 			+ (_items_hint() if Items.has_any() else "")
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
@@ -179,8 +173,13 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and state != State.ENDED:
 		get_viewport().set_input_as_handled()
-		get_tree().paused = true
-		add_child(PauseMenuScene.instantiate())
+		pause()
+
+func pause() -> void:
+	if state == State.ENDED or get_tree().paused:
+		return
+	get_tree().paused = true
+	add_child(PauseMenuScene.instantiate())
 
 # --- Ball events ---
 
@@ -275,7 +274,9 @@ func _read_weapon_keys() -> void:
 
 func _on_weapon_swapped() -> void:
 	Sfx.play("load")
-	_spawn_popup(player.global_position + Vector2(0, -70), RobotParts.get_part("weapon")["name"], Color("dfe7f2"), 0.7)
+	if is_instance_valid(_swap_popup): # Several quick swaps would write over each other
+		_swap_popup.queue_free()
+	_swap_popup = _spawn_popup(player.global_position + Vector2(0, -70), RobotParts.get_part("weapon")["name"], Color("dfe7f2"), 0.7)
 	ui.update_weapon()
 
 func _on_boss_hit(share: float) -> void:
@@ -401,29 +402,12 @@ func _throw_rage_ball() -> void:
 
 # --- Consumables ---
 
-func _add_keys(action: String, codes: Array, pad_button := JOY_BUTTON_INVALID) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
-	var events: Array[InputEvent] = []
-	for code in codes:
-		var key := InputEventKey.new()
-		key.physical_keycode = code
-		events.append(key)
-	if pad_button != JOY_BUTTON_INVALID:
-		var button := InputEventJoypadButton.new()
-		button.button_index = pad_button
-		button.device = -1 # Any controller
-		events.append(button)
-	for event in events:
-		if not InputMap.action_has_event(action, event):
-			InputMap.action_add_event(action, event)
-
 func _items_hint() -> String:
 	var hints := []
 	for slot in Items.SLOTS:
 		var item := Items.get_selected(slot)
 		if Items.amount(item["id"]) > 0:
-			hints.append("%s: %s" % [item["name"], Items.KEYS[slot]])
+			hints.append("%s: {use_%s}" % [item["name"], slot])
 	return "\n" + "   ".join(hints)
 
 func _create_item_marks() -> void:
@@ -564,7 +548,7 @@ func _on_stage_won() -> void:
 	ui.show_banner("")
 	_show_chest()
 	state = State.READY
-	ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+	ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 
 func _show_chest() -> void:
 	chest = ChestScene.instantiate()
@@ -710,7 +694,7 @@ func _create_icon(material: String, at: Vector2) -> Sprite2D:
 	add_child(icon)
 	return icon
 
-func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> void:
+func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> Label:
 	var popup := Label.new()
 	popup.text = text
 	popup.modulate = color
@@ -722,3 +706,4 @@ func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> vo
 	tween.tween_property(popup, "position:y", at.y - 26.0, seconds)
 	tween.tween_property(popup, "modulate:a", 0.0, seconds)
 	tween.chain().tween_callback(popup.queue_free)
+	return popup

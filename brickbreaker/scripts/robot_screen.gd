@@ -1,11 +1,12 @@
 extends Control
 ## The workshop. Left and right look through the items of a slot. An item the player owns
-## is equipped at once. Enter crafts one they don't, or repairs a worn weapon.
+## is equipped at once. Confirming crafts one they don't, or repairs a worn weapon.
 ## The first three rows are the weapons to carry. They also offer one more of each kind.
-## The last two rows are the consumables to carry (see items.gd). Enter makes one more.
+## The last two rows are the consumables to carry (see items.gd). Confirming makes one more.
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
+const Controls = preload("res://scripts/controls.gd")
 
 ## The rows of the carried weapons, in the order of their places
 const WEAPON_ROWS := ["weapon", "weapon2", "weapon3"]
@@ -28,6 +29,7 @@ var _weapon_row := "weapon" # The one whose weapon the robot holds up
 var _shown := {} # The item each row is showing, which may not be crafted yet. Weapon rows hold a weapon's key.
 
 func _ready() -> void:
+	add_to_group("hints")
 	_shown = RobotParts.equipped.duplicate()
 	_shown.merge(Items.selected)
 	_show_carried_weapons()
@@ -49,6 +51,9 @@ func _input(event: InputEvent) -> void:
 	if step != 0:
 		_change(_slot, step)
 		get_viewport().set_input_as_handled()
+
+func refresh_hints() -> void:
+	_refresh()
 
 func _select(slot: String) -> void:
 	_slot = slot
@@ -113,6 +118,7 @@ func _refresh() -> void:
 		_show_weapon(_shown[_slot])
 	else:
 		_show_part()
+	_action.text = Controls.fill(_action.text)
 	_show_durability()
 	$Materials.show_owned()
 	var visible_parts := _shown.duplicate()
@@ -138,9 +144,9 @@ func _show_item(item: Dictionary) -> void:
 	_cost.show_cost(item["cost"])
 	_action.text = "Carrying %d of %d. " % [Items.amount(item["id"]), item["carry"]]
 	if Items.is_full(item):
-		_action.text += "In a stage: %s" % Items.KEYS[_slot]
+		_action.text += "In a stage: {use_%s}" % _slot
 	else:
-		_action.text += "Enter: make one" if Items.can_craft(item) else "Not enough materials"
+		_action.text += "{accept}: make one" if Items.can_craft(item) else "Not enough materials"
 
 func _show_part() -> void:
 	var index: int = _shown[_slot]
@@ -150,18 +156,18 @@ func _show_part() -> void:
 	if RobotParts.is_owned(_slot, index):
 		_action.text = "Equipped"
 	else:
-		_action.text = "Enter: craft" if RobotParts.can_craft(_slot, index) else "Not enough materials"
+		_action.text = "{accept}: craft" if RobotParts.can_craft(_slot, index) else "Not enough materials"
 
 func _show_weapon(key: String) -> void:
 	_info.text = RobotParts.get_weapon(key)["info"]
 	_cost.show_cost(RobotParts.get_key_cost(key))
 	var can_pay := RobotParts.can_make(key)
 	if key != "" and not Inventory.crafted.has(key):
-		_action.text = "Enter: craft" if can_pay else "Not enough materials"
+		_action.text = "{accept}: craft" if can_pay else "Not enough materials"
 	else:
 		_action.text = "Equipped" if _is_weapon_ready(key) else "Broken"
 		if RobotParts.is_worn(key):
-			_action.text += ". Enter: repair" if can_pay else ". Not enough materials to repair it"
+			_action.text += ". {accept}: repair" if can_pay else ". Not enough materials to repair it"
 
 ## How many hits the weapon in the robot's hands has left. One not crafted yet shows a full bar.
 func _show_durability() -> void:

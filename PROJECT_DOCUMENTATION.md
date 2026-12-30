@@ -351,6 +351,8 @@ Your project.godot should define these input actions:
 - `pause`: Pause the game
 - `player_hit`: Activate player weapon hit (F key)
 
+The other actions and all controller buttons are added when the game starts, in `scripts/controls.gd`.
+
 ---
 
 ## Known Issues / TODOs

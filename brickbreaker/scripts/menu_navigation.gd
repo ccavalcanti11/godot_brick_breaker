@@ -1,12 +1,14 @@
 extends Node
-## Keyboard support shared by every menu. Godot already moves between buttons with the
-## arrow keys. This adds W/A/S/D, going around from the last button to the first,
+## Keyboard and controller support shared by every menu. Godot already moves between buttons
+## with the arrow keys and the D-pad. This adds W/A/S/D, going around from the last button to the first,
 ## and picking a button again when none is highlighted.
 
+const Controls = preload("res://scripts/controls.gd")
 const EXTRA_KEYS := {"ui_up": KEY_W, "ui_down": KEY_S, "ui_left": KEY_A, "ui_right": KEY_D}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # The pause menu needs it too
+	add_child(Controls.new())
 	for action in EXTRA_KEYS:
 		var key := InputEventKey.new()
 		key.physical_keycode = EXTRA_KEYS[action]

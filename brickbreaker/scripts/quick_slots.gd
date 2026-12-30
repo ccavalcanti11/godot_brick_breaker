@@ -3,6 +3,7 @@ extends Control
 ## middle, the ones a press away on its sides, the repair above and the special ball below.
 
 const Items = preload("res://scripts/items.gd")
+const Controls = preload("res://scripts/controls.gd")
 const WeaponSheet = preload("res://assets/sprites/robot_weapon.png")
 const WEAPON_FRAME := Vector2(48, 64)
 const CELL := 30.0
@@ -14,6 +15,7 @@ const LIT := Color("ffe066")
 const LOW_USES := 10
 
 var ball_loaded := false
+var _item_sheet: Texture2D = load(Items.SHEET_PATH)
 
 func _draw() -> void:
 	_draw_item("repair", Vector2(1, 0), false)
@@ -36,8 +38,8 @@ func _draw_weapon(place: int, at: Vector2, held: bool) -> void:
 	var key: String = RobotParts.loadout[place] if place >= 0 else ""
 	var size := WEAPON_FRAME / 2.0
 	var from := Rect2(Vector2(RobotParts.get_kind(key) * WEAPON_FRAME.x, 0), WEAPON_FRAME)
-	draw_texture_rect_region(WeaponSheet, Rect2(cell.get_center() - size / 2.0 - Vector2(0, 1), size), from, Color(1, 1, 1, 1.0 if held else 0.6))
-	if place >= 0:
+	draw_texture_rect_region(WeaponSheet, Rect2(cell.get_center() - size / 2.0 + Vector2(2, -1), size), from, Color(1, 1, 1, 1.0 if held else 0.6))
+	if place >= 0 and Controls.kind == "": # The number key that picks it
 		_write(str(place + 1), cell.position + Vector2(2, 8), Color(1, 1, 1, 0.7))
 	var full: int = RobotParts.get_weapon(key).get("uses", -1)
 	if full > 0:
@@ -54,8 +56,9 @@ func _draw_item(slot: String, at: Vector2, lit: bool) -> void:
 	var left := Items.amount(item["id"])
 	var fade := Color(1, 1, 1, 1.0 if left > 0 else 0.35)
 	draw_rect(cell, BACK)
-	draw_texture(Items.icon(item["frame"]), cell.position + Vector2(7, 6), fade)
-	_write(Items.KEYS[slot], cell.position + Vector2(2, 8), LIT if lit else fade)
+	var icon := Vector2.ONE * Items.ICON_SIZE
+	draw_texture_rect_region(_item_sheet, Rect2(cell.position + Vector2(7, 4), icon), Rect2(Vector2(item["frame"] * Items.ICON_SIZE, 0), icon), fade)
+	_write(Controls.fill("{use_%s}" % slot), cell.position + Vector2(-15, 19), LIT if lit else fade) # In the free corner of the cross
 	_write("x%d" % left, cell.position + Vector2(17, CELL - 2), LIT if lit else fade)
 	if lit:
 		draw_rect(cell.grow(-0.5), LIT, false, 1.0)

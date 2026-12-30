@@ -12,6 +12,7 @@ extends SceneTree
 const Skills = preload("res://scripts/skills.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
+const Controls = preload("res://scripts/controls.gd")
 
 var failures := 0
 var gm: Node
@@ -86,6 +87,7 @@ func _initialize() -> void:
 		await _check_repairs()
 		await _check_item_supply()
 		await _check_item_rows()
+		await _check_controllers()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -702,14 +704,6 @@ func _check_loadout() -> void:
 	_equip()
 	Inventory.clear()
 
-func _press_pad(button: JoyButton) -> void:
-	for pressed in [true, false]:
-		var event := InputEventJoypadButton.new()
-		event.button_index = button
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await frames(3)
-
 func _check_swapping() -> void:
 	_carry_weapons([1, 1, 3])
 	var game := await open_stage(1)
@@ -1325,6 +1319,141 @@ func _check_item_rows() -> void:
 	check(Items.get_selected("ball")["id"] == "saw", "right picks another special ball")
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
+	Items.clear()
+	Inventory.clear()
+
+func _press_pad(button: JoyButton, device := 0) -> String:
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.device = device
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(2)
+	var focused := root.gui_get_focus_owner()
+	return String(focused.name) if focused else ""
+
+func _tilt(axis: JoyAxis, value: float, device := 0) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = device
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+	await frames(2)
+
+func _focused() -> String:
+	var focused := root.gui_get_focus_owner()
+	return String(focused.name) if focused else ""
+
+func _check_controllers() -> void:
+	for found in [["Xbox Wireless Controller", "", "xbox"], ["Wireless Controller", "", "playstation"],
+			["DualSense Wireless Controller", "", "playstation"], ["PS4 Controller", "1356", "playstation"],
+			["Pro Controller", "", "nintendo"], ["Nintendo Switch Pro Controller", "1406", "nintendo"],
+			["Some Gamepad", "", "xbox"]]:
+		check(Controls.find_kind(found[0], found[1]) == found[2], "%s is a %s controller" % [found[0], found[2]])
+	var controls: Node = root.get_node("MenuNavigation").get_child(0)
+	controls.add_pad(0, "xbox")
+	controls.add_pad(1, "nintendo")
+	Inventory.stages_cleared = 1
+
+	# Menus: the bottom button confirms on Xbox and PlayStation, the right one on Nintendo
+	change_scene_to_file("res://scenes/MainMenu.tscn")
+	await frames(5)
+	var hint: Label = current_scene.get_node("Hint")
+	check("Enter: select" in hint.text, "the menu names keys at first")
+	check(await _press_pad(JOY_BUTTON_DPAD_DOWN) == "RobotButton", "the D-pad moves the highlight")
+	check(not "Enter" in hint.text and not "{" in hint.text, "using a controller changes the hint")
+	var xbox_hint := hint.text
+	await _tilt(JOY_AXIS_LEFT_Y, 0.8)
+	await _tilt(JOY_AXIS_LEFT_Y, 0.9)
+	await _tilt(JOY_AXIS_LEFT_Y, 1.0)
+	check(_focused() == "QuitButton", "tilting the stick moves the highlight once")
+	await frames(26)
+	check(_focused() != "QuitButton", "holding the stick moves it again")
+	await _tilt(JOY_AXIS_LEFT_Y, 0.0)
+	current_scene.get_node("VBoxContainer/VBoxContainer/StartButton").grab_focus()
+	await _press_pad(JOY_BUTTON_A, 1)
+	await frames(5)
+	check(current_scene.name == "MainMenu", "the bottom button does not confirm on Nintendo")
+	check(hint.text != xbox_hint, "each kind of controller has its own icons")
+	await _press_pad(JOY_BUTTON_B, 1)
+	await frames(5)
+	check(current_scene.name == "LevelSelect", "the right button (A) confirms on Nintendo")
+	await _press_pad(JOY_BUTTON_A, 1)
+	await frames(5)
+	check(current_scene.name == "MainMenu", "the bottom button (B) goes back on Nintendo")
+	await _press_pad(JOY_BUTTON_A)
+	await frames(5)
+	check(current_scene.name == "LevelSelect", "the bottom button confirms on Xbox")
+
+	# A stage
+	Skills.ranks["dash"] = 1
+	_carry("explosive", 1)
+	_carry("patch", 1)
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(player.velocity.x == 0.0 and game.state == 0, "the D-pad does not move the robot")
+	await _press_pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(game.loaded.get("id", "") == "explosive", "the left shoulder button loads the ball")
+	await _press_pad(JOY_BUTTON_A)
+	check(game.state == 1, "the bottom button launches")
+	await _tilt(JOY_AXIS_LEFT_X, 0.1)
+	check(player.velocity.x == 0.0, "a stick that drifts does nothing")
+	await _tilt(JOY_AXIS_LEFT_X, 0.5)
+	await frames(30)
+	var slow: float = player.velocity.x
+	await _tilt(JOY_AXIS_LEFT_X, -1.0)
+	await frames(30)
+	check(slow > 0.0 and player.velocity.x < -slow, "the stick moves the robot, faster when tilted more")
+	await _press_pad(JOY_BUTTON_B)
+	check(player._dash_wait > 0.0, "the right button dashes")
+	await _tilt(JOY_AXIS_LEFT_X, 0.0)
+	await _press_pad(JOY_BUTTON_X)
+	check(player._cooldown_left > 0.0, "the left button swings")
+	player._cooldown_left = 0.0
+	await _tilt(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	check(player._cooldown_left > 0.0, "so does the right trigger")
+	await _tilt(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	player.hearts = 1
+	await _press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(player.hearts == 2, "the right shoulder button repairs")
+	await place_ball(game, Vector2(320, 200), Vector2.UP)
+	game._charge = 1.0
+	await _press_pad(JOY_BUTTON_Y)
+	check(game.special_active, "the top button starts the special")
+
+	# Pausing
+	check(await _press_pad(JOY_BUTTON_START) == "ResumeButton" and paused, "Start pauses")
+	await _press_pad(JOY_BUTTON_START)
+	check(not paused, "and plays on")
+	await _press_pad(JOY_BUTTON_START)
+	player._dash_wait = 0.0
+	await _tilt(JOY_AXIS_LEFT_X, 1.0)
+	await _press_pad(JOY_BUTTON_B)
+	await frames(3)
+	check(not paused and player._dash_wait == 0.0, "going back closes the pause menu without a dash")
+	await _tilt(JOY_AXIS_LEFT_X, 0.0)
+	controls.remove_pad(1)
+	check(not paused, "losing a controller nobody uses changes nothing")
+	controls.remove_pad(0)
+	await frames(2)
+	check(paused and Controls.kind == "", "losing the one in use pauses the stage")
+	await _press_key(KEY_ESCAPE)
+
+	# Results: a dash pressed as the stage ends must not leave them
+	controls.add_pad(0, "playstation")
+	game._end_stage(true)
+	await frames(5)
+	await _press_pad(JOY_BUTTON_B)
+	await frames(5)
+	check(current_scene == game, "a late dash does not leave the results")
+	await frames(40)
+	await _press_pad(JOY_BUTTON_B)
+	await frames(5)
+	check(current_scene.name == "LevelSelect", "after a moment it does")
+	controls.remove_pad(0)
+	Skills.clear()
 	Items.clear()
 	Inventory.clear()
 

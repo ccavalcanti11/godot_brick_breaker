@@ -3,6 +3,8 @@ extends CanvasLayer
 
 const Skills = preload("res://scripts/skills.gd")
 
+var _ready_to_leave := false # Not yet while a button may still be held from playing
+
 @onready var _title: Label = $Center/VBoxContainer/Title
 @onready var _stats: Label = $Center/VBoxContainer/Stats
 @onready var _found: HBoxContainer = $Center/VBoxContainer/Found
@@ -31,6 +33,7 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	_next.text = "FIGHT THE BOSS" if GameManager.current_level + 1 == GameManager.BOSS_STAGE else "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button
 	await get_tree().create_timer(0.4).timeout
+	_ready_to_leave = true
 	(_next if has_next else (_stages if won else _retry)).grab_focus()
 
 func _show_loot(bar: HBoxContainer, title: Label, loot: Dictionary) -> void:
@@ -42,7 +45,7 @@ func _show_loot(bar: HBoxContainer, title: Label, loot: Dictionary) -> void:
 	bar.show_texts(texts)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") and _ready_to_leave:
 		get_viewport().set_input_as_handled()
 		_on_stages_button_pressed()
 
