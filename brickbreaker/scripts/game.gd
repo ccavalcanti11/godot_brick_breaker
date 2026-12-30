@@ -10,6 +10,7 @@ const Items = preload("res://scripts/items.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
+const Blast = preload("res://scripts/blast.gd")
 const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
@@ -60,6 +61,10 @@ var _life_lost := false
 var _loot_in_air := {}
 var _loot_pieces_left := 0
 var _shake := 0.0
+var _last_points := 0 # Of the last broken brick
+var _points_popup: Label
+var _blast_points := 0 # Everything the current blast and its chain broke
+var _blast_popup: Label
 var _pierce_timer: Tween
 var _landing_marker: Node2D # Only with a radar
 var _loaded_icon: Sprite2D # Floats next to the robot while a special ball is loaded
@@ -113,6 +118,7 @@ func _load_level(level_number: int) -> void:
 	level.brick_destroyed.connect(_on_brick_destroyed)
 	level.cleared.connect(_on_stage_won)
 	level.exploded.connect(_on_bomb_exploded)
+	level.blast_over.connect(_on_blast_over)
 	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
 	ui.show_stage(level.stage_name if level.boss else "Stage %d: %s" % [level_number, level.stage_name])
@@ -175,7 +181,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - shake_decay * delta)
-	camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake))
+	camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)).round() # Whole pixels
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and state != State.ENDED:
@@ -310,7 +316,7 @@ func _on_boss_blasted(at: Vector2, radius: float) -> void:
 	_show_blast(at, radius, 1) # In front of the boss
 	if radius > 50.0:
 		Sfx.play("slam", 0.0)
-		_shake = 12.0
+		_shake = 10.0
 
 ## The ball fell below the screen, or the robot ran out of hearts.
 func _lose_life() -> void:
@@ -333,30 +339,43 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 	_gain_xp(points)
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
-	_spawn_popup(at, str(points), Color.WHITE)
+	_last_points = points
+	if level.blasting:
+		_blast_points += points
+	else:
+		_points_popup = _spawn_popup(at, str(points), Color.WHITE)
 	if drop != "":
 		_pick_up(drop, at, count)
 
 func _on_bomb_exploded(at: Vector2) -> void:
+	if not level.blasting: # Otherwise it belongs to a chain that has already started
+		_start_blast_score(true)
 	_show_blast(at, 44.0)
 
 func _show_blast(at: Vector2, radius: float, layer := 0) -> void:
 	_shake = maxf(_shake, 5.0)
-	_spawn_debris(at, Color("ffcc5c"))
-	var blast := Polygon2D.new()
-	var circle := PackedVector2Array()
-	for i in 20:
-		circle.append(Vector2.from_angle(TAU * i / 20.0) * radius)
-	blast.polygon = circle
-	blast.color = Color(1.0, 0.75, 0.35, 0.8)
+	var blast := Blast.new()
 	blast.position = at
-	blast.scale = Vector2.ONE * 0.2
 	blast.z_index = layer
 	level.add_child(blast) # Over the bricks, but under the ball
-	var tween := blast.create_tween()
-	tween.tween_property(blast, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(blast, "modulate:a", 0.0, 0.22)
-	tween.tween_callback(blast.queue_free)
+	blast.start(radius)
+
+## A blast shows one number for everything it breaks. It takes over the number of the brick that set it off.
+func _start_blast_score(with_last_brick: bool) -> void:
+	_blast_points = 0
+	if with_last_brick:
+		_blast_points = _last_points
+		if is_instance_valid(_points_popup):
+			_points_popup.queue_free()
+
+func _on_blast_over(at: Vector2) -> void:
+	if _blast_points == 0:
+		return
+	if is_instance_valid(_blast_popup): # The next bomb of a chain adds to the same number
+		_blast_popup.queue_free()
+	_blast_popup = _spawn_popup(at, str(_blast_points), Color.WHITE, 0.9)
+	_blast_popup.add_theme_constant_override("outline_size", 4) # It has to be readable over the fire
+	_blast_popup.add_theme_color_override("font_outline_color", Color("0c0810"))
 
 func _clear_balls() -> void:
 	for ball in ball_container.get_children():
@@ -486,6 +505,7 @@ func _on_special_struck(target: Node2D, ball: Node2D) -> void:
 			Sfx.play("explosion")
 			_show_blast(ball.global_position if target == level.boss else target.global_position, item["blast_radius"])
 			if target != level.boss:
+				_start_blast_score(target.health <= 0)
 				level.blast(target.global_position, item["blast_radius"], item["blast_damage"])
 		"saw":
 			Sfx.play("saw")
