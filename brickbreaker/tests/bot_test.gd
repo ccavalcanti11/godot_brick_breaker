@@ -1496,6 +1496,12 @@ func _check_special_balls() -> void:
 	await tap("use_ball")
 	await frames(1)
 	check(game._sight.visible and absf(game._sight.points[1].x - 280.0) < 3.0, "the sniper ball shows where it will go")
+	game._show_cut(Vector2(200, 80), Vector2(232, 80), Color.WHITE)
+	game._spawn_debris(Vector2(200, 80), Color.WHITE)
+	var stage: Array = game.level.get_children()
+	var over: Array = stage.slice(game.level.get_node("Bricks").get_index() + 1)
+	check(game._sight in over and over.any(func(child): return child is Line2D and child != game._sight) and over.any(func(child): return child is CPUParticles2D),
+		"the aiming line, the saw's cuts and the debris are drawn over the bricks")
 	await place_ball(game, Vector2(150, 230), Vector2.DOWN)
 	game.player.global_position.x = 160.0
 	await frames(2)
