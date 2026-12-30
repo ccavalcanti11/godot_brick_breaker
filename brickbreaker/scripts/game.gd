@@ -91,6 +91,7 @@ func _load_level(level_number: int) -> void:
 
 func _give_ball() -> void:
 	main_ball = BallScene.instantiate()
+	main_ball.max_speed = level.max_ball_speed
 	main_ball.position = player.get_ball_rest_position()
 	main_ball.blocked.connect(_on_ball_blocked)
 	ball_container.add_child(main_ball)

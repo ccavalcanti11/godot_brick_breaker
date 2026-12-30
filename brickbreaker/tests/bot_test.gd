@@ -579,6 +579,17 @@ func _check_weapons() -> void:
 	_give_item("weapon", 1)
 	var game := await open_stage(1)
 	check(is_equal_approx(game.player._hit_cooldown, 0.7), "the hammer is slower to swing again")
+	await place_ball(game, Vector2(480, 200), Vector2.UP)
+	await frames(3) # Let the swing area notice that the ball moved away
+	await tap("player_hit")
+	check(game.player._cooldown_left > 0.6, "a swing that misses costs the full delay")
+	await frames(45)
+	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	while game.swings == 0:
+		await physics_frame
+	check(game.player._cooldown_left <= 0.28 + 0.001, "a swing that hits is ready again much sooner")
+	game = await open_stage(1)
 	Inventory.crafted["weapon/1"] = 1
 	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
 	await tap("player_hit")
@@ -656,6 +667,11 @@ func _defend_after(wait: int) -> Node:
 	return game
 
 func _check_defence() -> void:
+	var fast := await open_stage(4)
+	fast.main_ball.speed = 339.0
+	for i in 20:
+		fast.main_ball.speed += fast.main_ball.brick_speed_gain * maxf(0.0, 1.0 - fast.main_ball.speed / fast.main_ball.max_speed)
+	check(fast.main_ball.max_speed == 340.0 and fast.main_ball.speed <= 340.0, "the ball stays slower in the boss fight")
 	var game := await _defend_after(6)
 	var boss: Node2D = game.level.boss
 	await frames(60)
@@ -758,6 +774,13 @@ func _play_stage(number: int) -> void:
 	var longest_quiet := 0.0
 	var quiet_time := 0.0
 	var last_bricks_time := 0.0
+	var arrivals := 0 # Times the ball fell into reach of the bat after a hit
+	var too_soon := 0 # How many of those ended before the next swing was ready
+	var arriving := false
+	var was_ready := false
+	var trips: Array[float] = [] # Seconds from each hit until the ball is back
+	var trip := 0.0
+	var swings_seen := 0
 	var defends := OS.get_cmdline_user_args().has("defend")
 	var junk_distance := 90.0
 	var smashed := [0, 0]
@@ -782,6 +805,18 @@ func _play_stage(number: int) -> void:
 			wants_swing = randf() < 0.9
 			swing_distance = randf_range(66.0, 125.0) # Early, late or just right
 		was_falling = falling
+		trip = 0.0 if game.swings != swings_seen else trip + 1.0 / 60.0
+		swings_seen = game.swings
+		if falling and player._time_in_reach.has(ball):
+			if not arriving:
+				trips.append(trip)
+				arriving = true
+				was_ready = false
+			was_ready = was_ready or player._cooldown_left == 0.0 or player._balls_hit.is_empty() # A miss is the bot's own fault
+		elif arriving:
+			arriving = false
+			arrivals += 1
+			too_soon += int(not was_ready)
 		var target := ball.global_position.x # Follow the ball while it rises
 		if falling:
 			var drop: float = player.global_position.y - (65.0 if wants_swing else 40.0) - ball.global_position.y
@@ -830,6 +865,8 @@ func _play_stage(number: int) -> void:
 		game.level.bricks_left if number < 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
 	print("pace: %.0f%% of the time quiet for over 3s, longest %.0fs, last 3 bricks took %.0fs" % [
 		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time])
+	trips.sort()
+	print("ball back before the next swing was ready: %d of %d, a tenth of the trips under %.2fs, final speed %.0f" % [too_soon, arrivals, trips[trips.size() / 10] if trips else 0.0, game.main_ball.speed if is_instance_valid(game.main_ball) else 0.0])
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

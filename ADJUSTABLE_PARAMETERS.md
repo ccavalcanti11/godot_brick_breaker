@@ -32,6 +32,7 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `deceleration` | 2100 | How fast the robot stops |
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
+| `hit_recovery` | 0.4 | Share of the delay between swings left after a swing hits the ball or junk. A miss costs all of it |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle while moving |
 | `still_angle_spread` | 35 | The same while standing still: the middle of the bat goes straight up, the ends this far to the side |
@@ -107,7 +108,8 @@ A row that starts with `~` slides from side to side. A full row is 12 letters wi
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `top` | 56 (boss: 164) | Height of the first row |
+| `top` | 56 (boss: 158) | Height of the first row |
+| `max_ball_speed` | 440 (boss: 340) | Fastest the ball gets, before a swing's boost. This replaces the ball's own `max_speed` |
 | `slide_speed` | 40 | Speed of the sliding rows |
 | `blast_delay` | 0.09 | Seconds between two bombs of a chain |
 | `last_bricks` | 3 | With this many left, they glow and every bat hit aims at one it can reach |

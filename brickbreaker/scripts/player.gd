@@ -15,6 +15,7 @@ signal broke_down # The last heart is gone
 # Swing
 @export var weapon_size := Vector2(92, 46)
 @export var hit_duration := 0.2 # Seconds the swing can hit the ball
+@export var hit_recovery := 0.4 # Share of the delay between swings that is left after a swing hits something
 @export var swing_angle := 28.0 # Degrees from vertical
 @export var swing_angle_spread := 14.0 # How much the hit position changes the angle
 @export var still_angle_spread := 35.0 # The same when standing still, where the middle goes straight up
@@ -182,6 +183,7 @@ func _start_swing() -> void:
 
 func _hit_balls_in_reach() -> void:
 	var hit_ball := false
+	var hits_before := _balls_hit.size()
 	for ball in _time_in_reach:
 		if ball in _balls_hit:
 			continue
@@ -199,6 +201,8 @@ func _hit_balls_in_reach() -> void:
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
 		Sfx.play("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried)
+	if _balls_hit.size() > hits_before: # Only a miss costs the full delay, so a fast ball can be returned
+		_cooldown_left = minf(_cooldown_left, _hit_cooldown * hit_recovery)
 	if hit_ball and not _swing_wore:
 		_swing_wore = true
 		_wear_weapon()

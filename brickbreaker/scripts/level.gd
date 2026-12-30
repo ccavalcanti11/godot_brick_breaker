@@ -28,6 +28,7 @@ const BRICKS := {
 @export_multiline var layout := ""
 @export var cell_size := Vector2(32, 16)
 @export var top := 56.0
+@export var max_ball_speed := 440.0 # Lower where the bricks are close to the robot
 @export var center_x := 320.0
 @export var slide_speed := 40.0 # Pixels per second of the sliding rows
 @export var blast_delay := 0.09 # Seconds before a bomb hurts its neighbors, so a chain can be seen
