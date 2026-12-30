@@ -18,7 +18,6 @@ const SOUNDS := {
 	"chest_open": "res://assets/sounds/chest_open.wav",
 	"explosion": "res://assets/sounds/explosion.wav",
 	"coin": "res://assets/sounds/coin.wav",
-	"coin_appear": "res://assets/sounds/coin_appear.wav",
 	"craft": "res://assets/sounds/craft.wav",
 	"boss_hit": "res://assets/sounds/boss_hit.wav",
 	"boss_die": "res://assets/sounds/boss_die.wav",

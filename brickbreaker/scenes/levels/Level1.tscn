@@ -7,10 +7,10 @@
 script = ExtResource("1_level")
 stage_name = "Warm-up"
 layout = "BBBBBBBBBBBB
-BBB.BBBB.BBB
+BBBCBBBBCBBB
 BBB.BPPB.BBB
 BB..BPPB..BB
-.B...BB...B."
+.B.C.BB.C.B."
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 

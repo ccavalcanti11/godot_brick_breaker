@@ -81,7 +81,6 @@ func _load_level(level_number: int) -> void:
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
 	level.cleared.connect(_on_stage_won)
-	level.coin_broken.connect(_on_coin_broken)
 	level.exploded.connect(_on_bomb_exploded)
 	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
@@ -107,7 +106,6 @@ func _give_ball() -> void:
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
-	level.active = state == State.PLAYING
 	if level.boss:
 		level.boss.active = state == State.PLAYING
 	if is_instance_valid(main_ball) and not main_ball.launched:
@@ -202,17 +200,13 @@ func _lose_life() -> void:
 	else:
 		_end_stage(false)
 
-func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String) -> void:
+func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int) -> void:
 	GameManager.add_score(points)
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
 	_spawn_popup(at, str(points), Color.WHITE)
 	if drop != "":
-		_pick_up(drop, at)
-
-func _on_coin_broken(count: int, points: int, at: Vector2, color: Color) -> void:
-	_on_brick_destroyed(points, at, color, "")
-	_pick_up("gold", at, count)
+		_pick_up(drop, at, count)
 
 func _on_bomb_exploded(at: Vector2) -> void:
 	_shake = maxf(_shake, 5.0)

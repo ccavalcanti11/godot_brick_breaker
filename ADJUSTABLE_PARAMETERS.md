@@ -101,7 +101,7 @@ parry (`return_speed` 380, `return_damage` 1).
 ## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
-`B` basic, `P` purple, `A` armoured, `X` bomb, `S` solid (cannot break), `.` empty.
+`B` basic, `P` purple, `A` armoured, `X` bomb, `C` coin, `S` solid (cannot break), `.` empty.
 A row that starts with `~` slides from side to side. A full row is 12 letters wide.
 `Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
 
@@ -111,9 +111,6 @@ A row that starts with `~` slides from side to side. A full row is 12 letters wi
 | `slide_speed` | 40 | Speed of the sliding rows |
 | `blast_delay` | 0.09 | Seconds between two bombs of a chain |
 | `last_bricks` | 3 | With this many left, they glow and every bat hit aims at one it can reach |
-| `coin_wait_min` / `coin_wait_max` | 5 / 10 | Seconds between two coin blocks |
-| `coin_time` | 9 | Seconds a coin block stays |
-| `coins_per_stage` | 6 | Most coin blocks in one stage |
 
 The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 

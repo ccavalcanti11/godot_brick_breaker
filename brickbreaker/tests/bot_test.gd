@@ -510,7 +510,7 @@ func _check_hearts() -> void:
 func _check_materials() -> void:
 	var game := await open_stage(3)
 	await tap("launch_ball")
-	var count := {100: 0, 150: 0, 250: 0, 500: 0}
+	var count := {100: 0, 150: 0, 200: 0, 250: 0, 500: 0}
 	for brick in game.level.get_node("Bricks").get_children():
 		if brick.breakable:
 			count[brick.points] += 1
@@ -526,7 +526,7 @@ func _check_materials() -> void:
 	check(game.state == 4, "the ball can be launched again at the chest")
 	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "purple bricks give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
 	check(game.found.get("brass", 0) > 0 and game.found["brass"] < count[500], "some golden bricks give brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
-	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50, "the chest adds gold and material")
+	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50 + 5 * count[200], "the chest adds gold and material")
 	Inventory.clear()
 	game = await open_stage(1)
 	await tap("launch_ball")
@@ -719,27 +719,19 @@ func _check_last_bricks() -> void:
 	Inventory.clear()
 
 func _check_coins() -> void:
-	var game := await open_stage(1)
-	await tap("launch_ball")
-	game.main_ball.launched = false
-	game.level._coin_in = 0.0
-	await frames(3)
-	var coins: Array = game.level._coins.get_children()
-	check(coins.size() == 1 and game.level.coins_left == 5, "a coin block appears while the ball is in play")
-	var left: int = game.level.bricks_left
-	coins[0].hit()
-	await frames(3)
-	check(Inventory.amounts == {"gold": 5} and game.found == {"gold": 5}, "breaking it gives 5 gold and nothing else")
-	check(game.level.bricks_left == left, "coin blocks do not count for clearing the stage")
-	game.level._coin_in = 99.0
-	game.level.add_coin()
-	await frames(570)
-	check(game.level._coins.get_child_count() == 0 and Inventory.amount("gold") == 5, "a coin block leaves if nobody breaks it")
-	game.level.coins_left = 0
-	game.level._coin_in = 0.0
-	await frames(5)
-	check(game.level._coins.get_child_count() == 0, "a stage has a limited number of coin blocks")
-	Inventory.clear()
+	for stage in [1, 2, 3, 4]:
+		var game := await open_stage(stage)
+		var coins := _find_bricks(game, 200)
+		check(coins.size() == (2 if stage == 4 else 4), "stage %d starts with its coin blocks (%d)" % [stage, coins.size()])
+		await tap("launch_ball")
+		game.main_ball.launched = false
+		var left: int = game.level.bricks_left
+		coins[0].hit()
+		await frames(3)
+		check(Inventory.amounts == {"gold": 5} and game.found == {"gold": 5}, "a coin block gives 5 gold and nothing else")
+		check(game.level.bricks_left == left - 1, "a coin block counts as a brick")
+		check(game.level._broken.is_empty(), "the boss never rebuilds a coin block")
+		Inventory.clear()
 
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
 ## and swings most of the time.

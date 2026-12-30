@@ -8,12 +8,12 @@ script = ExtResource("1_level")
 stage_name = "Side doors"
 layout = ".PBBBBBBBBP.
 .BXBBPPBBXB.
-.BBBB..BBBB.
+.BBBBCCBBBB.
 .PBB.BB.BBP.
 ............
 ~BBPXPBB
 ............
-..S......S.."
+C.S......S.C"
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 
