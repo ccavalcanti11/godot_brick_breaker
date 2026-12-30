@@ -81,6 +81,7 @@ func _initialize() -> void:
 		await _check_last_bricks()
 		await _check_coins()
 		await _check_skill_points()
+		await _check_stage_exp()
 		await _check_skill_effects()
 		await _check_skill_screen()
 		await _check_loading()
@@ -727,7 +728,7 @@ func _check_slots() -> void:
 	await tap("weapon_next")
 	await tap("weapon_2")
 	check(parts.get_held() == "weapon/1" and not "Swap" in game.ui.prompt_label.text, "with one slot there is nothing to swap")
-	Skills.add_xp(Skills.xp_for(2))
+	Skills.add_xp(Skills.xp_for(2), 4)
 	check(Skills.learn("weapons", 0) and parts.get_slot_count() == 2, "a skill adds the second slot")
 	game = await open_stage(1)
 	check("Swap" in game.ui.prompt_label.text, "the launch message says how to swap")
@@ -1056,7 +1057,7 @@ func _check_coins() -> void:
 func _check_skill_points() -> void:
 	Skills.clear()
 	check(Skills.xp_for(1) == 4000 and Skills.xp_for(2) == 10000, "each skill point needs more experience than the last")
-	Skills.add_xp(3950)
+	Skills.add_xp(3950, 4)
 	var game := await open_stage(1)
 	await tap("launch_ball")
 	check(Skills.free_points() == 0, "no skill point yet")
@@ -1071,7 +1072,7 @@ func _check_skill_points() -> void:
 	check(Skills.xp == 4550, "hurting the boss gives experience")
 	game.level.boss.hit(1, false)
 	check(Skills.xp == 4650, "so does junk sent back at it")
-	Skills.add_xp(9999999)
+	Skills.add_xp(9999999, 4)
 	check(Skills.free_points() == Skills.MAX_POINTS, "the points stop at the maximum")
 	check(not Skills.can_learn("lives", 1) and not Skills.learn("lives", 1), "a skill needs the one above it")
 	var cost := 0
@@ -1086,6 +1087,58 @@ func _check_skill_points() -> void:
 	check(Skills.free_points() == 0 and cost > Skills.MAX_POINTS, "the points do not pay for the whole tree (%d of %d)" % [Skills.MAX_POINTS, cost])
 	Skills.reset()
 	check(Skills.free_points() == Skills.MAX_POINTS and Skills.ranks.is_empty(), "a reset gives every point back")
+	Skills.clear()
+	Inventory.clear()
+
+## Breaks every brick of a stage, or beats its boss, without the chest
+func _farm(stage: int) -> Node:
+	var game := await open_stage(stage)
+	await tap("launch_ball")
+	for brick in game.level.get_node("Bricks").get_children():
+		if brick.breakable:
+			brick.hit(9)
+	if game.level.boss:
+		game.level.boss.hit(999)
+	await frames(2)
+	return game
+
+func _check_stage_exp() -> void:
+	Skills.clear()
+	var levels := []
+	for stage in [1, 2, 3, 4]: # The first time through, no stage may hold anything back
+		var before := Skills.xp
+		await _farm(stage)
+		var full: int = gm.current_score + (95 * Skills.BOSS_XP if stage == 4 else 0)
+		check(Skills.xp - before == full, "the first clear of stage %d gives all its experience (%d of %d)" % [stage, Skills.xp - before, full])
+		levels.append(Skills.level())
+	check(levels == [2, 3, 4, 5], "one pass gives a level for each stage %s" % [levels])
+
+	Skills.clear()
+	levels = []
+	var runs := []
+	for stage in [1, 2, 3, 4]:
+		var count := 0
+		while not Skills.is_mastered(stage) and count < 20:
+			await _farm(stage)
+			count += 1
+		runs.append(count)
+		var most := Skills.xp
+		var game := await _farm(stage)
+		check(Skills.xp == most and game._xp_gained == 0 and game.ui.get_node("NoExpLabel").visible, "stage %d gives nothing more after %d clears" % [stage, count])
+		levels.append(Skills.level())
+	check(levels == [3, 4, 6, 9], "farming a stage stops at its level %s, after %s clears" % [levels, runs])
+
+	Skills.clear()
+	Skills.xp = Skills.xp_for(7)
+	Skills.add_xp(500, 1)
+	check(Skills.xp == Skills.xp_for(7), "an easy stage never takes experience away")
+	change_scene_to_file("res://scenes/LevelSelect.tscn")
+	await frames(5)
+	Inventory.stages_cleared = 3
+	change_scene_to_file("res://scenes/LevelSelect.tscn")
+	await frames(5)
+	check("No more EXP" in current_scene.get_node("Stages/Level3Button").text and "EXP to LV 9" in current_scene.get_node("Stages/Level4Button").text,
+			"the stage list shows which stages still give experience")
 	Skills.clear()
 	Inventory.clear()
 
@@ -1146,7 +1199,7 @@ func _check_skill_effects() -> void:
 
 func _check_skill_screen() -> void:
 	Skills.clear()
-	Skills.add_xp(Skills.xp_for(3))
+	Skills.add_xp(Skills.xp_for(3), 4)
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
 	check(current_scene.get_node("SkillsButton").text == "SKILLS (3 TO SPEND)", "the stage list shows the points to spend")

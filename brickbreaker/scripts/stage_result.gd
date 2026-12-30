@@ -36,6 +36,15 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	_ready_to_leave = true
 	(_next if has_next else (_stages if won else _retry)).grab_focus()
 
+func show_exp(gained: int, level_before: int) -> void:
+	var stage := GameManager.current_level
+	var text := "EXP: +%d   Level: %d" % [gained, Skills.level()]
+	if Skills.level() > level_before:
+		text = "EXP: +%d   LEVEL UP: %d to %d" % [gained, level_before, Skills.level()]
+	if Skills.is_mastered(stage) and Skills.level() < Skills.MAX_LEVEL:
+		text += "   (this stage has no more)"
+	$Center/VBoxContainer/Exp.text = text
+
 func _show_loot(bar: HBoxContainer, title: Label, loot: Dictionary) -> void:
 	bar.visible = not loot.is_empty()
 	title.visible = bar.visible

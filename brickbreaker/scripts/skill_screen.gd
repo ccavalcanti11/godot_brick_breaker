@@ -10,7 +10,6 @@ const TREE_TOP := 96.0
 const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffd166"), "weapons": Color("a88cff")}
 
 @onready var _points: Label = $Points
-@onready var _progress: ColorRect = $Progress
 @onready var _info: Label = $Info
 @onready var _action: Label = $Action
 
@@ -63,12 +62,9 @@ func _learn(branch: String, index: int) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	_points.text = "Skill points: %d" % Skills.free_points()
+	_points.text = "Level %d   Skill points: %d" % [Skills.level(), Skills.free_points()]
 	_points.modulate = Color("ffe066") if Skills.free_points() > 0 else Color.WHITE
-	$Progress/Fill.size.x = (_progress.size.x - 2.0) * Skills.progress()
-	var earned := Skills.earned_points()
-	$ProgressLabel.text = "All %d points earned" % earned if earned == Skills.MAX_POINTS \
-			else "Next point: %d / %d" % [Skills.xp - Skills.xp_for(earned), Skills.xp_for(earned + 1) - Skills.xp_for(earned)]
+	$ProgressLabel.text = Skills.progress_text()
 	for branch in Skills.TREE:
 		for index in Skills.TREE[branch].size():
 			var skill: Dictionary = Skills.TREE[branch][index]

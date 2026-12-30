@@ -1,5 +1,5 @@
 extends RefCounted
-## The skill tree: experience, skill points and what each skill improves.
+## The robot's level and its skill tree: experience, skill points and what each skill improves.
 ## Everything is static, so any script can use it after preloading this file.
 ## To add a skill, add it to TREE. Its stats must exist in BASE in robot_parts.gd.
 
@@ -8,9 +8,15 @@ const SAVE_PATH := "user://skills.cfg"
 
 ## Fewer points than the whole tree costs, so the player has to choose. Resetting is free.
 const MAX_POINTS := 8
+const MAX_LEVEL := MAX_POINTS + 1 # The robot starts at level 1, and each level after that gives a point
 const FIRST_POINT_XP := 4000 # Experience for the first point
 const XP_GROWTH := 2000 # Each further point needs this much more than the one before
 const BOSS_XP := 100 # Experience for each point of damage to the boss. A brick gives its score.
+
+## Each stage gives experience until the robot reaches this level, and then none. So replaying
+## a stage always helps with the next ones, but only the hardest stages make the robot its strongest.
+## The first time through, the player is below every one of these. A new stage needs an entry here.
+const STAGE_MAX_LEVELS := {1: 3, 2: 4, 3: 6, 4: MAX_LEVEL}
 
 ## Each branch goes from top to bottom, and a skill opens once the one above it has a rank.
 ## Every rank costs `cost` points. `add` is added to a stat and `scale` multiplies it, once per rank.
@@ -48,7 +54,7 @@ const TREE := {
 static var xp := 0
 static var ranks := {} # Rank of each learned skill, by id
 
-# --- Skill points ---
+# --- Levels and skill points ---
 
 ## Experience needed in total for a number of points
 static func xp_for(points: int) -> int:
@@ -74,13 +80,31 @@ static func free_points() -> int:
 static func button_text() -> String:
 	return "SKILLS (%d TO SPEND)" % free_points() if free_points() > 0 else "SKILLS"
 
-## Returns true if this earned a new skill point.
-static func add_xp(amount: int) -> bool:
-	var before := earned_points()
-	xp += amount
-	return earned_points() > before
+static func level() -> int:
+	return earned_points() + 1
 
-## How far the next point is, from 0 to 1
+static func stage_max_level(stage: int) -> int:
+	return STAGE_MAX_LEVELS.get(stage, MAX_LEVEL)
+
+## Has the robot learned everything a stage can teach it?
+static func is_mastered(stage: int) -> bool:
+	return level() >= stage_max_level(stage)
+
+## Adds the experience earned in a stage, up to the most that stage can give.
+## Returns how much was added.
+static func add_xp(amount: int, stage: int) -> int:
+	var added := clampi(xp_for(stage_max_level(stage) - 1) - xp, 0, amount)
+	xp += added
+	return added
+
+## Such as "EXP 1200 / 6000"
+static func progress_text() -> String:
+	var points := earned_points()
+	if points == MAX_POINTS:
+		return "Highest level"
+	return "EXP %d / %d" % [xp - xp_for(points), xp_for(points + 1) - xp_for(points)]
+
+## How far the next level is, from 0 to 1
 static func progress() -> float:
 	var points := earned_points()
 	if points == MAX_POINTS:
