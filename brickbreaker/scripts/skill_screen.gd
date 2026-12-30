@@ -2,6 +2,7 @@ extends Control
 ## The skill tree screen. It is built from Skills.TREE, so a new skill shows up by itself.
 
 const Skills = preload("res://scripts/skills.gd")
+const Controls = preload("res://scripts/controls.gd")
 const NODE_SIZE := Vector2(150, 40)
 const COLUMN_GAP := 190.0
 const ROW_GAP := 54.0
@@ -18,6 +19,7 @@ var _branch := "lives"
 var _index := 0
 
 func _ready() -> void:
+	add_to_group("hints")
 	var branches := Skills.TREE.keys()
 	for column in branches.size():
 		var branch: String = branches[column]
@@ -48,6 +50,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_on_back_button_pressed()
 
+func refresh_hints() -> void:
+	_refresh()
+
 func _select(branch: String, index: int) -> void:
 	_branch = branch
 	_index = index
@@ -77,14 +82,14 @@ func _refresh() -> void:
 
 func _show_selected() -> void:
 	var skill: Dictionary = Skills.TREE[_branch][_index]
-	_info.text = skill["info"]
+	_info.text = Controls.fill(skill["info"])
 	if Skills.rank(skill["id"]) == skill["ranks"]:
 		_action.text = "Learned"
 	elif not Skills.is_open(_branch, _index):
 		_action.text = "Learn %s first" % Skills.TREE[_branch][_index - 1]["name"]
 	else:
 		var price := "%d point%s" % [skill["cost"], "" if skill["cost"] == 1 else "s"]
-		_action.text = ("Enter: learn for %s" if Skills.can_learn(_branch, _index) else "Needs %s") % price
+		_action.text = Controls.fill("{accept}: learn for %s" if Skills.can_learn(_branch, _index) else "Needs %s") % price
 
 ## The lines between the skills light up once the lower one is open.
 func _draw() -> void:

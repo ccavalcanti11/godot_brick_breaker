@@ -146,6 +146,27 @@ A row that starts with `~` slides from side to side. A full row is 12 letters wi
 
 The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 
+## Controls: `scripts/controls.gd`
+
+`ACTIONS` has every action with its keys and controller buttons. Text on screen names an action in
+braces, such as `{launch_ball}`, and shows the key or the icon of the controller in use. The icons are
+in `assets/fonts/button_icons.png`.
+
+| Action | Keyboard | Xbox | PlayStation | Nintendo |
+|---|---|---|---|---|
+| Move | A / D or arrows | Left stick | Left stick | Left stick |
+| Launch | Space | A | Cross | B |
+| Swing | F | X or RT | Square or R2 | Y or ZR |
+| Special | R | Y | Triangle | X |
+| Dash | Shift | B or LT | Circle or L2 | A or ZL |
+| Special ball | Q | LB | L1 | L |
+| Repair | E | RB | R1 | R |
+| Pause | Esc | Menu | Options | + |
+| Menus: move | Arrows or WASD | D-pad or stick | D-pad or stick | D-pad or stick |
+| Menus: confirm / back | Enter / Esc | A / B | Cross / Circle | A / B |
+
+`STICK_ON`, `REPEAT_DELAY` and `REPEAT_GAP` set how the stick moves through menus.
+
 ## Automatic checks
 
 From the `brickbreaker` folder:

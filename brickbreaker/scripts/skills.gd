@@ -28,7 +28,7 @@ const TREE := {
 			"scale": {"max_speed": 1.08, "acceleration": 1.08}},
 		{"id": "hands", "name": "Fast hands", "info": "Swings again 10% sooner per rank", "ranks": 2, "cost": 1,
 			"scale": {"swing_cooldown": 0.9}},
-		{"id": "dash", "name": "Dash", "info": "New move: SHIFT dashes to the side you are moving", "ranks": 1, "cost": 2,
+		{"id": "dash", "name": "Dash", "info": "New move: {dash} dashes to the side you are moving", "ranks": 1, "cost": 2,
 			"add": {"dash": 1}},
 	],
 	"abilities": [

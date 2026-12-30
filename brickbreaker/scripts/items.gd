@@ -10,7 +10,6 @@ const SHEET_PATH := "res://assets/sprites/items.png" # Loaded when needed: this 
 const SAVE_PATH := "user://items.cfg"
 const ICON_SIZE := 16
 const SLOTS := ["ball", "repair"]
-const KEYS := {"ball": "Q", "repair": "E"}
 
 ## `carry` is the most the player can own. `boss_damage` is added when the ball hits the boss.
 ## Stage 1 pays for the items with scrap and gold, and stage 2 for the ones with crystal.

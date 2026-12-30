@@ -2,10 +2,14 @@ extends CanvasLayer
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
+const Controls = preload("res://scripts/controls.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
 
 const HeartTexture = preload("res://assets/sprites/heart.png")
+
+var _prompt := "" # With the names of actions, not of keys
+var _ball_loaded := false
 
 @onready var score_label: Label = $ScoreLabel
 @onready var lives_label: Label = $LivesLabel
@@ -17,6 +21,14 @@ const HeartTexture = preload("res://assets/sprites/heart.png")
 @onready var _hearts: Node2D = $Hearts
 @onready var _banner: Label = $Banner
 @onready var _boss_bar: ColorRect = $BossBar
+
+func _ready() -> void:
+	add_to_group("hints")
+
+## The player changed to another device, so the buttons on screen change too.
+func refresh_hints() -> void:
+	show_prompt(_prompt)
+	update_items(_ball_loaded)
 
 func update_score(score: int) -> void:
 	score_label.text = "Score: %s" % score
@@ -52,14 +64,15 @@ func update_weapon() -> void:
 	weapon_label.text = RobotParts.get_part("weapon")["name"] + (" %d" % uses if uses >= 0 else "")
 	weapon_label.modulate = Color("ff7a7a") if uses >= 0 and uses <= 10 else Color(1, 1, 1, 0.7)
 
-## The chosen special ball and repair, with their keys. A loaded ball is lit up.
+## The chosen special ball and repair, with their buttons. A loaded ball is lit up.
 func update_items(ball_loaded := false) -> void:
+	_ball_loaded = ball_loaded
 	for slot in Items.SLOTS:
 		var item := Items.get_selected(slot)
 		var left := Items.amount(item["id"])
 		var row: Control = _items.get_node(slot.capitalize())
 		row.get_node("Icon").texture = Items.icon(item["frame"])
-		row.get_node("Label").text = "%s  x%d" % [Items.KEYS[slot], left]
+		row.get_node("Label").text = Controls.fill("{use_%s}  x%d" % [slot, left])
 		row.modulate.a = 1.0 if left > 0 else 0.35
 		row.get_node("Label").modulate = Color("ffe066") if slot == "ball" and ball_loaded else Color.WHITE
 
@@ -80,6 +93,8 @@ func show_banner(text: String) -> void:
 	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.35) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+## `text` can name actions, such as "{launch_ball}" (see controls.gd).
 func show_prompt(text: String) -> void:
-	prompt_label.text = text
+	_prompt = text
+	prompt_label.text = Controls.fill(text)
 	prompt_label.visible = text != ""
