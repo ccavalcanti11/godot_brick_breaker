@@ -1182,6 +1182,8 @@ func _check_bombs() -> void:
 	pair[0].hit()
 	await frames(2)
 	check(game.level.bricks_left == before - 1, "a bomb breaks in one hit, a moment before its neighbors")
+	var flashes: Array = game.level.get_children().filter(func(child): return child is Polygon2D)
+	check(flashes.size() == 1 and flashes[0].get_index() > game.level.get_node("Bricks").get_index(), "its flash is drawn over the bricks")
 	await frames(20)
 	check(not is_instance_valid(pair[1]) or pair[1].is_queued_for_deletion(), "a bomb sets off the bomb next to it")
 	check(game.level.bricks_left <= before - 4, "bombs break the bricks around them (%d)" % (before - game.level.bricks_left))
