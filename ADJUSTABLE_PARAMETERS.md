@@ -24,7 +24,7 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `hearts` | 2 | Hits the robot's body can take before it loses a life |
 | `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
 | `boss_damage` | 1 | Multiplies that damage against the boss |
-| `brick_power` | 0 | After a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1 |
+| `brick_power` | 0 | After a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1, and the Crusher maul has 2 |
 | `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
 | `junk_damage` | 1 | Damage of boss junk sent back by a parry |
 | `radar` | false | Marks where the ball will land |
@@ -46,6 +46,7 @@ Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and bras
 | Stage 1 | Spiked bat (boss x3), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
+| The Crusher | Crusher maul (boss x4, goes through red and purple bricks) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no boss part |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
 
@@ -63,7 +64,8 @@ but still gives materials and its chest. A new stage needs an entry there.
 | Boss | 11800 | 5 | 9 (highest) | 97% |
 
 The last column is the test bot playing 160 fights with `play 4 <seed> 1 1 defend clumsy` and a skill set that
-favours survival. At level 1 it wins 38%.
+favours survival. At level 1 it wins 38%. This was measured before the Crusher had phases. See its section for
+results with them.
 
 | Value | Default | What it does |
 |---|---|---|
@@ -145,14 +147,15 @@ purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half
 A bomb brick has `blast_damage` (2): what it deals to every brick around it. A coin block has
 `drop_count` (5): the gold it gives.
 
-`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (red: 1). At 0 the ball
-always bounces. Hits to break each brick:
+`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (red: 1, purple: 2). At 0 the ball
+always bounces. Purple bricks need 2. Hits to break each brick:
 
 | Weapon | Red | Purple | Golden |
 |---|---|---|---|
 | Starting bat | 1 | 2 | 3 |
 | Spiked bat, Long blade | goes through | 2 | 3 |
 | Heavy hammer | goes through | 1 | 2 |
+| Crusher maul | goes through | goes through | 3 |
 | Pierce special, with any weapon | goes through | goes through | goes through |
 
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
@@ -165,8 +168,34 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `speed` / `travel` | 45 / 128 | How fast and how far it slides |
 | `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
 | `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
-| `angry_factor` | 1.5 | Moves this much faster below half health |
-| `angry_attack_factor` | 2 | Throws this much more often below half health |
+| `angry_factor` | 1.5 | Moves this much faster in the last phase |
+| `angry_attack_factor` | 2 | Throws this much more often in the last phase |
+| `slam_interval` | 1.5 | Seconds from the end of a slam to the next warning |
+| `open_damage` | 2 | Multiplies the ball's damage while the jaw is out |
+| `phase_pause` | 1 | Seconds without attacks or damage between two phases |
+| `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
+
+The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS` in `scripts/boss.gd` sets them:
+
+| Health | Attack |
+|---|---|
+| 100% to 60% | One piece of junk, aimed at the robot |
+| 60% to 25% | The slam: hazard stripes mark the floor below the boss, then its jaw falls there |
+| 25% to 0% | Two pieces of junk, and everything is faster |
+
+`scenes/BossPress.tscn` is the falling jaw: `warning_time` (1.1 seconds of stripes), `drop_speed` (650), `rest_time`
+(0.3 seconds on the floor), `rise_speed` (300) and `knocked_speed` (700, after a swing hits it). A swing knocks the
+jaw back up, and a parry also deals `junk_damage` to the boss.
+
+Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is the fight without phases:
+
+| Gear and skills | Before | With phases |
+|---|---|---|
+| Spiked bat, scrap plating | 60 of 160 | 57 of 160 |
+| The same, with 8 points in survival and speed skills | 37 of 40 | 33 of 40 |
+| Long blade, scrap plating | 24 of 40 | 26 of 40 |
+| Heavy hammer, brass plating | 35 of 40 | 34 of 40 |
+| Crusher maul, brass plating | | 29 of 40 |
 
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).

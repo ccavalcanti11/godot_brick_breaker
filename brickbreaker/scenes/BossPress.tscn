@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_press.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss_press.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_press"]
+size = Vector2(104, 28)
+
+[node name="BossPress" type="Area2D" groups=["junk", "press"]]
+collision_layer = 16
+collision_mask = 4
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_press")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")

@@ -20,4 +20,4 @@ shape = SubResource("RectangleShape2D_boss")
 texture = ExtResource("2_tex")
 centered = false
 offset = Vector2(-64, 0)
-hframes = 2
+hframes = 3

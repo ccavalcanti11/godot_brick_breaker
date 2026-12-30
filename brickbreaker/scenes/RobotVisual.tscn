@@ -30,7 +30,7 @@ position = Vector2(20, -13)
 texture = ExtResource("7_weapon")
 centered = false
 offset = Vector2(-10, -52)
-hframes = 4
+hframes = 5
 
 [node name="Left" type="Sprite2D" parent="Arms"]
 position = Vector2(-17, -26)

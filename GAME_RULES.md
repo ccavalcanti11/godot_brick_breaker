@@ -136,7 +136,7 @@ redesigned stage.
 | **X4.** Warn for 0.7 to 1.2 seconds. Each attack has its own colour, shape and sound. | Guideline |
 | **X5.** Safe places are at least 80 px wide, and a fan has at most 3 shots. | Guideline |
 | **X6.** Combine one aimed attack with one fixed attack. Never use two aimed attacks together. | Guideline |
-| **X7.** Every shot can be dodged, and smashed or parried. Beams and floor hazards can only be dodged, so they get the longest warning. | Guideline |
+| **X7.** Every shot can be dodged, and smashed or parried. Beams and floor hazards can only be dodged, so they get the longest warning. The Crusher's slam is the exception: a swing or a parry also answers it (R7). | Guideline |
 | **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
 | **X9.** A hit on a protected side still does half damage, so the fight never stalls. | Guideline |
 | **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
@@ -229,10 +229,8 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| The Crusher's boss part buys nothing | B5, G14 |
 | Red and purple bricks differ only by colour and brightness | B2 |
-| Stage 3's golden wall has no gap, and the bot clears it 17 times in 40 with the spiked bat and scrap plating. Stages 1 and 2 also have less than a 2-brick gap in their top rows | S4 |
-| The Crusher attacks without waiting for the ball, and uses one attack for the whole fight | X2, X3, X8 |
+| Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 
@@ -240,12 +238,11 @@ Fix these when work reaches them. Do not copy them into new content.
 
 The study proposes these. Carlos has not approved them one by one. Each needs a go before it is built.
 
-1. **Close World 1:** open stage 3's wall, give the Crusher a floor slam, and add a weapon that uses its part.
-2. **Make room for more worlds:** one list for all stage data.
-3. **World 2, stage 5:** the Cooling Plant, where a frosted brick cracks only from a swung ball.
-4. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
-5. **World 2's boss:** the Compressor, with three phases.
-6. **Quiet moments:** a magnet pulse to bend the ball.
+1. **Make room for more worlds:** one list for all stage data.
+2. **World 2, stage 5:** the Cooling Plant, where a frosted brick cracks only from a swung ball.
+3. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
+4. **World 2's boss:** the Compressor, with three phases.
+5. **Quiet moments:** a magnet pulse to bend the ball.
 
 World 2 will be blue (**decided**). The rest of the World 2 proposal still needs a go.
 
@@ -270,6 +267,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | Go for the study's first cycle, which finishes World 1: a gap in stage 3's wall, the Crusher's floor slam, and a weapon from its part |
 | 2026-12-30 | All worlds, levels, bosses, items, weapons and robot parts must feel like one world (P5) |
 | 2026-12-30 | Longer sessions add waves of bricks. This replaces the design document's extra rows |
 | 2026-12-30 | Robot parts need no downside, and matching sets will give bonuses. This replaces the design document's trade-off on every part |
