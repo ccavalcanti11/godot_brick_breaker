@@ -341,7 +341,7 @@ func _on_bomb_exploded(at: Vector2) -> void:
 
 func _show_blast(at: Vector2, radius: float, layer := 0) -> void:
 	_shake = maxf(_shake, 5.0)
-	_spawn_debris(at, Color("ffcc5c"))
+	_spawn_debris(at, Color("ffcc5c"), level)
 	var blast := Polygon2D.new()
 	var circle := PackedVector2Array()
 	for i in 20:
@@ -350,8 +350,8 @@ func _show_blast(at: Vector2, radius: float, layer := 0) -> void:
 	blast.color = Color(1.0, 0.75, 0.35, 0.8)
 	blast.position = at
 	blast.scale = Vector2.ONE * 0.2
-	blast.z_index = layer # The stage is drawn over anything on layer 0
-	add_child(blast)
+	blast.z_index = layer
+	level.add_child(blast) # Over the bricks, but under the ball
 	var tween := blast.create_tween()
 	tween.tween_property(blast, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(blast, "modulate:a", 0.0, 0.22)
@@ -687,7 +687,8 @@ func _hitstop(seconds: float) -> void:
 	if state != State.ENDED:
 		player.set_physics_process(true)
 
-func _spawn_debris(at: Vector2, color: Color) -> void:
+## The stage is drawn over anything added to this node. Debris that has to show over it needs the level as its parent.
+func _spawn_debris(at: Vector2, color: Color, parent: Node = self) -> void:
 	var debris := CPUParticles2D.new()
 	debris.position = at
 	debris.color = color
@@ -702,7 +703,7 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	debris.scale_amount_min = 2.0
 	debris.scale_amount_max = 3.0
 	debris.finished.connect(debris.queue_free)
-	add_child(debris)
+	parent.add_child(debris)
 	debris.emitting = true
 
 ## The material counts at once. Its icon flies to the counter only for show.
