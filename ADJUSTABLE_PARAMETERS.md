@@ -45,9 +45,10 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `speed` / `max_speed` | 230 / 420 | Starting speed and limit |
+| `speed` / `max_speed` | 270 / 440 | Starting speed and limit |
 | `speed_increment` | 15 | Speed gained every interval |
 | `speed_increase_interval` | 5 | Seconds between speed gains |
+| `brick_speed_gain` | 9 | Speed gained for each brick hit, shrinking to 0 near the limit |
 | `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
 | `hit_squash` / `hit_stretch` | 0.4 / 1.9 | Ball length when the bat flattens it, then as it shoots away (1 = round) |
 | `hit_freeze_time` / `parry_freeze_time` | 0.15 / 0.2 | Seconds the ball, bat and robot freeze with the ball crushed |
@@ -77,14 +78,17 @@ Each brick type has its own `health`, `points`, `breakable`, `debris_color`, `dr
 `drop` is the only material the brick can give, matching its color: scrap from red, crystal from
 purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half the time.
 
+A bomb brick has `blast_damage` (2): what it deals to every brick around it. A coin block has
+`drop_count` (5): the gold it gives.
+
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
 ## Boss: `scenes/Boss.tscn`
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `max_health` | 60 | Damage needed to beat it |
-| `speed` / `travel` | 45 / 190 | How fast and how far it slides |
+| `max_health` | 95 | Damage needed to beat it |
+| `speed` / `travel` | 45 / 128 | How fast and how far it slides |
 | `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
 | `rebuild_interval` / `rebuild_count` | 8 / 2 | How often it rebuilds bricks, and how many |
 | `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
@@ -97,8 +101,21 @@ parry (`return_speed` 380, `return_damage` 1).
 ## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
-`B` basic, `P` purple, `A` armoured, `S` solid (cannot break), `.` empty.
+`B` basic, `P` purple, `A` armoured, `X` bomb, `S` solid (cannot break), `.` empty.
+A row that starts with `~` slides from side to side. A full row is 12 letters wide.
 `Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `top` | 56 (boss: 164) | Height of the first row |
+| `slide_speed` | 40 | Speed of the sliding rows |
+| `blast_delay` | 0.09 | Seconds between two bombs of a chain |
+| `last_bricks` | 3 | With this many left, they glow and every bat hit aims at one it can reach |
+| `coin_wait_min` / `coin_wait_max` | 5 / 10 | Seconds between two coin blocks |
+| `coin_time` | 9 | Seconds a coin block stays |
+| `coins_per_stage` | 6 | Most coin blocks in one stage |
+
+The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 
 ## Automatic checks
 

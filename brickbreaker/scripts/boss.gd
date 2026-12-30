@@ -9,9 +9,9 @@ signal rebuild(count: int)
 const JunkScene = preload("res://scenes/BossJunk.tscn")
 const MOUTH := Vector2(0, 98)
 
-@export var max_health := 60
+@export var max_health := 95
 @export var speed := 45.0
-@export var travel := 190.0 # How far it goes to each side of the middle
+@export var travel := 128.0 # How far it goes to each side of the middle
 @export var attack_interval := 3.6 # Seconds
 @export var warning_time := 0.7 # Seconds its eyes glow before the junk falls
 @export var rebuild_interval := 8.0

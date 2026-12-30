@@ -81,6 +81,9 @@ func _load_level(level_number: int) -> void:
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
 	level.cleared.connect(_on_stage_won)
+	level.coin_broken.connect(_on_coin_broken)
+	level.exploded.connect(_on_bomb_exploded)
+	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
 	ui.show_stage(level.stage_name if level.boss else "Stage %d: %s" % [level_number, level.stage_name])
 	ui.show_boss_health(1.0 if level.boss else -1.0)
@@ -104,6 +107,7 @@ func _give_ball() -> void:
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
+	level.active = state == State.PLAYING
 	if level.boss:
 		level.boss.active = state == State.PLAYING
 	if is_instance_valid(main_ball) and not main_ball.launched:
@@ -145,6 +149,7 @@ func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 		chest.unlocked = true
 		ball.aim_at(chest.position) # One good hit is enough for the reward
 	else:
+		ball.turn_to(level.aim_at_last_bricks(ball.global_position, ball.direction))
 		swings += 1
 		parries += int(parried)
 		_add_charge(parry_charge if parried else swing_charge)
@@ -204,6 +209,27 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String) -
 	_spawn_popup(at, str(points), Color.WHITE)
 	if drop != "":
 		_pick_up(drop, at)
+
+func _on_coin_broken(count: int, points: int, at: Vector2, color: Color) -> void:
+	_on_brick_destroyed(points, at, color, "")
+	_pick_up("gold", at, count)
+
+func _on_bomb_exploded(at: Vector2) -> void:
+	_shake = maxf(_shake, 5.0)
+	_spawn_debris(at, Color("ffcc5c"))
+	var blast := Polygon2D.new()
+	var circle := PackedVector2Array()
+	for i in 20:
+		circle.append(Vector2.from_angle(TAU * i / 20.0) * 44.0)
+	blast.polygon = circle
+	blast.color = Color(1.0, 0.75, 0.35, 0.8)
+	blast.position = at
+	blast.scale = Vector2.ONE * 0.2
+	add_child(blast)
+	var tween := blast.create_tween()
+	tween.tween_property(blast, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(blast, "modulate:a", 0.0, 0.22)
+	tween.tween_callback(blast.queue_free)
 
 func _clear_balls() -> void:
 	for ball in ball_container.get_children():
@@ -415,9 +441,9 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	debris.emitting = true
 
 ## The material counts at once. Its icon flies to the counter only for show.
-func _pick_up(material: String, at: Vector2) -> void:
-	Inventory.add(material, 1)
-	found[material] = found.get(material, 0) + 1
+func _pick_up(material: String, at: Vector2, count := 1) -> void:
+	Inventory.add(material, count)
+	found[material] = found.get(material, 0) + count
 	var icon := _create_icon(material, at)
 	var tween := icon.create_tween()
 	tween.tween_property(icon, "position:y", at.y + 10.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

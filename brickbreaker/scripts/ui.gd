@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 const Inventory = preload("res://scripts/inventory.gd")
-const PLAY_MATERIALS := ["scrap", "crystal", "brass"] # The ones bricks drop
+const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
 
 const HeartTexture = preload("res://assets/sprites/heart.png")
@@ -11,7 +11,7 @@ const HeartTexture = preload("res://assets/sprites/heart.png")
 @onready var stage_label: Label = $StageLabel
 @onready var prompt_label: Label = $PromptLabel
 @onready var weapon_label: Label = $WeaponLabel
-@onready var _materials: HBoxContainer = $Materials
+@onready var _materials: GridContainer = $Materials
 @onready var _hearts: Node2D = $Hearts
 @onready var _banner: Label = $Banner
 @onready var _boss_bar: ColorRect = $BossBar
@@ -22,7 +22,6 @@ func update_score(score: int) -> void:
 func update_lives(lives: int) -> void:
 	lives_label.text = "Lives: %s" % lives
 
-## Hearts are drawn from right to left, so they stay next to the lives.
 func update_hearts(hearts: int, max_hearts: int) -> void:
 	for child in _hearts.get_children():
 		child.free()
@@ -32,7 +31,7 @@ func update_hearts(hearts: int, max_hearts: int) -> void:
 		heart.hframes = 2
 		heart.centered = false
 		heart.frame = 0 if i < hearts else 1
-		heart.position.x = (i - max_hearts) * (HEART_SIZE.x + 2.0)
+		heart.position.x = i * (HEART_SIZE.x + 2.0)
 		_hearts.add_child(heart)
 
 ## `in_air` is loot that already counts but is still flying to the counter.

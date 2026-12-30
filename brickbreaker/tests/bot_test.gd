@@ -51,6 +51,10 @@ func _initialize() -> void:
 		await _check_unlocking()
 		await _check_boss()
 		await _check_defence()
+		await _check_bombs()
+		await _check_sliding_row()
+		await _check_last_bricks()
+		await _check_coins()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -105,13 +109,14 @@ func place_ball(game: Node, at: Vector2, dir: Vector2) -> Node:
 		await tap("launch_ball")
 	game.main_ball.global_position = at
 	game.main_ball._set_direction(dir)
+	game.main_ball.speed = 230.0 # The checks count frames, so they do not depend on the tuned speed
 	return game.main_ball
 
 func _check_no_swing_before_launch() -> void:
 	var game := await open_stage(1)
 	await tap("player_hit")
 	check(game.player._cooldown_left == 0.0, "no swing before the first launch")
-	await place_ball(game, Vector2(560, 350), Vector2.DOWN)
+	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 	await frames(20)
 	await tap("player_hit")
 	check(game.state == 0 and game.player._cooldown_left == 0.0, "no swing before relaunching after a lost ball")
@@ -136,7 +141,9 @@ func _check_swing() -> void:
 		check(signf(ball.direction.x) == side and ball.direction.y < 0.0, "a swing aims up and to side %d" % side)
 		check(ball.current_speed() > before * 1.25, "the speed boost lasts after the hit (%.0f)" % ball.current_speed())
 		check(not player.get_node("RobotVisual/Arms").visible, "the arms hold the bat during the swing")
-		await frames(80)
+		for i in 80:
+			ball.global_position = Vector2(320, 200)
+			await physics_frame
 		check(player.get_node("RobotVisual/Arms").visible, "the arms return after the swing")
 		check(ball._sprite.transform.is_equal_approx(Transform2D.IDENTITY), "the ball is round again after the hit")
 		check(is_equal_approx(ball.current_speed(), ball.speed), "the boost has faded after a second")
@@ -177,12 +184,16 @@ func _check_parry() -> void:
 	for brick in game.level.get_node("Bricks").get_children():
 		if brick.points == 250:
 			purple = brick
+	for brick in game.level.get_node("Bricks").get_children(): # Open the way from below
+		if brick.position.x == purple.position.x and brick.position.y > purple.position.y:
+			brick.hit(9)
+	await frames(2)
 	game.main_ball.global_position = purple.global_position + Vector2(0, 24)
 	game.main_ball._set_direction(Vector2.UP)
 	await frames(12)
 	check(not is_instance_valid(purple) and game.main_ball.bonus_damage == 0, "a parried ball breaks a purple brick in one hit")
 	game = await _swing_after(5)
-	check(game.parries == 0 and is_equal_approx(game._charge, 0.1), "a late swing is a normal hit and charges 10%")
+	check(game.parries == 0 and is_equal_approx(game._charge, 0.1), "a late swing is a normal hit and charges 10%% (%d parries, %.2f)" % [game.parries, game._charge])
 
 func _check_rage_robot() -> void:
 	var game := await open_stage(1)
@@ -193,19 +204,19 @@ func _check_rage_robot() -> void:
 		game._add_charge(0.1)
 	await tap("special_attack")
 	for i in 60:
-		game.main_ball.global_position = Vector2(560, 100)
+		game.main_ball.global_position = Vector2(480, 100)
 		await physics_frame
 	check(player._weapon_hitbox.shape.size.is_equal_approx(reach * player.rage_arm_scale), "Rage makes the swing reach as far as the bigger bat")
 	Input.action_press("move_right")
 	var fastest := 0.0
 	for i in 25:
-		game.main_ball.global_position = Vector2(560, 100)
+		game.main_ball.global_position = Vector2(480, 100)
 		fastest = maxf(fastest, player.velocity.x)
 		await physics_frame
 	Input.action_release("move_right")
 	check(is_equal_approx(fastest, 320.0 * 1.15), "Rage makes the robot 15%% faster (%.0f)" % fastest)
 	for i in 120:
-		game.main_ball.global_position = Vector2(560, 100)
+		game.main_ball.global_position = Vector2(480, 100)
 		await physics_frame
 	check(not player.raging and player.max_speed == 320.0 and player._weapon_hitbox.shape.size.is_equal_approx(reach), "reach and speed return to normal after Rage")
 
@@ -221,7 +232,7 @@ func _check_special_ends_with_the_ball() -> void:
 		for i in 80:
 			game.main_ball.global_position = Vector2(320, 200)
 			await physics_frame
-		await place_ball(game, Vector2(560, 350), Vector2.DOWN)
+		await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 		await frames(20)
 		var special: String = parts.get_stat("special")
 		check(game.state == 0 and game.ball_container.get_child_count() == 1, "%s: only the new ball is left after losing the main ball" % special)
@@ -245,11 +256,11 @@ func _check_parts() -> void:
 	check(is_equal_approx(game._charge, 0.08), "the core changes how fast the bar fills")
 	for i in 12:
 		game._add_charge(0.1)
-	game.main_ball.global_position = Vector2(192, 120)
+	game.main_ball.global_position = Vector2(208, 120)
 	game.main_ball._set_direction(Vector2.UP)
 	var before: int = game.level.bricks_left
 	await tap("special_attack")
-	await frames(16)
+	await frames(11)
 	check(before - game.level.bricks_left >= 2 and game.main_ball.direction.y < 0.0, "Pierce smashes through bricks without bouncing")
 	_equip(0, 0, 0, 2)
 	game = await open_stage(1)
@@ -377,7 +388,7 @@ func _check_special_bar_and_rage() -> void:
 	check(not game.player.raging and game.player._size == 1.0, "Rage ends and the robot shrinks back")
 	for ball in game.ball_container.get_children():
 		if ball != game.main_ball:
-			ball.global_position = Vector2(560, 352)
+			ball.global_position = Vector2(480, 352)
 			ball._set_direction(Vector2.DOWN)
 	game.main_ball.global_position = Vector2(320, 200)
 	await frames(15)
@@ -400,7 +411,7 @@ func _check_game_over_and_retry() -> void:
 	var game := await open_stage(2)
 	gm.add_score(100)
 	for i in 3:
-		await place_ball(game, Vector2(560, 350), Vector2.DOWN)
+		await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 		await frames(20)
 		check(gm.current_lives == 2 - i, "losing the ball costs a life (%d left)" % gm.current_lives)
 	check(game.state == 2 and game.has_node("StageResult"), "no lives left shows the game over screen")
@@ -460,8 +471,8 @@ func _check_chest_aim() -> void:
 		brick.hit(9)
 	await _wait_for_chest(game)
 	await frames(45)
-	game.player.global_position.x = 560.0
-	await place_ball(game, Vector2(560, 230), Vector2.DOWN)
+	game.player.global_position.x = 470.0
+	await place_ball(game, Vector2(480, 230), Vector2.DOWN)
 	await tap("player_hit")
 	await frames(90)
 	check(game.chest.health == 0, "one swing from the far side sends the ball into the chest")
@@ -499,7 +510,7 @@ func _check_hearts() -> void:
 func _check_materials() -> void:
 	var game := await open_stage(3)
 	await tap("launch_ball")
-	var count := {100: 0, 250: 0, 500: 0}
+	var count := {100: 0, 150: 0, 250: 0, 500: 0}
 	for brick in game.level.get_node("Bricks").get_children():
 		if brick.breakable:
 			count[brick.points] += 1
@@ -507,13 +518,13 @@ func _check_materials() -> void:
 	await frames(3)
 	var lives: int = gm.current_lives
 	await _wait_for_chest(game)
-	await place_ball(game, Vector2(560, 350), Vector2.DOWN)
+	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 	await frames(20)
 	check(gm.current_lives == lives and game.state == 0, "losing the ball costs nothing once the chest is there")
 	await tap("launch_ball")
 	await tap("player_hit")
 	check(game.state == 4, "the ball can be launched again at the chest")
-	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "purple bricks give crystal and nothing else (%d)" % count[250])
+	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "purple bricks give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
 	check(game.found.get("brass", 0) > 0 and game.found["brass"] < count[500], "some golden bricks give brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
 	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50, "the chest adds gold and material")
 	Inventory.clear()
@@ -604,11 +615,11 @@ func _check_boss() -> void:
 	check(game.state == 1, "breaking every brick does not end the boss fight")
 	game.level._rebuild_bricks(2)
 	check(game.level.bricks_left == 2, "the boss rebuilds bricks")
-	game.main_ball.global_position = Vector2(600, 200)
+	game.main_ball.global_position = Vector2(490, 200)
 	game.main_ball._set_direction(Vector2.UP)
 	boss._drop_junk()
 	for i in 110:
-		game.main_ball.global_position = Vector2(600, 200)
+		game.main_ball.global_position = Vector2(490, 200)
 		await physics_frame
 	check(game.player.hearts == 1, "junk from the boss costs a heart")
 	boss._safe_time_left = 0.0
@@ -655,6 +666,81 @@ func _check_defence() -> void:
 	_equip()
 	Inventory.clear()
 
+func _find_bricks(game: Node, points: int) -> Array:
+	return game.level.get_node("Bricks").get_children().filter(func(brick): return brick.points == points)
+
+func _check_bombs() -> void:
+	var game := await open_stage(3)
+	await tap("launch_ball")
+	game.main_ball.launched = false
+	var bombs := _find_bricks(game, 150)
+	var pair := bombs.filter(func(bomb): return absf(bomb.position.x - 320.0) < 20.0 and bomb.position.y < 100.0)
+	var before: int = game.level.bricks_left
+	pair[0].hit()
+	await frames(2)
+	check(game.level.bricks_left == before - 1, "a bomb breaks in one hit, a moment before its neighbors")
+	await frames(20)
+	check(not is_instance_valid(pair[1]) or pair[1].is_queued_for_deletion(), "a bomb sets off the bomb next to it")
+	check(game.level.bricks_left < before - 5, "bombs break the bricks around them (%d)" % (before - game.level.bricks_left))
+	check(game.found.get("crystal", 0) > 0, "bricks broken by a bomb still give their material")
+	bombs.filter(func(bomb): return is_instance_valid(bomb) and bomb.position.y < 80.0)[0].hit()
+	await frames(20)
+	check(_find_bricks(game, 500).any(func(brick): return brick.health == 1), "a bomb leaves a golden brick next to it nearly broken")
+	Inventory.clear()
+
+func _check_sliding_row() -> void:
+	var game := await open_stage(3)
+	var row: Array = game.level._sliding_rows[0]["bricks"]
+	var most := 0.0
+	var least := 640.0
+	for i in 900:
+		for brick in row:
+			most = maxf(most, brick.position.x + 16.0)
+			least = minf(least, brick.position.x - 16.0)
+		await physics_frame
+	check(most > 480.0 and most < 495.0 and least < 160.0 and least > 145.0, "a sliding row turns before each wall (%.0f to %.0f)" % [least, most])
+
+func _check_last_bricks() -> void:
+	var game := await open_stage(1)
+	var bricks: Array = game.level.get_node("Bricks").get_children()
+	var target: Node2D = bricks[0]
+	for brick in bricks.slice(4):
+		brick.hit(9)
+	await frames(3)
+	var up := Vector2.UP
+	var from := Vector2(320, 280)
+	check(game.level.aim_at_last_bricks(from, up) == up, "the bat aims freely while more than 3 bricks are left")
+	for brick in bricks.slice(1, 4):
+		brick.hit(9)
+	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	await frames(100)
+	check(game.swings == 1 and not is_instance_valid(target), "one swing sends the ball at the last brick")
+	Inventory.clear()
+
+func _check_coins() -> void:
+	var game := await open_stage(1)
+	await tap("launch_ball")
+	game.main_ball.launched = false
+	game.level._coin_in = 0.0
+	await frames(3)
+	var coins: Array = game.level._coins.get_children()
+	check(coins.size() == 1 and game.level.coins_left == 5, "a coin block appears while the ball is in play")
+	var left: int = game.level.bricks_left
+	coins[0].hit()
+	await frames(3)
+	check(Inventory.amounts == {"gold": 5} and game.found == {"gold": 5}, "breaking it gives 5 gold and nothing else")
+	check(game.level.bricks_left == left, "coin blocks do not count for clearing the stage")
+	game.level._coin_in = 99.0
+	game.level.add_coin()
+	await frames(570)
+	check(game.level._coins.get_child_count() == 0 and Inventory.amount("gold") == 5, "a coin block leaves if nobody breaks it")
+	game.level.coins_left = 0
+	game.level._coin_in = 0.0
+	await frames(5)
+	check(game.level._coins.get_child_count() == 0, "a stage has a limited number of coin blocks")
+	Inventory.clear()
+
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
 ## and swings most of the time.
 func _play_stage(number: int) -> void:
@@ -666,6 +752,11 @@ func _play_stage(number: int) -> void:
 	var was_falling := false
 	var was_raging := false
 	var chest_frames := 0
+	var last_health := 0
+	var quiet := 0.0 # Seconds since a brick was last hit
+	var longest_quiet := 0.0
+	var quiet_time := 0.0
+	var last_bricks_time := 0.0
 	var defends := OS.get_cmdline_user_args().has("defend")
 	var junk_distance := 90.0
 	var smashed := [0, 0]
@@ -694,7 +785,7 @@ func _play_stage(number: int) -> void:
 		if falling:
 			var drop: float = player.global_position.y - (65.0 if wants_swing else 40.0) - ball.global_position.y
 			var x: float = ball.global_position.x + ball.direction.x / ball.direction.y * maxf(drop, 0.0)
-			target = 15.0 + pingpong(x - 15.0, 610.0) + error
+			target = 135.0 + pingpong(x - 135.0, 370.0) + error
 		var defend := false
 		for junk in get_nodes_in_group("junk"): # Step aside unless the ball is close
 			if junk.returned:
@@ -720,6 +811,15 @@ func _play_stage(number: int) -> void:
 			Input.action_press("special_attack")
 		else:
 			Input.action_release("special_attack")
+		if game.state == 1 and number < 4:
+			var health := 0 # How much is left to break, to measure how often something happens
+			for brick in game.level.get_node("Bricks").get_children():
+				health += maxi(brick.health, 0) if brick.breakable else 0
+			quiet = 0.0 if health != last_health else quiet + 1.0 / 60.0
+			last_health = health
+			longest_quiet = maxf(longest_quiet, quiet)
+			quiet_time += 1.0 / 60.0 if quiet > 3.0 else 0.0
+			last_bricks_time += 1.0 / 60.0 if game.level.bricks_left <= 3 else 0.0
 		if game.special_active and not was_raging:
 			rages += 1
 		was_raging = game.special_active
@@ -727,6 +827,8 @@ func _play_stage(number: int) -> void:
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
 		game.level.bricks_left if number < 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
+	print("pace: %.0f%% of the time quiet for over 3s, longest %.0fs, last 3 bricks took %.0fs" % [
+		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time])
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

@@ -9,6 +9,9 @@ signal destroyed(points: int, at: Vector2, color: Color, drop: String)
 ## The only material this brick can give, in the same color as the brick
 @export var drop := ""
 @export var drop_chance := 1.0 # From 0 to 1. At 1 the brick always gives it.
+@export var drop_count := 1 # How many it gives at once
+@export var blast_damage := 0 # A bomb deals this to the bricks around it when it breaks
+@export var break_sound := "brick_break"
 @export var debris_color := Color("e6497d")
 
 @onready var _sprite: Sprite2D = $Sprite2D
@@ -23,7 +26,7 @@ func hit(damage := 1) -> void:
 		return
 	health -= damage
 	if health <= 0:
-		Sfx.play("brick_break")
+		Sfx.play(break_sound)
 		destroyed.emit(points, global_position, debris_color, drop if randf() < drop_chance else "")
 		queue_free()
 	else:

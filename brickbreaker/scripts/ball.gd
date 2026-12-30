@@ -7,10 +7,11 @@ signal blocked # The ball bounced off the robot's body
 const PLAYER_LAYER := 3
 const RageTexture = preload("res://assets/sprites/rage_ball.png")
 
-@export var speed := 230.0
+@export var speed := 270.0
+@export var brick_speed_gain := 9.0 # Speed gained for each brick hit. It shrinks to 0 near the maximum.
 @export var speed_increment := 15.0 # How much speed is gained per interval
 @export var speed_increase_interval := 5.0 # Seconds between speed increases
-@export var max_speed := 420.0
+@export var max_speed := 440.0
 @export var max_angle := 75.0 # Largest angle from vertical, avoids endless flat bounces
 @export var boost_fade_time := 1.0 # Seconds for a swing's extra speed to fade away
 @export var bounces_before_nudge := 14 # Bounces without progress before the path is changed
@@ -56,6 +57,7 @@ func make_rage_ball() -> void:
 	is_rage_ball = true
 	speed = 300.0
 	speed_increment = 0.0
+	brick_speed_gain = 0.0
 	_sprite.texture = RageTexture
 	var small := CircleShape2D.new()
 	small.radius = _shape.shape.radius * 0.625
@@ -63,6 +65,9 @@ func make_rage_ball() -> void:
 
 func aim_at(point: Vector2) -> void:
 	_set_direction(point - global_position)
+
+func turn_to(dir: Vector2) -> void:
+	_set_direction(dir)
 
 func current_speed() -> float:
 	return speed * _boost
@@ -107,6 +112,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 	if body.has_method("hit"):
 		if body.breakable:
 			_idle_bounces = 0
+			speed += brick_speed_gain * maxf(0.0, 1.0 - speed / max_speed)
 			body.hit(swing_damage + bonus_damage)
 			bonus_damage = 0
 			_update_color()

@@ -1,5 +1,5 @@
-extends HBoxContainer
-## A row of material icons with a number next to each.
+extends Container
+## Material icons with a number next to each, in a row or a grid.
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Icons = preload("res://assets/sprites/materials.png")

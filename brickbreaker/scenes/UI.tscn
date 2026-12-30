@@ -7,10 +7,10 @@
 script = ExtResource("1_dj8aq")
 
 [node name="ScoreLabel" type="Label" parent="."]
-offset_left = 10.0
-offset_top = 3.0
-offset_right = 160.0
-offset_bottom = 15.0
+offset_left = 12.0
+offset_top = 28.0
+offset_right = 116.0
+offset_bottom = 40.0
 text = "Score: 0"
 
 [node name="StageLabel" type="Label" parent="."]
@@ -22,36 +22,37 @@ text = "Stage 1"
 horizontal_alignment = 1
 
 [node name="LivesLabel" type="Label" parent="."]
-offset_left = 480.0
-offset_top = 3.0
-offset_right = 630.0
-offset_bottom = 15.0
+offset_left = 532.0
+offset_top = 28.0
+offset_right = 632.0
+offset_bottom = 40.0
 text = "Lives: 3"
-horizontal_alignment = 2
 
 [node name="PromptLabel" type="Label" parent="."]
-offset_left = 120.0
+offset_left = 132.0
 offset_top = 210.0
-offset_right = 520.0
+offset_right = 508.0
 offset_bottom = 250.0
 horizontal_alignment = 1
 
-[node name="Materials" type="HBoxContainer" parent="."]
-offset_left = 100.0
-offset_top = 3.0
-offset_right = 230.0
-offset_bottom = 15.0
-theme_override_constants/separation = 2
+[node name="Materials" type="GridContainer" parent="."]
+offset_left = 532.0
+offset_top = 68.0
+offset_right = 632.0
+offset_bottom = 130.0
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 2
 script = ExtResource("2_bar")
 
 [node name="Hearts" type="Node2D" parent="."]
-position = Vector2(560, 5)
+position = Vector2(532, 48)
 
 [node name="WeaponLabel" type="Label" parent="."]
 offset_left = 12.0
-offset_top = 346.0
-offset_right = 200.0
-offset_bottom = 358.0
+offset_top = 48.0
+offset_right = 116.0
+offset_bottom = 60.0
 
 [node name="BossBar" type="ColorRect" parent="."]
 visible = false
