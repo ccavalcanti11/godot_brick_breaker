@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://bbvu2vpkufkoq" path="res://scenes/RobotVisual.tscn" id="2_visual"]
 [ext_resource type="Script" uid="uid://bx2ymykibm6eo" path="res://scripts/swing_effect.gd" id="3_swing"]
 [ext_resource type="Script" uid="uid://4ru7akm8fg71" path="res://scripts/special_bar.gd" id="4_bar"]
+[ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 4
@@ -34,4 +35,5 @@ offset_left = 28.0
 offset_top = -6.0
 offset_right = 48.0
 offset_bottom = 6.0
-text = "R!"
+script = ExtResource("hint")
+text = "{special_attack}!"
