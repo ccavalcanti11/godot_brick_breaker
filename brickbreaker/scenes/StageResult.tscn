@@ -68,6 +68,10 @@ text = "PLAY AGAIN"
 layout_mode = 2
 text = "WORKSHOP"
 
+[node name="SkillsButton" type="Button" parent="Center/VBoxContainer"]
+layout_mode = 2
+text = "SKILLS"
+
 [node name="StagesButton" type="Button" parent="Center/VBoxContainer"]
 layout_mode = 2
 text = "STAGES"
@@ -76,3 +80,4 @@ text = "STAGES"
 [connection signal="pressed" from="Center/VBoxContainer/RetryButton" to="." method="_on_retry_button_pressed"]
 [connection signal="pressed" from="Center/VBoxContainer/WorkshopButton" to="." method="_on_workshop_button_pressed"]
 [connection signal="pressed" from="Center/VBoxContainer/StagesButton" to="." method="_on_stages_button_pressed"]
+[connection signal="pressed" from="Center/VBoxContainer/SkillsButton" to="." method="_on_skills_button_pressed"]

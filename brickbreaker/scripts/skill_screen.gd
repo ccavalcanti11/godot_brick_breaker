@@ -1,0 +1,104 @@
+extends Control
+## The skill tree screen. It is built from Skills.TREE, so a new skill shows up by itself.
+
+const Skills = preload("res://scripts/skills.gd")
+const NODE_SIZE := Vector2(150, 40)
+const COLUMN_GAP := 190.0
+const ROW_GAP := 54.0
+const TREE_TOP := 96.0
+const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffd166")}
+
+@onready var _points: Label = $Points
+@onready var _progress: ColorRect = $Progress
+@onready var _info: Label = $Info
+@onready var _action: Label = $Action
+
+var _buttons := {} # "branch/index" -> Button
+var _branch := "lives"
+var _index := 0
+
+func _ready() -> void:
+	var branches := Skills.TREE.keys()
+	for column in branches.size():
+		var branch: String = branches[column]
+		var center := size.x / 2.0 + (column - (branches.size() - 1) / 2.0) * COLUMN_GAP
+		var title := Label.new()
+		title.text = branch.to_upper()
+		title.modulate = COLORS[branch]
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.position = Vector2(center - NODE_SIZE.x / 2.0, TREE_TOP - 18.0)
+		title.size.x = NODE_SIZE.x
+		add_child(title)
+		for index in Skills.TREE[branch].size():
+			var button := Button.new()
+			button.name = "%s%d" % [branch.capitalize(), index + 1]
+			button.position = Vector2(center - NODE_SIZE.x / 2.0, TREE_TOP + index * ROW_GAP)
+			button.size = NODE_SIZE
+			button.pressed.connect(_learn.bind(branch, index))
+			button.focus_entered.connect(_select.bind(branch, index))
+			add_child(button)
+			_buttons["%s/%d" % [branch, index]] = button
+	move_child($ResetButton, -1) # After the skills when going through the buttons in order
+	move_child($BackButton, -1)
+	_refresh()
+	_buttons["lives/0"].grab_focus()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_back_button_pressed()
+
+func _select(branch: String, index: int) -> void:
+	_branch = branch
+	_index = index
+	_refresh()
+
+func _learn(branch: String, index: int) -> void:
+	Sfx.play("craft" if Skills.learn(branch, index) else "clank")
+	_refresh()
+
+func _refresh() -> void:
+	_points.text = "Skill points: %d" % Skills.free_points()
+	_points.modulate = Color("ffe066") if Skills.free_points() > 0 else Color.WHITE
+	$Progress/Fill.size.x = (_progress.size.x - 2.0) * Skills.progress()
+	var earned := Skills.earned_points()
+	$ProgressLabel.text = "All %d points earned" % earned if earned == Skills.MAX_POINTS \
+			else "Next point: %d / %d" % [Skills.xp - Skills.xp_for(earned), Skills.xp_for(earned + 1) - Skills.xp_for(earned)]
+	for branch in Skills.TREE:
+		for index in Skills.TREE[branch].size():
+			var skill: Dictionary = Skills.TREE[branch][index]
+			var learned := Skills.rank(skill["id"])
+			var button: Button = _buttons["%s/%d" % [branch, index]]
+			button.text = "%s\n%d / %d" % [skill["name"], learned, skill["ranks"]]
+			button.modulate = COLORS[branch] if learned > 0 else (Color.WHITE if Skills.is_open(branch, index) else Color(1, 1, 1, 0.4))
+	_show_selected()
+	$ResetButton.modulate.a = 1.0 if Skills.spent_points() > 0 else 0.4
+	queue_redraw()
+
+func _show_selected() -> void:
+	var skill: Dictionary = Skills.TREE[_branch][_index]
+	_info.text = skill["info"]
+	if Skills.rank(skill["id"]) == skill["ranks"]:
+		_action.text = "Learned"
+	elif not Skills.is_open(_branch, _index):
+		_action.text = "Learn %s first" % Skills.TREE[_branch][_index - 1]["name"]
+	else:
+		var price := "%d point%s" % [skill["cost"], "" if skill["cost"] == 1 else "s"]
+		_action.text = ("Enter: learn for %s" if Skills.can_learn(_branch, _index) else "Needs %s") % price
+
+## The lines between the skills light up once the lower one is open.
+func _draw() -> void:
+	for branch in Skills.TREE:
+		for index in range(1, Skills.TREE[branch].size()):
+			var below: Button = _buttons["%s/%d" % [branch, index]]
+			var x := below.position.x + NODE_SIZE.x / 2.0
+			var from := Vector2(x, below.position.y - ROW_GAP + NODE_SIZE.y)
+			draw_line(from, Vector2(x, below.position.y), COLORS[branch] if Skills.is_open(branch, index) else Color("2b3350"), 4.0)
+
+func _on_reset_button_pressed() -> void:
+	Skills.reset()
+	Sfx.play("block")
+	_refresh()
+
+func _on_back_button_pressed() -> void:
+	GameManager.leave_workshop()

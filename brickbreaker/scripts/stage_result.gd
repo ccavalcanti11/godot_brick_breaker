@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Shown when a stage is won or lost.
 
+const Skills = preload("res://scripts/skills.gd")
+
 @onready var _title: Label = $Center/VBoxContainer/Title
 @onready var _stats: Label = $Center/VBoxContainer/Stats
 @onready var _found: HBoxContainer = $Center/VBoxContainer/Found
@@ -23,6 +25,7 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	_show_loot(_chest, $Center/VBoxContainer/ChestTitle, chest)
 	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else "WORKSHOP"
 	_next.visible = has_next
+	$Center/VBoxContainer/SkillsButton.text = Skills.button_text()
 	_next.text = "FIGHT THE BOSS" if GameManager.current_level + 1 == GameManager.BOSS_STAGE else "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button
 	await get_tree().create_timer(0.4).timeout
@@ -49,6 +52,9 @@ func _on_retry_button_pressed() -> void:
 
 func _on_workshop_button_pressed() -> void:
 	GameManager.open_workshop()
+
+func _on_skills_button_pressed() -> void:
+	GameManager.open_skill_tree()
 
 func _on_stages_button_pressed() -> void:
 	GameManager.go_to_stage_select()

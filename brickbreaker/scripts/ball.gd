@@ -157,7 +157,7 @@ func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
 ## Blocking always sends the ball up. Where it lands and how the robot moves set the angle.
 func _bounce_off_robot(robot: Node2D) -> void:
 	var offset := clampf((global_position.x - robot.global_position.x) / robot.get_width(), -1.0, 1.0)
-	var push: float = robot.velocity.x / robot.max_speed
+	var push := clampf(robot.velocity.x / robot.max_speed, -1.0, 1.0) # A dash is faster than that
 	_idle_bounces = 0
 	swing_damage = 1
 	boss_damage = 1
@@ -170,7 +170,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 ## Called by the robot when its swing connects.
 func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
 	if parried:
-		bonus_damage = 1
+		bonus_damage = RobotParts.get_stat("parry_damage")
 		_update_color()
 	_boost = boost
 	_boost_fade_rate = (boost - 1.0) / boost_fade_time
