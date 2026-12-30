@@ -6,13 +6,15 @@ signal finished
 
 const TRAIL := Color("ba6156")
 const PARRY_TRAIL := Color("ffe066")
-const WEAPONS := [Color("e8b27a"), Color("d79a5c"), Color("a88cff"), Color("96a0b2")] # Bat, spiked bat, blade, hammer
+const WEAPONS := [Color("e8b27a"), Color("d79a5c"), Color("a88cff"), Color("96a0b2"), Color("b2305c")] # Bat, spiked bat, blade, hammer, maul
 const NAILS := Color("c8d0de")
 const OUTLINE := Color("0c0810")
 const ARM := Color("73275c")
 const HANDS := [Color("de5c82"), Color("96a0b2"), Color("ffcc5c")] # One per arms part
 const SPIKED := 1
 const HAMMER := 3
+const MAUL := 4
+const HAZARD := Color("ffcc5c")
 const SHOULDER := Vector2(17, -25) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
@@ -99,6 +101,13 @@ func _draw() -> void:
 		var top := _point(head, 0.92)
 		draw_line(top - across * 1.15, top + across * 1.15, OUTLINE, 12.0 * _arm_scale + 3.0)
 		draw_line(top - across, top + across, WEAPONS[HAMMER], 12.0 * _arm_scale)
+	if _weapon == MAUL: # A piece of the Crusher's striped jaw
+		var across := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 12.0 * _arm_scale
+		var top := _point(head, 0.9)
+		draw_line(top - across * 1.12, top + across * 1.12, OUTLINE, 13.0 * _arm_scale + 3.0)
+		draw_line(top - across, top + across, HAZARD, 13.0 * _arm_scale)
+		for at in [-0.62, 0.0, 0.62]:
+			draw_line(top + across * (at - 0.12), top + across * (at + 0.12), OUTLINE, 13.0 * _arm_scale)
 	# The arm on the far side of the bat holds the end of the handle
 	_draw_arm(-_side, _point(head, 0.36))
 	_draw_arm(_side, _point(head, 0.5))

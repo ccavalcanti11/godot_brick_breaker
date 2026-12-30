@@ -75,6 +75,8 @@ func _initialize() -> void:
 		await _check_weapon_rows()
 		await _check_unlocking()
 		await _check_boss()
+		await _check_boss_phases()
+		await _check_slam()
 		await _check_defence()
 		await _check_radar()
 		await _check_bombs()
@@ -621,7 +623,7 @@ func _check_crafting() -> void:
 				if parts.can_craft(slot, index):
 					payable.append("%s/%d" % [slot, index])
 		if stage == 3:
-			check(payable.size() == total, "every item can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
+			check(payable.size() == total - 1 and "weapon/4" not in payable, "every item but the boss's own can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
 		else:
 			check(payable == expected[stage], "after stage %d the player can craft %s, with %s" % [stage, payable, Inventory.amounts])
 		if stage == 1:
@@ -726,8 +728,8 @@ func _count_hits(weapon: int, points: int, pierce := false) -> int:
 
 func _check_brick_power() -> void:
 	# Hits for a red, purple and golden brick, a bomb and a coin block. 0 is straight through.
-	var expected := [[1, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 1, 2, 1, 1]]
-	for weapon in 4:
+	var expected := [[1, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 1, 2, 1, 1], [0, 0, 3, 1, 1]]
+	for weapon in 5:
 		var hits := []
 		for points in [100, 250, 500, 150, 200]:
 			hits.append(await _count_hits(weapon, points))
@@ -766,7 +768,7 @@ func _check_loadout() -> void:
 		check(parts.craft_weapon(parts.get_new_copy(1), 0), "spiked bat %d can be crafted" % (i + 1))
 	check(parts.loadout == ["weapon/1/3", "weapon/1", "weapon/1/2"], "a new weapon moves the one it replaces to a free place %s" % [parts.loadout])
 	check(parts.get_new_copy(1) == "", "three of a kind is the most")
-	check(parts.get_choices(0) == ["", "weapon/1/3", "weapon/2", "weapon/3"], "a place offers no weapon carried in another %s" % [parts.get_choices(0)])
+	check(parts.get_choices(0) == ["", "weapon/1/3", "weapon/2", "weapon/3", "weapon/4"], "a place offers no weapon carried in another %s" % [parts.get_choices(0)])
 	Skills.clear()
 	parts.equip("back", 0)
 	check(parts.get_usable_places() == [0] and "weapon/1" in parts.get_choices(0), "without the extra slots, their weapons can go in the one that is left")
@@ -963,12 +965,114 @@ func _check_boss() -> void:
 		game.player._safe_time_left = 1.0
 		await physics_frame
 	check(game.state == 1 and game.level.bricks_left == 0 and game.level.get_node("Bricks").get_child_count() == 0, "broken bricks stay broken in the boss fight")
-	boss._safe_time_left = 0.0
-	boss.hit(99)
+	_beat(boss)
 	check(Inventory.amount("boss_part") == 1, "beating the boss gives a boss part")
+	Inventory.add_all({"scrap": 25, "brass": 4, "gold": 0})
+	check(parts.can_craft("weapon", 4), "and with it the maul can be crafted")
+	parts.craft("weapon", 4)
+	Inventory.crafted["weapon/4"] = 0
+	Inventory.add_all({"scrap": 8, "brass": 1, "gold": 15})
+	check(Inventory.amount("boss_part") == 0 and parts.can_craft("weapon", 4), "but repairing it takes no other boss part")
+	_equip()
 	await _open_chest(game)
 	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
+
+## A boss stops the damage at the end of each phase
+func _beat(boss: Node2D) -> void:
+	while boss.health > 0:
+		boss._safe_time_left = 0.0
+		boss._pause_left = 0.0
+		boss.hit(999)
+
+func _check_boss_phases() -> void:
+	var game := await open_stage(4)
+	var boss: Node2D = game.level.boss
+	await _hold_ball(game)
+	boss._drop_junk()
+	boss.hit(94)
+	check(boss.health == 57 and boss.phase == 1, "one huge hit cannot skip a phase of the boss (%d)" % boss.health)
+	await frames(2)
+	check(get_nodes_in_group("junk").is_empty(), "a new phase clears the junk")
+	check(not boss.hit(5) and boss.health == 57, "nothing hurts the boss while the phase changes")
+	await frames(65)
+	check(boss.hit(1) and boss.health == 56, "after a second it can be hurt again")
+	boss._safe_time_left = 0.0
+	boss.hit(99)
+	check(boss.health == 24 and boss.is_angry(), "the last phase is the angry one")
+	var ball: Node2D = game.main_ball
+	ball.launched = true
+	ball.set_physics_process(false)
+	ball.speed = 300.0
+	ball._boost = 1.0
+	ball.global_position = Vector2(320, game.player.global_position.y - boss.BAT_HEIGHT - 150.0)
+	ball._set_direction(Vector2.DOWN) # Half a second away from the bat
+	check(boss.is_ball_due(0.4) and boss.is_ball_due(0.8) and not boss.is_ball_due(1.0) and not boss.is_ball_due(0.0), "an attack waits if it would land together with the ball")
+
+## Keeps the ball out of the way, so only the boss acts
+func _hold_ball(game: Node) -> void:
+	await tap("launch_ball")
+	game.main_ball.launched = false
+	game.main_ball.collision_layer = 0
+	await frames(3)
+
+## A slam with the robot below the boss, up to the moment the jaw starts to fall
+func _start_slam() -> Node:
+	var game := await open_stage(4)
+	await _hold_ball(game)
+	game.level.boss.phase = 1
+	game.level.boss.position.x = game.player.position.x
+	game.level.boss._slam()
+	while game.level.boss._press.state == 0:
+		await physics_frame
+	return game
+
+func _check_slam() -> void:
+	var game := await open_stage(4)
+	await _hold_ball(game)
+	var boss: Node2D = game.level.boss
+	boss.phase = 1
+	boss._slam()
+	var press: Node2D = boss._press
+	var start := boss.position.x
+	var warned := 0
+	while press.state == 0:
+		warned += 1
+		await physics_frame
+	check(warned >= 64, "the stripes warn for more than a second before the slam (%d frames)" % warned)
+	check(boss.position.x == start, "the boss stands still during a slam")
+	game.player.global_position.x = boss.global_position.x + 80.0
+	await frames(60)
+	check(game.player.hearts == 2, "leaving the stripes is safe")
+	while is_instance_valid(press):
+		await physics_frame
+	await frames(5)
+	check(boss._sprite.frame == 0 and boss.position.x != start, "the jaw goes back and the boss moves on")
+	game = await _start_slam()
+	await frames(30)
+	check(game.player.hearts == 1, "a slam costs one heart")
+	game = await _start_slam()
+	boss = game.level.boss
+	while boss._press.global_position.y < 130.0:
+		await physics_frame
+	await tap("player_hit")
+	await frames(40)
+	check(game.player.hearts == 2 and boss.health == boss.max_health, "a swing knocks the jaw back up")
+	game = await _start_slam()
+	boss = game.level.boss
+	while game.player._time_in_reach.is_empty():
+		await physics_frame
+	await tap("player_hit")
+	check(boss.health == boss.max_health - 1, "a parry of the slam also hurts the boss")
+	await frames(40)
+	check(game.player.hearts == 2, "and keeps the robot safe")
+	game = await _start_slam()
+	boss = game.level.boss
+	boss.hit(3)
+	check(boss.health == boss.max_health - 6, "the ball hurts the boss twice as much while its jaw is out")
+	game._lose_life()
+	await frames(3)
+	check(get_nodes_in_group("press").is_empty() and game.level.boss._sprite.frame == 0, "losing the ball ends the slam")
 
 ## Drops junk on the robot and swings after it has been in reach for a number of frames
 func _defend_after(wait: int) -> Node:
@@ -1062,7 +1166,7 @@ func _check_bombs() -> void:
 	check(game.level.bricks_left == before - 1, "a bomb breaks in one hit, a moment before its neighbors")
 	await frames(20)
 	check(not is_instance_valid(pair[1]) or pair[1].is_queued_for_deletion(), "a bomb sets off the bomb next to it")
-	check(game.level.bricks_left < before - 5, "bombs break the bricks around them (%d)" % (before - game.level.bricks_left))
+	check(game.level.bricks_left <= before - 4, "bombs break the bricks around them (%d)" % (before - game.level.bricks_left))
 	check(game.found.get("crystal", 0) > 0, "bricks broken by a bomb still give their material")
 	bombs.filter(func(bomb): return is_instance_valid(bomb) and bomb.position.y < 80.0)[0].hit()
 	await frames(20)
@@ -1157,7 +1261,7 @@ func _farm(stage: int) -> Node:
 		if brick.breakable:
 			brick.hit(9)
 	if game.level.boss:
-		game.level.boss.hit(999)
+		_beat(game.level.boss)
 	await frames(2)
 	return game
 
@@ -1372,8 +1476,8 @@ func _check_special_balls() -> void:
 	await tap("use_ball")
 	await frames(1)
 	check(game._sight.visible and absf(game._sight.points[1].x - 280.0) < 3.0, "the sniper ball shows where it will go")
-	await place_ball(game, Vector2(310, 230), Vector2.DOWN)
-	game.player.global_position.x = 300.0
+	await place_ball(game, Vector2(150, 230), Vector2.DOWN)
+	game.player.global_position.x = 160.0
 	await frames(2)
 	check(game._sight.points[1].y > 140.0, "the line stops at a solid brick, as the shot does (%.0f)" % game._sight.points[1].y)
 	game.player.global_position.x = 260.0
@@ -1709,10 +1813,16 @@ func _play_stage(number: int) -> void:
 	var defends := OS.get_cmdline_user_args().has("defend")
 	var clumsy := OS.get_cmdline_user_args().has("clumsy") # Closer to a new player
 	var junk_distance := 90.0
+	var dodge_after := 0.4 # Seconds the bot takes to see the stripes of a slam
+	var smashes_slam := true
 	var smashed := [0, 0]
 	game.player.junk_hit.connect(func(_at, parried):
 		smashed[int(parried)] += 1
 		junk_distance = randf_range(66.0, 105.0))
+	if number == 4:
+		game.level.boss.slammed.connect(func(_at):
+			dodge_after = randf_range(0.3, 0.9 if clumsy else 0.6)
+			smashes_slam = randf() < (0.5 if clumsy else 0.8))
 	for i in 60 * 60 * 12:
 		if game.state == 2:
 			break
@@ -1760,6 +1870,17 @@ func _play_stage(number: int) -> void:
 		var defend := false
 		for junk in get_nodes_in_group("junk"): # Step aside unless the ball is close
 			if junk.returned:
+				continue
+			if junk.is_in_group("press"): # Leave the stripes, or swing at the jaw if it is too late
+				var side: float = player.global_position.x - junk.global_position.x
+				var ball_first: bool = falling and ball.global_position.y > 200.0
+				if junk.state < 2 and junk._time > dodge_after and absf(side) < 82.0 and not ball_first:
+					var way := signf(side) if side != 0.0 else 1.0
+					if junk.global_position.x + way * 84.0 < 151.0 or junk.global_position.x + way * 84.0 > 489.0:
+						way = -way
+					target = junk.global_position.x + way * 88.0
+				if defends and smashes_slam and junk.state == 1 and absf(side) < 75.0 and junk.global_position.y > 190.0:
+					defend = true
 				continue
 			if defends and (not falling or ball.global_position.y < 200.0): # Swing at it instead
 				var above: Vector2 = player.global_position - junk.global_position

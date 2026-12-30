@@ -53,7 +53,8 @@ const BASE := {
 ## and `repair` is what it costs to make it like new.
 ##
 ## Each item answers one problem of the boss fight. The costs set the order: scrap comes from
-## stage 1, crystal from stage 2 and brass from stage 3.
+## stage 1, crystal from stage 2 and brass from stage 3. The boss part makes the Crusher's jaw into
+## a weapon that does something no other one can.
 const PARTS := {
 	"weapon": [
 		{"name": "Starting bat", "info": "Fine for bricks\n- No bonus against the boss", "stats": {}},
@@ -66,6 +67,9 @@ const PARTS := {
 		{"name": "Heavy hammer", "info": "+ x6 damage to the boss, x2 to bricks\n+ Through red bricks  - Slow after a miss",
 			"stats": {"weapon_damage": 2, "boss_damage": 3, "brick_power": 1, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "brass": 4, "gold": 50}, "repair": {"scrap": 8, "crystal": 4, "gold": 15}},
+		{"name": "Crusher maul", "info": "+ Ball goes through red and purple bricks\n+ x4 damage to the boss  - Slow after a miss",
+			"stats": {"boss_damage": 4, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
+			"cost": {"boss_part": 1, "scrap": 25, "brass": 4, "gold": 40}, "repair": {"scrap": 8, "brass": 1, "gold": 15}},
 	],
 	"armour": [
 		{"name": "None", "info": "2 hearts", "stats": {}},

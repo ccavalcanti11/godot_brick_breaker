@@ -118,6 +118,10 @@ func _load_level(level_number: int) -> void:
 	ui.show_boss_health(1.0 if level.boss else -1.0)
 	if level.boss:
 		level.boss.health_changed.connect(_on_boss_hit)
+		level.boss.phase_changed.connect(_on_boss_phase_changed)
+		level.boss.slammed.connect(_on_boss_slammed)
+		level.boss.open_hit.connect(func(): _spawn_popup(level.boss.global_position + Vector2(0, 110), "DOUBLE DAMAGE!", Color("ffe066"), 0.9))
+		ui.show_boss_phases(level.boss.PHASE_ENDS)
 
 func _give_ball() -> void:
 	main_ball = BallScene.instantiate()
@@ -288,6 +292,16 @@ func _on_boss_hit(share: float) -> void:
 	_gain_xp(roundi((_boss_share - share) * level.boss.max_health * Skills.BOSS_XP))
 	_boss_share = share
 	_shake = maxf(_shake, 3.0)
+
+func _on_boss_phase_changed(phase: int) -> void:
+	_shake = 6.0
+	var text := "LEAVE THE STRIPES, THEN HIT IT!" if phase == level.boss.SLAM_PHASE else "IT IS ANGRY!"
+	_spawn_popup(Vector2(320, 200), text, Color("ffcc5c"), 1.8)
+
+func _on_boss_slammed(at: Vector2) -> void:
+	_shake = maxf(_shake, 7.0)
+	for x in [-44.0, 0.0, 44.0]:
+		_spawn_debris(at + Vector2(x, 0), Color("6a7488"))
 
 ## The ball fell below the screen, or the robot ran out of hearts.
 func _lose_life() -> void:
@@ -705,9 +719,10 @@ func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> La
 	var popup := Label.new()
 	popup.text = text
 	popup.modulate = color
-	popup.size.x = 160.0
+	popup.size.x = 240.0
+	popup.z_index = 5
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	popup.position = at - Vector2(80, 6)
+	popup.position = at - Vector2(120, 6)
 	add_child(popup)
 	var tween := popup.create_tween().set_parallel()
 	tween.tween_property(popup, "position:y", at.y - 26.0, seconds)

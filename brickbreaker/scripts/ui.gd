@@ -90,6 +90,15 @@ func show_boss_health(share: float) -> void:
 	_boss_bar.visible = share >= 0.0
 	$BossBar/Fill.size.x = (_boss_bar.size.x - 2.0) * maxf(share, 0.0)
 
+## Marks on the boss's health bar show where its phases end.
+func show_boss_phases(ends: Array) -> void:
+	for share in ends:
+		if share > 0.0:
+			var mark := ColorRect.new()
+			mark.size = Vector2(2, _boss_bar.size.y)
+			mark.position.x = roundf(_boss_bar.size.x * share)
+			_boss_bar.add_child(mark)
+
 ## The big message in the middle. It pops in, and an empty text hides it.
 func show_banner(text: String) -> void:
 	_banner.text = text

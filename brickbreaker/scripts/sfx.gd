@@ -21,6 +21,8 @@ const SOUNDS := {
 	"craft": "res://assets/sounds/craft.wav",
 	"boss_hit": "res://assets/sounds/boss_hit.wav",
 	"boss_die": "res://assets/sounds/boss_die.wav",
+	"slam_warning": "res://assets/sounds/slam_warning.wav",
+	"slam": "res://assets/sounds/slam.wav",
 	"robot_hit": "res://assets/sounds/robot_hit.wav",
 	"load": "res://assets/sounds/load.wav",
 	"saw": "res://assets/sounds/saw.wav",
