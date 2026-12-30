@@ -7,7 +7,7 @@ signal special_struck(brick: Node2D) # A special ball hit a brick or the boss
 
 const PLAYER_LAYER := 3
 const Items = preload("res://scripts/items.gd")
-const SAW_TURNED_FRAME := 5 # In items.png
+const SAW_TURNED_FRAME := 3 # In special_balls.png
 const RageTexture = preload("res://assets/sprites/rage_ball.png")
 
 @export var speed := 270.0
@@ -87,7 +87,7 @@ func make_special(new_item: Dictionary) -> void:
 		_normal_texture = _sprite.texture
 	item = new_item
 	_item_hits = item["hits"]
-	_sprite.texture = Items.icon(item["frame"])
+	_sprite.texture = Items.ball_texture(item["frame"])
 	_update_color()
 	if is_sniper():
 		_boost = sniper_speed
@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	_gain_speed(delta)
 	if item.get("id", "") == "saw": # The blade turns
 		_saw_time += delta
-		_sprite.texture.region.position.x = Items.ICON_SIZE * (item["frame"] if fmod(_saw_time, 0.08) < 0.04 else SAW_TURNED_FRAME)
+		_sprite.texture.region.position.x = Items.BALL_SIZE * (item["frame"] if fmod(_saw_time, 0.08) < 0.04 else SAW_TURNED_FRAME)
 
 	var motion := direction * current_speed() * delta
 	for i in 4: # A fast ball can touch several things in one frame

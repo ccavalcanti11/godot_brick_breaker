@@ -89,6 +89,7 @@ func _initialize() -> void:
 		await _check_skill_screen()
 		await _check_loading()
 		await _check_special_balls()
+		_check_palette()
 		await _check_repairs()
 		await _check_item_supply()
 		await _check_item_rows()
@@ -1445,6 +1446,27 @@ func _check_loading() -> void:
 	var ball := await _shoot(game)
 	check(ball.item["id"] == "saw" and Items.amount("saw") == 1 and game.loaded.is_empty(), "the swing turns the ball special and uses one")
 	Items.clear()
+
+## Every picture in the game uses only the colours in assets/palette.hex, with no half-transparent pixels.
+func _check_palette() -> void:
+	const FOLDER := "res://assets/sprites/"
+	const WAITING := ["brick-1.png", "purple_brick.png", "armoured_brick.png", "bomb_brick.png", "coin_brick.png",
+		"solid_brick.png", "brick_cracks.png", "materials.png"] # They get new drawings soon
+	const UNUSED := ["paddle.png", "robot-attack-anim.png", "robot-idle-anim-2.png", "robot-idle-anim-3.png"]
+	var palette := FileAccess.get_file_as_string("res://assets/palette.hex").split("\n", false)
+	check(palette.size() == 42, "the palette has 42 colours (%d)" % palette.size())
+	var wrong := []
+	for file in DirAccess.get_files_at(FOLDER):
+		if not file.ends_with(".png") or file in WAITING or file in UNUSED:
+			continue
+		var image := Image.new()
+		image.load_png_from_buffer(FileAccess.get_file_as_bytes(FOLDER + file))
+		for y in image.get_height():
+			for x in image.get_width():
+				var color := image.get_pixel(x, y)
+				if color.a > 0.0 and (color.a < 1.0 or not color.to_html(false) in palette) and not file in wrong:
+					wrong.append(file)
+	check(wrong.is_empty(), "every picture keeps to the palette %s" % [wrong])
 
 func _check_special_balls() -> void:
 	# Explosive: one blast, with nothing special about the ball after it

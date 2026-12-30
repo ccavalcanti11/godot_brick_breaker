@@ -3,12 +3,15 @@ extends RefCounted
 ## and only what they carry limits the use, so there is little reason to save them.
 ## A used item is gone, also when the stage is lost. The workshop makes new ones.
 ## Everything is static, so any script can use it after preloading this file.
-## To add an item, add it to ITEMS. Its `frame` is its place in items.png.
+## To add an item, add it to ITEMS. Its `frame` is its place in items.png,
+## and for a ball also in special_balls.png.
 
 const Inventory = preload("res://scripts/inventory.gd")
 const SHEET_PATH := "res://assets/sprites/items.png" # Loaded when needed: this file is read before new pictures are imported
+const BALLS_PATH := "res://assets/sprites/special_balls.png" # As they look in play, with the pale rim of every ball
 const SAVE_PATH := "user://items.cfg"
 const ICON_SIZE := 16
+const BALL_SIZE := 18
 const SLOTS := ["ball", "repair"]
 
 ## `carry` is the most the player can own. `boss_damage` is added when the ball hits the boss.
@@ -16,7 +19,7 @@ const SLOTS := ["ball", "repair"]
 ## None costs brass, so an item never competes with the strongest gear for the rarest material.
 const ITEMS := {
 	"ball": [
-		{"id": "explosive", "name": "Explosive ball", "frame": 0, "carry": 3, "color": "ff9a3c",
+		{"id": "explosive", "name": "Explosive ball", "frame": 0, "carry": 3, "color": "ff7828",
 			"info": "Blows up everything around the first brick\nBest for thick walls   Boss: +6 damage",
 			"hits": 1, "blast_damage": 2, "blast_radius": 52.0, "boss_damage": 6,
 			"cost": {"scrap": 6, "gold": 4}},
@@ -24,13 +27,13 @@ const ITEMS := {
 			"info": "4 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
 			"hits": 4, "saw_damage": 1, "boss_damage": 2,
 			"cost": {"scrap": 4, "crystal": 2, "gold": 4}},
-		{"id": "sniper", "name": "Sniper ball", "frame": 2, "carry": 3, "color": "4cf0e0",
+		{"id": "sniper", "name": "Sniper ball", "frame": 2, "carry": 3, "color": "4cc9f0",
 			"info": "A fast shot along a line, through every brick\nBest for golden bricks   Boss: +10 damage",
 			"hits": 1, "boss_damage": 10,
 			"cost": {"crystal": 4, "gold": 6}},
 	],
 	"repair": [
-		{"id": "patch", "name": "Patch kit", "frame": 3, "carry": 2, "color": "ff9d9d",
+		{"id": "patch", "name": "Patch kit", "frame": 3, "carry": 2, "color": "ff7a7a",
 			"info": "Gives back 1 heart during a stage", "hearts": 1,
 			"cost": {"scrap": 6, "gold": 4}},
 		{"id": "overhaul", "name": "Overhaul kit", "frame": 4, "carry": 1, "color": "5fd38d",
@@ -52,6 +55,12 @@ static func icon(frame: int) -> AtlasTexture:
 	var texture := AtlasTexture.new()
 	texture.atlas = load(SHEET_PATH)
 	texture.region = Rect2(frame * ICON_SIZE, 0, ICON_SIZE, ICON_SIZE)
+	return texture
+
+static func ball_texture(frame: int) -> AtlasTexture:
+	var texture := AtlasTexture.new()
+	texture.atlas = load(BALLS_PATH)
+	texture.region = Rect2(frame * BALL_SIZE, 0, BALL_SIZE, BALL_SIZE)
 	return texture
 
 static func get_selected(slot: String) -> Dictionary:
