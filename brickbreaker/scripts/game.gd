@@ -61,6 +61,7 @@ var _shake := 0.0
 var _pierce_timer: Tween
 var _landing_marker: Node2D # Only with a radar
 var _loaded_icon: Sprite2D # Floats next to the robot while a special ball is loaded
+var _swap_popup: Label
 var _sight: Line2D # Where a sniper shot will go
 
 @onready var player = $Player
@@ -69,6 +70,10 @@ var _sight: Line2D # Where a sniper shot will go
 @onready var ui = $UI
 @onready var camera = $Camera2D
 @onready var special_bar = $Player/SpecialBar
+
+## Before the robot reads its stats
+func _enter_tree() -> void:
+	RobotParts.hold_first_weapon()
 
 func _ready() -> void:
 	add_to_group("stage") # Losing the controller pauses it
@@ -81,6 +86,7 @@ func _ready() -> void:
 	player.weapon_hit.connect(_on_weapon_hit)
 	player.junk_hit.connect(_on_junk_hit)
 	player.weapon_broke.connect(_on_weapon_broke)
+	player.weapon_swapped.connect(_on_weapon_swapped)
 	player.hearts_changed.connect(_on_hearts_changed)
 	player.broke_down.connect(_lose_life)
 	ui.update_hearts(player.hearts, player.max_hearts)
@@ -128,7 +134,8 @@ func _give_ball() -> void:
 		ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
-	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}\n%s: {special_attack} when the bar is full" % special
+	var swap := "   Swap: {weapon_swap}" if RobotParts.get_usable_places().size() > 1 else ""
+	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}%s\n%s: {special_attack} when the bar is full" % [swap, special]
 			+ ("   Dash: {dash}" if RobotParts.get_stat("dash") > 0 else "")
 			+ (_items_hint() if Items.has_any() else "")
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
@@ -145,6 +152,8 @@ func _physics_process(delta: float) -> void:
 			_load_ball()
 		if Input.is_action_just_pressed("use_repair"):
 			_use_repair()
+	if state != State.ENDED:
+		_read_weapon_keys()
 	_update_sight()
 	if state == State.READY:
 		if Input.is_action_just_pressed("launch_ball"):
@@ -253,6 +262,22 @@ func _on_hearts_changed(hearts: int) -> void:
 
 func _on_weapon_broke(weapon_name: String) -> void:
 	_spawn_popup(player.global_position + Vector2(0, -70), "%s broke!" % weapon_name, Color("ff7a7a"), 1.2)
+
+func _read_weapon_keys() -> void:
+	if Input.is_action_just_pressed("weapon_next"):
+		player.swap_weapon(1)
+	if Input.is_action_just_pressed("weapon_previous"):
+		player.swap_weapon(-1)
+	for place in RobotParts.CARRIED_WEAPONS:
+		if Input.is_action_just_pressed("weapon_%d" % (place + 1)):
+			player.pick_weapon(place)
+
+func _on_weapon_swapped() -> void:
+	Sfx.play("load")
+	if is_instance_valid(_swap_popup): # Several quick swaps would write over each other
+		_swap_popup.queue_free()
+	_swap_popup = _spawn_popup(player.global_position + Vector2(0, -70), RobotParts.get_part("weapon")["name"], Color("dfe7f2"), 0.7)
+	ui.update_weapon()
 
 func _on_boss_hit(share: float) -> void:
 	ui.show_boss_health(share)
@@ -669,7 +694,7 @@ func _create_icon(material: String, at: Vector2) -> Sprite2D:
 	add_child(icon)
 	return icon
 
-func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> void:
+func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> Label:
 	var popup := Label.new()
 	popup.text = text
 	popup.modulate = color
@@ -681,3 +706,4 @@ func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> vo
 	tween.tween_property(popup, "position:y", at.y - 26.0, seconds)
 	tween.tween_property(popup, "modulate:a", 0.0, seconds)
 	tween.chain().tween_callback(popup.queue_free)
+	return popup

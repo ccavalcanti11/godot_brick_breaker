@@ -29,6 +29,13 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `radar` | false | Marks where the ball will land |
 | `weapon_reach` / `weapon_cooldown` | 1.0 | Multiply the arms' `swing_reach` and `swing_cooldown` |
 
+### Carrying several weapons
+
+The robot starts with one weapon slot (`weapon_slots` in `BASE`). The Side holster skill (2 points) and the
+Weapon rack (crafted, worn on the back) add one each, up to `CARRIED_WEAPONS` (3). The player can own up to `MAX_COPIES` (3) of each kind.
+Each one has its own durability. A place without a weapon holds the starting bat. When a weapon breaks, the next
+carried one takes over. A swap waits for the swing to end, and does not shorten the wait after a miss.
+
 ### The first items
 
 Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and brass from stage 3.
@@ -159,8 +166,9 @@ in `assets/fonts/button_icons.png`.
 | Swing | F | X or RT | Square or R2 | Y or ZR |
 | Special | R | Y | Triangle | X |
 | Dash | Shift | B or LT | Circle or L2 | A or ZL |
-| Special ball | Q | LB | L1 | L |
-| Repair | E | RB | R1 | R |
+| Special ball | Q | D-pad down or LB | D-pad down or L1 | D-pad down or L |
+| Repair | E | D-pad up or RB | D-pad up or R1 | D-pad up or R |
+| Swap weapon | Up / down arrows, or 1 to 3 | D-pad left / right | D-pad left / right | D-pad left / right |
 | Pause | Esc | Menu | Options | + |
 | Menus: move | Arrows or WASD | D-pad or stick | D-pad or stick | D-pad or stick |
 | Menus: confirm / back | Enter / Esc | A / B | Cross / Circle | A / B |
@@ -176,5 +184,6 @@ godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rul
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2  # the boss, seed 7, weapon 1, armour 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 head=1 defend clumsy  # more items, and a bot that plays worse
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 0 2 weapons=3,2  # with several weapons, swapped during the fight
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 items=sniper:3,patch:2  # with consumables
 ```

@@ -3,11 +3,11 @@ extends Control
 
 const Skills = preload("res://scripts/skills.gd")
 const Controls = preload("res://scripts/controls.gd")
-const NODE_SIZE := Vector2(150, 40)
-const COLUMN_GAP := 190.0
+const NODE_SIZE := Vector2(144, 40)
+const COLUMN_GAP := 156.0
 const ROW_GAP := 54.0
 const TREE_TOP := 96.0
-const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffd166")}
+const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffd166"), "weapons": Color("a88cff")}
 
 @onready var _points: Label = $Points
 @onready var _progress: ColorRect = $Progress

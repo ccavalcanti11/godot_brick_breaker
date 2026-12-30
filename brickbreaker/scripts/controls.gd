@@ -13,20 +13,28 @@ const DPAD_ICON := 27
 
 ## `name` is what a keyboard player reads. The first button is the one shown on screen.
 ## `keys` are only for actions that are not in the Input Map of the project settings.
-## The D-pad is left out on purpose: during a stage it is for swapping weapons.
+## During a stage the D-pad is a cross of quick slots, and the HUD has the same shape (see
+## quick_slots.gd): weapons to the sides, the repair above and the special ball below. The left and
+## right arrow keys move the robot, so on the keyboard up and down swap weapons.
 const ACTIONS := {
 	"launch_ball": {"name": "SPACE", "buttons": [JOY_BUTTON_A]},
 	"player_hit": {"name": "F", "buttons": [JOY_BUTTON_X], "trigger": JOY_AXIS_TRIGGER_RIGHT},
 	"special_attack": {"name": "R", "buttons": [JOY_BUTTON_Y]},
 	"dash": {"name": "SHIFT", "keys": [KEY_SHIFT], "buttons": [JOY_BUTTON_B], "trigger": JOY_AXIS_TRIGGER_LEFT},
-	"use_ball": {"name": "Q", "keys": [KEY_Q], "buttons": [JOY_BUTTON_LEFT_SHOULDER]},
-	"use_repair": {"name": "E", "keys": [KEY_E], "buttons": [JOY_BUTTON_RIGHT_SHOULDER]},
+	"use_ball": {"name": "Q", "keys": [KEY_Q], "buttons": [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_LEFT_SHOULDER]},
+	"use_repair": {"name": "E", "keys": [KEY_E], "buttons": [JOY_BUTTON_DPAD_UP, JOY_BUTTON_RIGHT_SHOULDER]},
+	"weapon_previous": {"name": "Down", "keys": [KEY_DOWN], "buttons": [JOY_BUTTON_DPAD_LEFT]},
+	"weapon_next": {"name": "Up", "keys": [KEY_UP], "buttons": [JOY_BUTTON_DPAD_RIGHT]},
+	"weapon_1": {"name": "1", "keys": [KEY_1, KEY_KP_1], "buttons": []},
+	"weapon_2": {"name": "2", "keys": [KEY_2, KEY_KP_2], "buttons": []},
+	"weapon_3": {"name": "3", "keys": [KEY_3, KEY_KP_3], "buttons": []},
 	"pause": {"name": "Esc", "buttons": [JOY_BUTTON_START]},
 }
 
 ## Hints that are not one action: what the keyboard shows, and the icons on a controller
 const OTHER_HINTS := {
 	"move": ["A / D or arrows", [STICK_ICON]],
+	"weapon_swap": ["Up / down", [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]],
 	"menu_move": ["Arrows or WASD", [DPAD_ICON]],
 	"menu_rows": ["Up / down", [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]],
 	"menu_change": ["Left / right", [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]],
@@ -73,7 +81,8 @@ static func fill(text: String) -> String:
 		hints["accept"] = _icon(_accept_button(kind))
 		hints["cancel"] = _icon(_cancel_button(kind))
 	for action in ACTIONS:
-		hints[action] = ACTIONS[action]["name"] if kind == "" else _icon(ACTIONS[action]["buttons"][0])
+		var buttons: Array = ACTIONS[action]["buttons"] # The number keys have none
+		hints[action] = ACTIONS[action]["name"] if kind == "" or buttons.is_empty() else _icon(buttons[0])
 	for hint in OTHER_HINTS:
 		hints[hint] = OTHER_HINTS[hint][0] if kind == "" else "".join(OTHER_HINTS[hint][1].map(_icon))
 	return text.format(hints)

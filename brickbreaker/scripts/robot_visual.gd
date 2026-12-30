@@ -8,7 +8,7 @@ const BOB_TIME := 0.33 # Seconds per idle step
 
 var _time := 0.0
 
-@onready var _layers := {"legs": $Legs, "core": $Core, "head": $Head, "armour": $Armour}
+@onready var _layers := {"back": $Back, "legs": $Legs, "core": $Core, "head": $Head, "armour": $Armour}
 
 func _ready() -> void:
 	RobotParts.changed.connect(func(): refresh())

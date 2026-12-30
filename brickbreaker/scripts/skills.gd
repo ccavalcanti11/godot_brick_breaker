@@ -39,6 +39,10 @@ const TREE := {
 		{"id": "parry", "name": "Power parry", "info": "A parry adds 2 damage to the next hit instead of 1", "ranks": 1, "cost": 2,
 			"add": {"parry_damage": 1}},
 	],
+	"weapons": [
+		{"id": "holster", "name": "Side holster", "info": "+1 weapon slot. Swap weapons in a stage: {weapon_swap}", "ranks": 1, "cost": 2,
+			"add": {"weapon_slots": 1}},
+	],
 }
 
 static var xp := 0
