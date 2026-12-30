@@ -120,6 +120,7 @@ func _load_level(level_number: int) -> void:
 		level.boss.health_changed.connect(_on_boss_hit)
 		level.boss.phase_changed.connect(_on_boss_phase_changed)
 		level.boss.slammed.connect(_on_boss_slammed)
+		level.boss.blasted.connect(_on_boss_blasted)
 		level.boss.open_hit.connect(func(): _spawn_popup(level.boss.global_position + Vector2(0, 110), "DOUBLE DAMAGE!", Color("ffe066"), 0.9))
 		ui.show_boss_phases(level.boss.PHASE_ENDS)
 
@@ -302,6 +303,13 @@ func _on_boss_slammed(at: Vector2) -> void:
 	_shake = maxf(_shake, 7.0)
 	for x in [-44.0, 0.0, 44.0]:
 		_spawn_debris(at + Vector2(x, 0), Color("6a7488"))
+
+func _on_boss_blasted(at: Vector2, radius: float) -> void:
+	Sfx.play("explosion")
+	_show_blast(at, radius)
+	if radius > 50.0:
+		Sfx.play("slam", 0.0)
+		_shake = 12.0
 
 ## The ball fell below the screen, or the robot ran out of hearts.
 func _lose_life() -> void:
@@ -551,10 +559,12 @@ func _on_stage_won() -> void:
 	_clear_balls()
 	level.remove_bricks()
 	var message := "STAGE CLEAR!"
+	var chest_texture: Texture2D = null
 	if level.boss:
 		message = "BOSS DEFEATED!"
 		var boss: Node2D = level.boss
 		level.boss = null
+		chest_texture = boss.chest_texture
 		ui.show_boss_health(-1.0)
 		await boss.explode()
 		boss.queue_free()
@@ -568,12 +578,13 @@ func _on_stage_won() -> void:
 	Sfx.play("stage_clear", 0.0)
 	await get_tree().create_timer(banner_time, false, true).timeout
 	ui.show_banner("")
-	_show_chest()
+	_show_chest(chest_texture)
 	state = State.READY
 	ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 
-func _show_chest() -> void:
+func _show_chest(texture: Texture2D) -> void:
 	chest = ChestScene.instantiate()
+	chest.texture = texture
 	chest.position = chest_position
 	chest.opened.connect(_on_chest_opened)
 	add_child(chest)

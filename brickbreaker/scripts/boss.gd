@@ -10,12 +10,15 @@ signal defeated
 signal health_changed(share: float) # From 1 to 0
 signal phase_changed(phase: int)
 signal slammed(at: Vector2)
+signal blasted(at: Vector2, radius: float) # A part of it blows up as it dies
 signal open_hit # The ball struck it while the jaw was out
 
 const JunkScene = preload("res://scenes/BossJunk.tscn")
 const JUNK_SPEED := 150.0 # As in BossJunk.tscn
 const PressScene = preload("res://scenes/BossPress.tscn")
 const MOUTH := Vector2(0, 98)
+const MIDDLE := Vector2(0, 48)
+const PIECE := 25 # Size of the squares it breaks into
 const PHASE_ENDS := [0.6, 0.25, 0.0] # Share of the health where each phase ends
 const SLAM_PHASE := 1
 const ANGRY_PHASE := 2
@@ -34,6 +37,8 @@ const BAT_HEIGHT := 60.0 # Above the robot's feet, where it hits the ball
 @export var slam_interval := 1.5 # Seconds from the end of a slam to the next warning
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
 @export var phase_pause := 1.0 # Seconds without attacks or damage between two phases
+@export var death_blasts := 5 # Small blasts before it bursts
+@export var chest_texture: Texture2D # Each boss leaves a chest of its own
 @export var ball_margin := 0.4 # An attack never lands this many seconds before or after the ball
 
 var health := max_health
@@ -177,14 +182,66 @@ func clear_junk() -> void:
 	for junk in get_tree().get_nodes_in_group("junk"):
 		junk.queue_free()
 
-## Shakes apart. The stage result waits for it.
+## Small blasts run over it, and then it bursts into its own pieces. The chest waits for it.
 func explode() -> void:
 	clear_junk()
 	Sfx.play("boss_die", 0.0)
-	_sprite.frame = 1
 	var start := _sprite.position
-	var tween := create_tween()
-	for i in 14:
-		tween.tween_property(_sprite, "position", start + Vector2(randf_range(-4, 4), randf_range(-3, 3)), 0.06)
-	tween.tween_property(self, "modulate", Color(4, 4, 4, 0), 0.35)
-	await tween.finished
+	for i in death_blasts:
+		_sprite.frame = 1
+		blasted.emit(global_position + Vector2(randf_range(-48, 48), randf_range(10, 90)), 26.0)
+		_sprite.modulate = Color(2.5, 2.2, 2.0)
+		var tween := create_tween()
+		tween.tween_property(_sprite, "modulate", _color(), 0.1)
+		for step in 3:
+			tween.tween_property(_sprite, "position", start + Vector2(randf_range(-5, 5), randf_range(-3, 3)), 0.06)
+		await tween.finished
+	_sprite.hide()
+	blasted.emit(global_position + MIDDLE, 100.0)
+	_throw_particles()
+	_throw_pieces()
+	await get_tree().create_timer(0.8, false, true).timeout
+
+func _throw_particles() -> void:
+	var particles := CPUParticles2D.new()
+	var colors := Gradient.new()
+	colors.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	colors.offsets = [0.0, 0.4, 0.75]
+	colors.colors = [Color("b03060"), Color("ffcc5c"), Color("a8b2c6")] # Its body, its stripes and its steel
+	particles.color_initial_ramp = colors
+	particles.position = position + MIDDLE
+	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	particles.emission_rect_extents = Vector2(50, 40)
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.amount = 120
+	particles.lifetime = 1.3
+	particles.spread = 180.0
+	particles.gravity = Vector2(0, 320)
+	particles.initial_velocity_min = 60.0
+	particles.initial_velocity_max = 300.0
+	particles.scale_amount_min = 2.0
+	particles.scale_amount_max = 5.0
+	particles.finished.connect(particles.queue_free)
+	get_parent().add_child(particles)
+	particles.emitting = true
+
+## Its own drawing, cut into squares that fly apart and fall
+func _throw_pieces() -> void:
+	for y in range(0, 100, PIECE):
+		for x in range(0, 128, PIECE):
+			var piece := Sprite2D.new()
+			piece.add_to_group("boss_piece")
+			piece.texture = _sprite.texture
+			piece.region_enabled = true
+			piece.region_rect = Rect2(x, y, PIECE, PIECE)
+			var from := Vector2(x - 64.0, y) + Vector2.ONE * PIECE / 2.0
+			piece.position = position + from
+			get_parent().add_child(piece)
+			var to := piece.position + (from - MIDDLE) * randf_range(1.2, 2.6)
+			var time := randf_range(0.9, 1.3)
+			var tween := piece.create_tween().set_parallel()
+			tween.tween_property(piece, "position:x", to.x, time)
+			tween.tween_property(piece, "position:y", 400.0, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			tween.tween_property(piece, "rotation", randf_range(-7.0, 7.0), time)
+			tween.chain().tween_callback(piece.queue_free)

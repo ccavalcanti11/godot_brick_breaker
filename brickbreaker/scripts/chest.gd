@@ -12,6 +12,8 @@ var breakable := true # The ball treats it like a brick
 var health := 1
 var unlocked := false # Set once the player has hit the ball
 
+var texture: Texture2D # A boss leaves its own chest, with the same three frames
+
 var _landed := false
 
 @onready var _sprite: Sprite2D = $Sprite2D
@@ -19,6 +21,8 @@ var _landed := false
 @onready var _rest := _sprite.position
 
 func _ready() -> void:
+	if texture:
+		_sprite.texture = texture
 	_sprite.position.y = _rest.y - 220.0
 	var tween := create_tween()
 	tween.tween_property(_sprite, "position:y", _rest.y, drop_time) \
