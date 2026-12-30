@@ -53,6 +53,8 @@ var loaded := {} # The special ball the next swing will make, or empty
 var _charge := 0.0
 var _nets_left: int = RobotParts.get_stat("safety_nets")
 var _net: ColorRect # The glowing line below the robot while a net is left
+var _level_at_start := Skills.level()
+var _xp_gained := 0
 var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
 var _loot_in_air := {}
@@ -92,6 +94,7 @@ func _ready() -> void:
 	ui.update_materials()
 	ui.update_weapon()
 	ui.update_items()
+	ui.update_level(GameManager.current_level)
 	if RobotParts.get_stat("radar"):
 		_landing_marker = LandingMarker.new()
 		add_child(_landing_marker)
@@ -247,10 +250,13 @@ func _show_net() -> void:
 	if _net:
 		_net.visible = _nets_left > 0
 
-## Experience counts at once and is kept however the stage ends.
+## Experience counts at once and is kept however the stage ends. An easy stage gives none to a strong robot.
 func _gain_xp(amount: int) -> void:
-	if Skills.add_xp(amount):
-		_spawn_popup(player.global_position + Vector2(0, -80), "+1 SKILL POINT!", Color("5fd38d"), 1.6)
+	var level_before := Skills.level()
+	_xp_gained += Skills.add_xp(amount, GameManager.current_level)
+	ui.update_level(GameManager.current_level)
+	if Skills.level() > level_before:
+		_spawn_popup(player.global_position + Vector2(0, -80), "LEVEL %d!\n+1 SKILL POINT" % Skills.level(), Color("5fd38d"), 1.6)
 		Sfx.play("special_ready", 0.0)
 
 func _on_hearts_changed(hearts: int) -> void:
@@ -634,6 +640,7 @@ func _end_stage(won: bool) -> void:
 	Inventory.save_progress()
 	var result := StageResultScene.instantiate()
 	add_child(result)
+	result.show_exp(_xp_gained, _level_at_start)
 	result.show_result(won, stage_time, swings, parries, found, chest_loot, chest_items)
 
 # --- Impact effects ---

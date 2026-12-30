@@ -3,6 +3,7 @@ extends CanvasLayer
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
+const Skills = preload("res://scripts/skills.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
 
@@ -35,6 +36,12 @@ func update_score(score: int) -> void:
 
 func update_lives(lives: int) -> void:
 	lives_label.text = "Lives: %s" % lives
+
+func update_level(stage: int) -> void:
+	$LevelLabel.text = "Level: %d" % Skills.level()
+	$ExpBar.visible = not Skills.is_mastered(stage)
+	$ExpBar.queue_redraw()
+	$NoExpLabel.visible = Skills.is_mastered(stage)
 
 func update_hearts(hearts: int, max_hearts: int) -> void:
 	for child in _hearts.get_children():

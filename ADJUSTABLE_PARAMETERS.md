@@ -46,6 +46,30 @@ Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and bras
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 
+## EXP, robot level and skill tree: `scripts/skills.gd`
+
+A broken brick gives its `points` as EXP, and the boss gives `BOSS_XP` (100) for each point of damage. EXP is kept
+when a stage is lost. The robot starts at level 1, and each level gives one skill point.
+
+Each stage gives EXP only until the robot reaches the level in `STAGE_MAX_LEVELS`. After that it gives none,
+but still gives materials and its chest. A new stage needs an entry there.
+
+| Stage | EXP for a clear | Robot level after the first pass | Gives EXP until level | Boss wins at that level |
+|---|---|---|---|---|
+| 1 | 5800 | 2 | 3 | 78% |
+| 2 | 6450 | 3 | 4 | 80% |
+| 3 | 13050 | 4 | 6 | 93% |
+| Boss | 11800 | 5 | 9 (highest) | 97% |
+
+The last column is the test bot playing 160 fights with `play 4 <seed> 1 1 defend clumsy` and a skill set that
+favours survival. At level 1 it wins 38%.
+
+| Value | Default | What it does |
+|---|---|---|
+| `MAX_POINTS` | 8 | Most skill points. The whole tree costs 17 |
+| `FIRST_POINT_XP` | 4000 | EXP from level 1 to level 2 |
+| `XP_GROWTH` | 2000 | How much more each further level needs |
+
 ## Special balls and repairs: `scripts/items.gd`
 
 `ITEMS` lists the consumables. The player carries one kind of special ball (Q) and one kind of repair (E).

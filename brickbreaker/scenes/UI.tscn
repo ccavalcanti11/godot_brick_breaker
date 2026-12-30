@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://d21hon1yj775p" path="res://scripts/ui.gd" id="1_dj8aq"]
 [ext_resource type="Script" path="res://scripts/material_bar.gd" id="2_bar"]
 [ext_resource type="Script" path="res://scripts/quick_slots.gd" id="3_slots"]
+[ext_resource type="Script" path="res://scripts/exp_bar.gd" id="exp_bar"]
 
 [node name="UI" type="CanvasLayer"]
 script = ExtResource("1_dj8aq")
@@ -63,6 +64,27 @@ offset_top = 64.0
 offset_right = 106.0
 offset_bottom = 158.0
 script = ExtResource("3_slots")
+
+[node name="LevelLabel" type="Label" parent="."]
+offset_left = 12.0
+offset_top = 166.0
+offset_right = 116.0
+offset_bottom = 178.0
+
+[node name="ExpBar" type="ColorRect" parent="."]
+offset_left = 12.0
+offset_top = 182.0
+offset_right = 106.0
+offset_bottom = 189.0
+script = ExtResource("exp_bar")
+
+[node name="NoExpLabel" type="Label" parent="."]
+offset_left = 12.0
+offset_top = 180.0
+offset_right = 124.0
+offset_bottom = 192.0
+modulate = Color(1, 1, 1, 0.6)
+text = "No more EXP here"
 
 [node name="BossBar" type="ColorRect" parent="."]
 visible = false

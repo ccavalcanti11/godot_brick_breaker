@@ -34,6 +34,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 8
 horizontal_alignment = 1
 
+[node name="Exp" type="Label" parent="Center/VBoxContainer"]
+modulate = Color(0.37, 0.83, 0.55, 1)
+layout_mode = 2
+horizontal_alignment = 1
+
 [node name="FoundTitle" type="Label" parent="Center/VBoxContainer"]
 layout_mode = 2
 text = "Found"

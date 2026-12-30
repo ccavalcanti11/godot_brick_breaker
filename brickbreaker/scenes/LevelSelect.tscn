@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dtjtteywja1ig" path="res://scripts/level_select.gd" id="1_dbyaq"]
 [ext_resource type="Script" path="res://scripts/material_bar.gd" id="2_bar"]
 [ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
+[ext_resource type="Script" path="res://scripts/exp_bar.gd" id="exp_bar"]
 
 [node name="LevelSelect" type="Control"]
 layout_mode = 3
@@ -21,6 +22,29 @@ offset_bottom = 76.0
 theme_override_font_sizes/font_size = 24
 text = "LEVEL 1: SCRAPYARD"
 horizontal_alignment = 1
+
+[node name="RobotLevel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 88.0
+offset_right = 250.0
+offset_bottom = 100.0
+horizontal_alignment = 2
+
+[node name="ExpBar" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 260.0
+offset_top = 91.0
+offset_right = 380.0
+offset_bottom = 99.0
+script = ExtResource("exp_bar")
+
+[node name="ExpLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 88.0
+offset_right = 600.0
+offset_bottom = 100.0
 
 [node name="Stages" type="HBoxContainer" parent="."]
 layout_mode = 0
