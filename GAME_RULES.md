@@ -78,6 +78,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B5.** Every material has a use in the workshop when it is added. | Guideline |
 | **B6.** A new brick changes what the player does. More health alone is not a new brick. | Guideline |
 | **B7.** Each world adds about two materials, two or three bricks and one boss part. | Guideline |
+| **B8.** The ball always goes through coin blocks, with every weapon and also the starting bat. | Decided |
 
 ## 4. Stages
 
@@ -268,6 +269,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | The ball always goes through coin blocks, whatever weapon is equipped (B8) |
 | 2026-12-30 | A beaten boss explodes and leaves a chest of its own. The Crusher's balance is good with the hammer |
 | 2026-12-30 | Go for the study's first cycle, which finishes World 1: a gap in stage 3's wall, the Crusher's floor slam, and a weapon from its part |
 | 2026-12-30 | All worlds, levels, bosses, items, weapons and robot parts must feel like one world (P5) |

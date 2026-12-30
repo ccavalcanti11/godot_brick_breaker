@@ -147,16 +147,16 @@ purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half
 A bomb brick has `blast_damage` (2): what it deals to every brick around it. A coin block has
 `drop_count` (5): the gold it gives.
 
-`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (red: 1, purple: 2). At 0 the ball
-always bounces. Purple bricks need 2. Hits to break each brick:
+`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (red: 1, purple: 2).
+At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the default) no weapon is enough. Hits to break each brick:
 
-| Weapon | Red | Purple | Golden |
-|---|---|---|---|
-| Starting bat | 1 | 2 | 3 |
-| Spiked bat, Long blade | goes through | 2 | 3 |
-| Heavy hammer | goes through | 1 | 2 |
-| Crusher maul | goes through | goes through | 3 |
-| Pierce special, with any weapon | goes through | goes through | goes through |
+| Weapon | Coin block | Red | Purple | Golden |
+|---|---|---|---|---|
+| Starting bat | goes through | 1 | 2 | 3 |
+| Spiked bat, Long blade | goes through | goes through | 2 | 3 |
+| Heavy hammer | goes through | goes through | 1 | 2 |
+| Crusher maul | goes through | goes through | goes through | 3 |
+| Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
