@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://0xx5bqm8eycu"]
 
 [ext_resource type="Script" uid="uid://ghvtia7gs8k3" path="res://scripts/brick.gd" id="1_brick"]
-[ext_resource type="Texture2D" uid="uid://h4puwpmph8dn" path="res://assets/sprites/brick-1.png" id="2_tex"]
+[ext_resource type="Texture2D" uid="uid://h4puwpmph8dn" path="res://assets/sprites/scrap_bale.png" id="2_tex"]
 [ext_resource type="Texture2D" uid="uid://cx2i5ht2qwjs0" path="res://assets/sprites/brick_cracks.png" id="3_cracks"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_brick"]
@@ -13,13 +13,13 @@ collision_mask = 0
 script = ExtResource("1_brick")
 pierce_power = 1
 drop = "scrap"
-debris_color = Color(0.902, 0.286, 0.49, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_brick")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_tex")
+vframes = 4
 
 [node name="Cracks" type="Sprite2D" parent="."]
 visible = false

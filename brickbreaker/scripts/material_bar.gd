@@ -3,7 +3,7 @@ extends Container
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Icons = preload("res://assets/sprites/materials.png")
-const ICON_SIZE := 10
+const ICON_SIZE := 12
 
 var _labels := {}
 

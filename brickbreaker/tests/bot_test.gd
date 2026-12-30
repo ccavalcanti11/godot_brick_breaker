@@ -10,6 +10,7 @@ extends SceneTree
 ##   ... -- play 4 7 1 2 items=sniper:3,patch:2  (the same with consumables)
 
 const Skills = preload("res://scripts/skills.gd")
+const MaterialBar = preload("res://scripts/material_bar.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
@@ -66,6 +67,9 @@ func _initialize() -> void:
 		await _check_chest_aim()
 		await _check_hearts()
 		await _check_materials()
+		_check_old_brass()
+		await _check_brick_identity()
+		await _check_brick_blocks()
 		await _check_crafting()
 		await _check_weapons()
 		await _check_brick_power()
@@ -589,8 +593,8 @@ func _check_materials() -> void:
 	await tap("launch_ball")
 	await tap("player_hit")
 	check(game.state == 4, "the ball can be launched again at the chest")
-	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "purple bricks give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
-	check(game.found.get("brass", 0) > 0 and game.found["brass"] < count[500], "some golden bricks give brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
+	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "crystal clusters give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
+	check(game.found.get("brass", 0) == count[500], "every gearbox gives brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
 	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50 + 5 * count[200], "the chest adds gold and material")
 	Inventory.clear()
 	game = await open_stage(1)
@@ -599,9 +603,71 @@ func _check_materials() -> void:
 		brick.hit(9)
 	game._end_stage(false)
 	await frames(3)
-	check(game.found == {"scrap": 5}, "red bricks give scrap and nothing else")
+	check(game.found == {"scrap": 5}, "scrap bales give scrap and nothing else")
 	check(Inventory.amount("scrap") == 5 and Inventory.amount("gold") == 0 and Inventory.stages_cleared == 0, "losing keeps the material but gives no chest")
 	Inventory.clear()
+
+## A save from before gearboxes always gave brass keeps its worth at the new prices.
+func _check_old_brass() -> void:
+	Inventory.amounts = {"scrap": 20, "brass": 4}
+	Inventory._convert(2)
+	check(Inventory.amounts == {"scrap": 20, "brass": 7}, "brass in an old save is raised to the new prices %s" % Inventory.amounts)
+	Inventory._convert(3)
+	check(Inventory.amount("brass") == 7, "but only once")
+	Inventory.amounts = {}
+	Inventory.crafted = {"weapon/1": 9}
+	Inventory._convert(1)
+	check(Inventory.crafted == {"weapon/3": 9} and Inventory.amounts.is_empty(), "the oldest saves still get their hammer back")
+	Inventory.clear()
+
+## Every brick fills its block, so the player sees where the ball bounces, and neighbours of a type look different.
+func _check_brick_blocks() -> void:
+	for stage in [1, 2, 3]:
+		var game := await open_stage(stage)
+		var holes := []
+		var repeats := 0
+		var bricks: Array = game.level.get_node("Bricks").get_children()
+		for brick in bricks:
+			var sprite: Sprite2D = brick.get_node("Sprite2D")
+			var size: Vector2 = brick.get_node("CollisionShape2D").shape.size
+			var image := sprite.texture.get_image()
+			if sprite.get_rect().size != size:
+				holes.append("size of %s" % brick.name)
+			for y in range(1, image.get_height() - 1):
+				for x in range(1, image.get_width() - 1):
+					var corner: bool = x % int(size.x) in [0, int(size.x) - 1] and y % int(size.y) in [0, int(size.y) - 1]
+					if image.get_pixel(x, y).a < 1.0 and not corner and not brick.scene_file_path in holes:
+						holes.append(brick.scene_file_path)
+			for other in bricks:
+				var way: Vector2 = (other.position - brick.position).abs()
+				if other.scene_file_path == brick.scene_file_path and other.get_node("Sprite2D").frame_coords.y == sprite.frame_coords.y and way.length() in [16.0, 32.0] and (way.x == 0.0 or way.y == 0.0) and way != Vector2(0, 32):
+					repeats += 1
+		check(holes.is_empty(), "every brick of stage %d fills the block the ball hits %s" % [stage, holes])
+		check(repeats == 0, "no two neighbours of a type look the same in stage %d (%d)" % [stage, repeats])
+
+## A brick shows what it drops (rule B9): it has the colours of its item and breaks into pieces of it.
+func _check_brick_identity() -> void:
+	var game := await open_stage(3)
+	for points in [250, 500, 200]:
+		var brick: Node = _find_bricks(game, points)[0]
+		var item := MaterialBar.icon(brick.drop)
+		var item_colors := _get_colors(item.atlas.get_image().get_region(item.region))
+		var brick_colors := _get_colors(brick.get_node("Sprite2D").texture.get_image())
+		check(item_colors.all(func(color): return color in brick_colors), "the brick with %s has every colour of the item" % brick.drop)
+		var texture: Texture2D = game.DEBRIS[brick.drop]["texture"]
+		brick.hit(9)
+		check(game.level.get_children().any(func(node): return node is CPUParticles2D and node.texture == texture), "and breaks into pieces of it")
+	_equip()
+	Inventory.clear()
+
+func _get_colors(image: Image) -> Array:
+	var colors := []
+	for y in image.get_height():
+		for x in image.get_width():
+			var color := image.get_pixel(x, y)
+			if color.a > 0.0 and not color.to_html(false) in colors:
+				colors.append(color.to_html(false))
+	return colors
 
 func _check_crafting() -> void:
 	# What a player can pay for after clearing each stage once, with everything saved up
@@ -785,7 +851,7 @@ func _check_loadout() -> void:
 	Skills.clear()
 	parts.equip("back", 0)
 	check(parts.get_usable_places() == [0] and "weapon/1" in parts.get_choices(0), "without the extra slots, their weapons can go in the one that is left")
-	Inventory.amounts = {"scrap": 200, "crystal": 50, "brass": 9, "gold": 200}
+	Inventory.amounts = {"scrap": 200, "crystal": 50, "brass": 14, "gold": 200}
 	parts.craft_weapon("weapon/3", 0)
 	check(parts.loadout == ["weapon/3", "weapon/1", "weapon/1/2"] and "weapon/1/3" in parts.get_choices(0), "with one slot, a new weapon puts the other one away and it can be picked again")
 	Inventory.crafted["weapon/3"] = 1
@@ -979,18 +1045,18 @@ func _check_boss() -> void:
 		await physics_frame
 	check(game.state == 1 and game.level.bricks_left == 0 and game.level.get_node("Bricks").get_child_count() == 0, "broken bricks stay broken in the boss fight")
 	_beat(boss)
-	check(Inventory.amount("boss_part") == 1, "beating the boss gives a boss part")
+	check(Inventory.amount("boss_part") == 1, "beating the boss gives its jaw")
 	while boss._sprite.visible:
 		await physics_frame
 	check(get_nodes_in_group("boss_piece").size() > 10, "the boss bursts into pieces")
 	var layers := get_nodes_in_group("boss_particles").map(func(particles): return particles.z_index)
 	check(-1 in layers and 1 in layers, "its particles fly both behind and in front of it")
-	Inventory.add_all({"scrap": 25, "brass": 4, "gold": 0})
+	Inventory.add_all({"scrap": 25, "brass": 7, "gold": 0})
 	check(parts.can_craft("weapon", 4), "and with it the maul can be crafted")
 	parts.craft("weapon", 4)
 	Inventory.crafted["weapon/4"] = 0
-	Inventory.add_all({"scrap": 8, "brass": 1, "gold": 15})
-	check(Inventory.amount("boss_part") == 0 and parts.can_craft("weapon", 4), "but repairing it takes no other boss part")
+	Inventory.add_all({"scrap": 8, "brass": 2, "gold": 15})
+	check(Inventory.amount("boss_part") == 0 and parts.can_craft("weapon", 4), "but repairing it takes no other jaw")
 	_equip()
 	await _open_chest(game)
 	check(game.chest._sprite.texture.resource_path.ends_with("boss_chest.png"), "the boss leaves its own chest")
@@ -1451,14 +1517,12 @@ func _check_loading() -> void:
 ## Every picture in the game uses only the colours in assets/palette.hex, with no half-transparent pixels.
 func _check_palette() -> void:
 	const FOLDER := "res://assets/sprites/"
-	const WAITING := ["brick-1.png", "purple_brick.png", "armoured_brick.png", "bomb_brick.png", "coin_brick.png",
-		"solid_brick.png", "brick_cracks.png", "materials.png"] # They get new drawings soon
 	const UNUSED := ["paddle.png", "robot-attack-anim.png", "robot-idle-anim-2.png", "robot-idle-anim-3.png"]
 	var palette := FileAccess.get_file_as_string("res://assets/palette.hex").split("\n", false)
 	check(palette.size() == 42, "the palette has 42 colours (%d)" % palette.size())
 	var wrong := []
 	for file in DirAccess.get_files_at(FOLDER):
-		if not file.ends_with(".png") or file in WAITING or file in UNUSED:
+		if not file.ends_with(".png") or file in UNUSED:
 			continue
 		var image := Image.new()
 		image.load_png_from_buffer(FileAccess.get_file_as_bytes(FOLDER + file))

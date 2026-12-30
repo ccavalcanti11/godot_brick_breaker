@@ -81,6 +81,9 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B7.** Each world adds about two materials, two or three bricks and one boss part. | Guideline |
 | **B8.** The ball always goes through coin blocks, with every weapon and also the starting bat. | Decided |
 | **B9.** A brick shows what it drops. The brick, its broken pieces and the item share one shape and one set of colours. | Decided |
+| **B10.** Every brick looks like a brick: a full rectangle with a dark edge exactly where the ball bounces. The material is drawn inside it. | Decided |
+| **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and a stage always looks the same. | Decided |
+| **B12.** What a brick shows always drops. A rare material comes from fewer bricks and higher prices, not from luck. | Decided |
 
 ## 4. Stages
 
@@ -201,6 +204,12 @@ them. In one sentence: bright, outlined machines on a dark workshop wall, where 
 | **V13.** Smooth curves by hand and only inside the sprite. Outer edges stay hard. | Guideline |
 | **V14.** Objects and effects never fade by turning see-through. They break up, shrink or change colour. | Decided |
 | **V15.** Filled in with black, each brick, item and enemy is still recognizable. | Guideline |
+| **V48.** At least one piece inside a brick has the shape of the item it drops. | Guideline |
+| **V49.** Two materials never share both a shape and a colour. Brass is always a gear and gold is always a coin. | Guideline |
+| **V51.** A brick that gives nothing shows nothing to collect. | Guideline |
+| **V52.** A steel plate on one side of a brick means that side is protected. | Guideline |
+| **V53.** Gear shows its main material on the part that does the work, such as the hammer's head. | Guideline |
+| **V54.** Each material is one item, whichever brick it came from. | Guideline |
 
 What the colours mean (V6):
 
@@ -317,9 +326,7 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| Red and purple bricks differ only by colour and brightness | B2 |
-| The golden brick looks like a gold bar and drops brass. Gold comes from a green block | B9 |
-| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V47 |
+| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V54 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
@@ -334,8 +341,6 @@ is built.
 3. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
 4. **World 2's boss:** the Compressor, with three phases.
 5. **Quiet moments:** a magnet pulse to bend the ball.
-6. **Bricks and materials that match:** new drawings, and the names, drops and prices that go with them. Carlos
-   asked for this rework. The proposal goes in the style guide, and building it waits for Carlos's go.
 
 World 2 will be blue (**decided**). The rest of the World 2 proposal still needs a go.
 
@@ -360,6 +365,8 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | Bricks are full blocks with a clear edge, and each type has a few drawings (B10, B11) |
+| 2026-12-30 | Go for the new bricks and materials of World 1: scrap bales, crystal clusters, gearboxes and coin stacks. Gearboxes always give brass, and brass prices rise to match (B12) |
 | 2026-12-30 | A brick must reflect the item it drops (B9). The bricks and materials get a rework, after a study of games built on resources |
 | 2026-12-30 | The style guide is approved: its look, the lit eyes for the robot, the red ball with a pale gold rim, and a second font for sentences (V1 to V47) |
 | 2026-12-30 | The ball always goes through coin blocks, whatever weapon is equipped (B8) |

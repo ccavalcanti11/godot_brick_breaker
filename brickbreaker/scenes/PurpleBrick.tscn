@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b54v6fymjy1yg"]
 
 [ext_resource type="Script" uid="uid://ghvtia7gs8k3" path="res://scripts/brick.gd" id="1_brick"]
-[ext_resource type="Texture2D" uid="uid://byww0nbfjr667" path="res://assets/sprites/purple_brick.png" id="2_tex"]
+[ext_resource type="Texture2D" uid="uid://byww0nbfjr667" path="res://assets/sprites/crystal_cluster.png" id="2_tex"]
 [ext_resource type="Texture2D" uid="uid://cx2i5ht2qwjs0" path="res://assets/sprites/brick_cracks.png" id="3_cracks"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_brick"]
@@ -15,13 +15,13 @@ health = 2
 points = 250
 pierce_power = 2
 drop = "crystal"
-debris_color = Color(0.42, 0.36, 0.72, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_brick")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_tex")
+vframes = 3
 
 [node name="Cracks" type="Sprite2D" parent="."]
 visible = false

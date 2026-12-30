@@ -40,13 +40,14 @@ carried one takes over. A swap waits for the swing to end, and does not shorten 
 ### The first items
 
 Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and brass from stage 3.
+One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each item that needs brass costs 32.
 
 | After | Items | What they are for |
 |---|---|---|
 | Stage 1 | Spiked bat (boss x3), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
-| The Crusher | Crusher maul (boss x4, goes through red and purple bricks) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no boss part |
+| The Crusher | Crusher maul (boss x4, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
 
@@ -140,17 +141,23 @@ Lives per stage and the number of stages are constants in `scripts/game_manager.
 
 ## Bricks: `scenes/*Brick.tscn`
 
-Each brick type has its own `health`, `points`, `breakable`, `debris_color`, `drop` and `drop_chance`.
-`drop` is the only material the brick can give, matching its color: scrap from red, crystal from
-purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half the time.
+Each brick type has its own `health`, `points`, `breakable`, `debris_color` and `drop`.
+`drop` is the only material the brick can give, and it always gives it: scrap from scrap bales (`Brick`), crystal
+from crystal clusters (`PurpleBrick`), brass from gearboxes (`ArmouredBrick`) and gold from coin stacks (`CoinBrick`).
+
+A brick breaks into pieces of its material. `DEBRIS` in `scripts/game.gd` sets how they fly: `speed`, `spread`
+(degrees around straight up), `gravity`, `spin` and `time`. `debris_color` is for bricks that give no material.
+
+The picture of a brick has one row for each drawing of its type, and the scene's `vframes` says how many. To add a
+drawing, add a row. `level.gd` picks them so that neighbours differ, and always the same way for a stage.
 
 A bomb brick has `blast_damage` (2): what it deals to every brick around it. A coin block has
 `drop_count` (5): the gold it gives.
 
-`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (red: 1, purple: 2).
+`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (scrap bale: 1, crystal cluster: 2).
 At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the default) no weapon is enough. Hits to break each brick:
 
-| Weapon | Coin block | Red | Purple | Golden |
+| Weapon | Coin stack | Scrap bale | Crystal cluster | Gearbox |
 |---|---|---|---|---|
 | Starting bat | goes through | 1 | 2 | 3 |
 | Spiked bat, Long blade | goes through | goes through | 2 | 3 |
@@ -206,7 +213,7 @@ parry (`return_speed` 380).
 ## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
-`B` basic, `P` purple, `A` armoured, `X` bomb, `C` coin, `S` solid (cannot break), `.` empty.
+`B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `.` empty.
 A row that starts with `~` slides from side to side. A full row is 12 letters wide.
 `Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
 

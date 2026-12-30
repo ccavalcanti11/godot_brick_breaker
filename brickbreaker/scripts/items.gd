@@ -28,7 +28,7 @@ const ITEMS := {
 			"hits": 4, "saw_damage": 1, "boss_damage": 2,
 			"cost": {"scrap": 4, "crystal": 2, "gold": 4}},
 		{"id": "sniper", "name": "Sniper ball", "frame": 2, "carry": 3, "color": "4cc9f0",
-			"info": "A fast shot along a line, through every brick\nBest for golden bricks   Boss: +10 damage",
+			"info": "A fast shot along a line, through every brick\nBest for gearboxes   Boss: +10 damage",
 			"hits": 1, "boss_damage": 10,
 			"cost": {"crystal": 4, "gold": 6}},
 	],
