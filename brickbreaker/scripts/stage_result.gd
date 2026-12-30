@@ -11,7 +11,7 @@ const Skills = preload("res://scripts/skills.gd")
 @onready var _retry: Button = $Center/VBoxContainer/RetryButton
 @onready var _stages: Button = $Center/VBoxContainer/StagesButton
 
-func show_result(won: bool, seconds: float, swings: int, parries: int, found: Dictionary, chest: Dictionary) -> void:
+func show_result(won: bool, seconds: float, swings: int, parries: int, found: Dictionary, chest: Dictionary, items: Array[Dictionary] = []) -> void:
 	var has_next := won and GameManager.has_next_level()
 	if not won:
 		_title.text = "GAME OVER"
@@ -23,6 +23,8 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, parries]
 	_show_loot(_found, $Center/VBoxContainer/FoundTitle, found)
 	_show_loot(_chest, $Center/VBoxContainer/ChestTitle, chest)
+	for item in items:
+		$Center/VBoxContainer/ChestTitle.text += "   +1 %s" % item["name"]
 	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else "WORKSHOP"
 	_next.visible = has_next
 	$Center/VBoxContainer/SkillsButton.text = Skills.button_text()

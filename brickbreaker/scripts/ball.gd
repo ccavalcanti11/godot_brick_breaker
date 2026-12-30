@@ -3,8 +3,11 @@ extends CharacterBody2D
 ## That keeps every bounce exact and stops it from sticking to the robot.
 
 signal blocked # The ball bounced off the robot's body
+signal special_struck(brick: Node2D) # A special ball hit a brick or the boss
 
 const PLAYER_LAYER := 3
+const Items = preload("res://scripts/items.gd")
+const SAW_TURNED_FRAME := 5 # In items.png
 const RageTexture = preload("res://assets/sprites/rage_ball.png")
 
 @export var speed := 270.0
@@ -15,6 +18,7 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 @export var max_angle := 75.0 # Largest angle from vertical, avoids endless flat bounces
 @export var boost_fade_time := 1.0 # Seconds for a swing's extra speed to fade away
 @export var pierce_boss_bonus := 2 # Multiplies the damage to the boss during Pierce
+@export var sniper_speed := 2.2 # Multiplies the speed during a sniper shot
 @export var bounces_before_nudge := 14 # Bounces without progress before the path is changed
 
 # Deformation when the bat hits, as ball length along its path (1 = round)
@@ -39,6 +43,12 @@ var piercing := false: # While on, the ball smashes through bricks without bounc
 	set(value):
 		piercing = value
 		_update_color()
+
+var item := {} # The special ball this is now (see items.gd), or empty
+
+var _item_hits := 0 # How many more hits it stays special
+var _normal_texture: Texture2D
+var _saw_time := 0.0
 
 var _time_since_increase := 0.0
 var _boost := 1.0
@@ -70,6 +80,39 @@ func aim_at(point: Vector2) -> void:
 func turn_to(dir: Vector2) -> void:
 	_set_direction(dir)
 
+## Turns the ball into one of the special balls. The next one takes the place of the last.
+func make_special(new_item: Dictionary) -> void:
+	if item.is_empty():
+		_normal_texture = _sprite.texture
+	item = new_item
+	_item_hits = item["hits"]
+	_sprite.texture = Items.icon(item["frame"])
+	_update_color()
+	if is_sniper():
+		_boost = sniper_speed
+		_boost_fade_rate = 0.0
+
+func end_special() -> void:
+	if item.is_empty():
+		return
+	if is_sniper():
+		_boost = 1.0 # So it can be returned
+	item = {}
+	_sprite.texture = _normal_texture
+	_update_color()
+
+func is_sniper() -> bool:
+	return item.get("id", "") == "sniper"
+
+## Uses up one hit of a special ball. The stage deals the damage around it.
+func _strike_special(body: Node2D) -> void:
+	if item.is_empty():
+		return
+	special_struck.emit(body)
+	_item_hits -= 1
+	if _item_hits <= 0:
+		end_special()
+
 func current_speed() -> float:
 	return speed * _boost
 
@@ -77,6 +120,9 @@ func _physics_process(delta: float) -> void:
 	if not launched:
 		return
 	_gain_speed(delta)
+	if item.get("id", "") == "saw": # The blade turns
+		_saw_time += delta
+		_sprite.texture.region.position.x = Items.ICON_SIZE * (item["frame"] if fmod(_saw_time, 0.08) < 0.04 else SAW_TURNED_FRAME)
 
 	var motion := direction * current_speed() * delta
 	for i in 4: # A fast ball can touch several things in one frame
@@ -103,10 +149,15 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		_bounce_off_boss(body, collision.get_normal())
 		return
 
-	if piercing and body.has_method("hit") and body.breakable:
+	if (piercing or is_sniper()) and body.has_method("hit") and body.breakable:
 		add_collision_exception_with(body)
+		_idle_bounces = 0
 		body.hit(body.health)
+		if not is_sniper(): # A sniper shot ends at the first thing it cannot go through
+			_strike_special(body)
 		return
+	if is_sniper():
+		end_special()
 
 	var new_direction := direction.bounce(collision.get_normal())
 	_idle_bounces += 1
@@ -117,6 +168,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 			body.hit(swing_damage + bonus_damage)
 			bonus_damage = 0
 			_update_color()
+			_strike_special(body)
 		else:
 			body.hit()
 	else:
@@ -149,9 +201,13 @@ func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
 	if direction.dot(normal) >= 0.0:
 		return # The boss moved into a ball that was already leaving
 	_idle_bounces = 0
-	if boss.hit((swing_damage + bonus_damage) * boss_damage * (pierce_boss_bonus if piercing else 1)):
+	var damage := (swing_damage + bonus_damage) * boss_damage * (pierce_boss_bonus if piercing else 1)
+	if boss.hit(damage + item.get("boss_damage", 0)):
 		bonus_damage = 0
 		_update_color()
+		_strike_special(boss)
+	elif is_sniper():
+		end_special()
 	_set_direction(direction.bounce(normal))
 
 ## Blocking always sends the ball up. Where it lands and how the robot moves set the angle.
@@ -187,7 +243,7 @@ func _update_color() -> void:
 	if piercing:
 		_sprite.modulate = Color(0.5, 1.5, 3.0)
 	elif bonus_damage > 0:
-		_sprite.modulate = Color(3.0, 3.0, 2.0)
+		_sprite.modulate = Color(3.0, 3.0, 2.0) if item.is_empty() else Color(1.5, 1.5, 1.2) # A special ball stays recognizable
 	else:
 		_sprite.modulate = Color.WHITE
 

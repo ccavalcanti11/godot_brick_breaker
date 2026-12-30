@@ -1,17 +1,21 @@
 extends Control
 ## The workshop. Left and right look through the items of a slot. An item the player owns
 ## is equipped at once. Enter crafts one they don't, or repairs a worn weapon.
+## The last two rows are the consumables to carry (see items.gd). Enter makes one more.
 
 const Inventory = preload("res://scripts/inventory.gd")
+const Items = preload("res://scripts/items.gd")
 
 @onready var _rows := {
 	"weapon": $Rows/WeaponButton, "armour": $Rows/ArmourButton,
 	"head": $Rows/HeadButton, "arms": $Rows/ArmsButton,
 	"legs": $Rows/LegsButton, "core": $Rows/CoreButton,
+	"ball": $Rows/BallButton, "repair": $Rows/RepairButton,
 }
 @onready var _info: Label = $Info
 @onready var _cost: HBoxContainer = $Cost
 @onready var _action: Label = $Action
+@onready var _item_icon: TextureRect = $ItemIcon
 @onready var _durability: Label = $Durability
 @onready var _durability_bar: ColorRect = $DurabilityBar
 
@@ -20,6 +24,7 @@ var _shown := {} # The item each row is showing, which may not be crafted yet
 
 func _ready() -> void:
 	_shown = RobotParts.equipped.duplicate()
+	_shown.merge(Items.selected)
 	for slot in _rows:
 		_rows[slot].pressed.connect(_craft.bind(slot))
 		_rows[slot].focus_entered.connect(_select.bind(slot))
@@ -44,6 +49,12 @@ func _select(slot: String) -> void:
 	_refresh()
 
 func _change(slot: String, step: int) -> void:
+	if slot in Items.SLOTS:
+		_shown[slot] = wrapi(_shown[slot] + step, 0, Items.ITEMS[slot].size())
+		Items.select(slot, _shown[slot])
+		Sfx.play("block")
+		_refresh()
+		return
 	_shown[slot] = wrapi(_shown[slot] + step, 0, RobotParts.PARTS[slot].size())
 	if RobotParts.is_ready(slot, _shown[slot]):
 		RobotParts.equip(slot, _shown[slot])
@@ -51,14 +62,39 @@ func _change(slot: String, step: int) -> void:
 	_refresh()
 
 func _craft(slot: String) -> void:
-	Sfx.play("craft" if RobotParts.craft(slot, _shown[slot]) else "clank")
+	var done: bool = Items.craft(Items.get_selected(slot)) if slot in Items.SLOTS else RobotParts.craft(slot, _shown[slot])
+	Sfx.play("craft" if done else "clank")
 	_refresh()
 
 func _refresh() -> void:
-	for slot in _rows:
+	for slot in RobotParts.SLOTS:
 		var item: Dictionary = RobotParts.PARTS[slot][_shown[slot]]
 		_rows[slot].text = "%s: < %s >" % [slot, item["name"]]
 		_rows[slot].modulate = Color.WHITE if RobotParts.is_owned(slot, _shown[slot]) else Color(1, 1, 1, 0.6)
+	for slot in Items.SLOTS:
+		var item := Items.get_selected(slot)
+		_rows[slot].text = "%s: < %s x%d >" % [slot, item["name"], Items.amount(item["id"])]
+		_rows[slot].modulate = Color.WHITE if Items.amount(item["id"]) > 0 else Color(1, 1, 1, 0.6)
+	_item_icon.visible = _slot in Items.SLOTS
+	if _slot in Items.SLOTS:
+		_show_item(Items.get_selected(_slot))
+	else:
+		_show_part()
+	_show_durability()
+	$Materials.show_owned()
+	$RobotVisual.refresh(_shown)
+
+func _show_item(item: Dictionary) -> void:
+	_item_icon.texture = Items.icon(item["frame"])
+	_info.text = item["info"]
+	_cost.show_cost(item["cost"])
+	_action.text = "Carrying %d of %d. " % [Items.amount(item["id"]), item["carry"]]
+	if Items.is_full(item):
+		_action.text += "In a stage: %s" % Items.KEYS[_slot]
+	else:
+		_action.text += "Enter: make one" if Items.can_craft(item) else "Not enough materials"
+
+func _show_part() -> void:
 	var index: int = _shown[_slot]
 	var part: Dictionary = RobotParts.PARTS[_slot][index]
 	_info.text = part["info"]
@@ -70,9 +106,6 @@ func _refresh() -> void:
 		_action.text = "Equipped" if RobotParts.is_ready(_slot, index) else "Broken"
 		if RobotParts.is_worn(_slot, index):
 			_action.text += ". Enter: repair" if can_pay else ". Not enough materials to repair it"
-	_show_durability()
-	$Materials.show_owned()
-	$RobotVisual.refresh(_shown)
 
 ## How many hits the weapon in the robot's hands has left. One not crafted yet shows a full bar.
 func _show_durability() -> void:

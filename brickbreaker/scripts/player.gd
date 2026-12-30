@@ -112,6 +112,15 @@ func take_hit() -> bool:
 		broke_down.emit()
 	return true
 
+## A repair item. Returns false if there is nothing to repair.
+func repair(count: int, safe_seconds := 0.0) -> bool:
+	if hearts == 0 or hearts >= max_hearts:
+		return false
+	hearts = mini(hearts + count, max_hearts)
+	_safe_time_left = maxf(_safe_time_left, safe_seconds)
+	hearts_changed.emit(hearts)
+	return true
+
 func refill_hearts() -> void:
 	hearts = max_hearts
 	hearts_changed.emit(hearts)
@@ -255,6 +264,10 @@ func _hit_junk(junk: Node2D) -> void:
 		junk.smash()
 	_swing_effect.hit(junk.global_position, 0.0, parried)
 	junk_hit.emit(junk.global_position, parried)
+
+## Where a sniper shot goes: exactly along the aiming line, wherever the bat meets the ball.
+func get_sniper_direction() -> Vector2:
+	return Vector2.UP.rotated(deg_to_rad(_get_swing_angle(0.0)))
 
 ## `offset` is where the ball meets the bat, from -1 (left end) to 1 (right end).
 ## Moving aims to that side. Standing still sends the ball straight up from the middle,

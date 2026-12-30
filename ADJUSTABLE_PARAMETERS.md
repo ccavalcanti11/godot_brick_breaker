@@ -39,6 +39,23 @@ Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and bras
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 
+## Special balls and repairs: `scripts/items.gd`
+
+`ITEMS` lists the consumables. The player carries one kind of special ball (Q) and one kind of repair (E).
+Q loads the bat, and the next swing that hits turns the ball special. Items used in a lost stage come back.
+
+| Value | What it does |
+|---|---|
+| `carry` | Most the player can own, and so the most in one stage (3 balls, 2 patch kits, 1 overhaul kit) |
+| `cost` | Materials for one |
+| `hits` | How many hits the ball stays special (saw: 4) |
+| `boss_damage` | Added to a hit on the boss: explosive 6, saw 2 for each hit, sniper 10 |
+| `blast_damage` / `blast_radius` | Explosive ball: 2 damage to every brick with its middle within 52 pixels |
+| `saw_damage` | Damage to the bricks touching the one the saw hits |
+| `hearts` / `safe_time` | Hearts a repair gives back, and seconds when nothing can hurt the robot after it |
+
+`GIFTS` are the items in each stage's chest. `sniper_speed` (2.2) in `scenes/Ball.tscn` multiplies the speed of a sniper shot.
+
 ## Robot: `scenes/Player.tscn`
 
 | Parameter | Default | What it does |
@@ -138,4 +155,5 @@ godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rul
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2  # the boss, seed 7, weapon 1, armour 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 head=1 defend clumsy  # more items, and a bot that plays worse
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 items=sniper:3,patch:2  # with consumables
 ```
