@@ -8,6 +8,7 @@ const Inventory = preload("res://scripts/inventory.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
+const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
@@ -49,6 +50,7 @@ var _loot_in_air := {}
 var _loot_pieces_left := 0
 var _shake := 0.0
 var _pierce_timer: Tween
+var _landing_marker: Node2D # Only with a radar
 
 @onready var player = $Player
 @onready var ball_container = $BallContainer
@@ -70,6 +72,9 @@ func _ready() -> void:
 	ui.update_hearts(player.hearts, player.max_hearts)
 	ui.update_materials()
 	ui.update_weapon()
+	if RobotParts.get_stat("radar"):
+		_landing_marker = LandingMarker.new()
+		add_child(_landing_marker)
 	_load_level(GameManager.current_level)
 	_give_ball()
 
@@ -107,6 +112,8 @@ func _give_ball() -> void:
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
+	if _landing_marker:
+		_landing_marker.follow(main_ball if state == State.PLAYING else null, player)
 	if level.boss:
 		level.boss.active = state == State.PLAYING
 	if is_instance_valid(main_ball) and not main_ball.launched:

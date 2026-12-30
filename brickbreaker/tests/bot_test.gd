@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd            (rule checks)
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  (bot plays stage 2)
 ##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
+##   ... -- play 4 7 1 2 head=1 defend clumsy  (other items, and how the bot plays)
 
 const Inventory = preload("res://scripts/inventory.gd")
 
@@ -27,6 +28,9 @@ func _initialize() -> void:
 		if args.size() >= 5:
 			_give_item("weapon", int(args[3]))
 			_give_item("armour", int(args[4]))
+		for arg in args.slice(5): # Such as head=1
+			if "=" in arg:
+				_give_item(arg.get_slice("=", 0), int(arg.get_slice("=", 1)))
 		await _play_stage(int(args[1]))
 	else:
 		await _check_no_swing_before_launch()
@@ -51,6 +55,7 @@ func _initialize() -> void:
 		await _check_unlocking()
 		await _check_boss()
 		await _check_defence()
+		await _check_radar()
 		await _check_bombs()
 		await _check_sliding_row()
 		await _check_last_bricks()
@@ -248,12 +253,10 @@ func _check_parts() -> void:
 	_equip(1, 1, 1, 1)
 	var game := await open_stage(1)
 	var player: Node2D = game.player
-	check(player.max_speed == 400.0 and player._acceleration == 900.0, "legs change speed and acceleration")
-	check(player._reach == 1.3 and player._hit_cooldown == 0.65, "arms change reach and time between swings")
-	check(player._parry_window == 0.09 and player._hit_boost == 1.3, "the head changes parry window and boost")
+	check(player.max_speed == 420.0 and player._acceleration == 1200.0, "legs change speed and acceleration")
+	check(player._reach == 1.3 and player._hit_cooldown == 0.6, "arms change reach and time between swings")
+	check(player._parry_window == 0.09, "the visor makes a parry easier")
 	await tap("launch_ball")
-	game._add_charge(0.1)
-	check(is_equal_approx(game._charge, 0.08), "the core changes how fast the bar fills")
 	for i in 12:
 		game._add_charge(0.1)
 	game.main_ball.global_position = Vector2(208, 120)
@@ -265,6 +268,8 @@ func _check_parts() -> void:
 	_equip(0, 0, 0, 2)
 	game = await open_stage(1)
 	await tap("launch_ball")
+	game._add_charge(0.1)
+	check(is_equal_approx(game._charge, 0.15), "the core changes how fast the bar fills")
 	for i in 7:
 		game._add_charge(0.1)
 	await tap("special_attack")
@@ -539,14 +544,38 @@ func _check_materials() -> void:
 	Inventory.clear()
 
 func _check_crafting() -> void:
+	# What a player can pay for after clearing each stage once, with everything saved up
+	var expected := {
+		1: ["weapon/1", "armour/1"],
+		2: ["weapon/1", "weapon/2", "armour/1", "head/1", "head/2", "arms/1", "arms/2", "legs/1", "legs/2"],
+	}
 	for stage in [1, 2, 3]:
 		var game := await open_stage(stage)
+		check(not parts.can_craft_new() or stage > 1, "nothing can be crafted before stage 1")
 		await tap("launch_ball")
 		for brick in game.level.get_node("Bricks").get_children():
 			if brick.breakable:
 				brick.hit(9)
 		await frames(3)
-	check(parts.craft("weapon", 1) and parts.craft("armour", 1), "clearing each stage once pays for the hammer and scrap plating, leaving %s" % Inventory.amounts)
+		var payable := []
+		var total := 0
+		for slot in parts.SLOTS:
+			for index in range(1, parts.PARTS[slot].size()):
+				total += 1
+				if parts.can_craft(slot, index):
+					payable.append("%s/%d" % [slot, index])
+		if stage == 3:
+			check(payable.size() == total, "every item can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
+		else:
+			check(payable == expected[stage], "after stage %d the player can craft %s, with %s" % [stage, payable, Inventory.amounts])
+		if stage == 1:
+			var before: Dictionary = Inventory.amounts.duplicate()
+			parts.craft("weapon", 1)
+			check(not parts.can_craft("armour", 1), "stage 1 pays for the spiked bat or the plating, not both")
+			Inventory.amounts = before
+			Inventory.crafted.clear()
+			parts.equipped["weapon"] = 0
+	check(parts.craft("weapon", 3) and parts.craft("armour", 1) and parts.craft("head", 1), "one pass pays for the hammer, scrap plating and visor, leaving %s" % Inventory.amounts)
 	_equip()
 	Inventory.clear()
 	gm.open_workshop()
@@ -557,26 +586,32 @@ func _check_crafting() -> void:
 	check(held.visible and held.frame == 0, "the robot in the workshop holds its weapon")
 	await _press_key(KEY_D)
 	check(held.frame == 1, "the robot holds the weapon the player is looking at")
-	check(durability.text == "Durability: 60 hits when new", "it says how long a weapon lasts before crafting it")
+	check(durability.text == "Durability: 50 hits when new", "it says how long a weapon lasts before crafting it")
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 0, "crafting needs enough materials")
-	Inventory.amounts = {"scrap": 35, "crystal": 12, "brass": 4, "gold": 60}
+	Inventory.amounts = {"scrap": 30, "gold": 20}
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 1 and Inventory.amount("scrap") == 5 and Inventory.amount("gold") == 0, "crafting pays the cost and equips the weapon")
-	check(durability.text == "Durability: 60 / 60 hits", "a crafted weapon starts with all its hits")
-	Inventory.crafted["weapon/1"] = 15
+	check(durability.text == "Durability: 50 / 50 hits", "a crafted weapon starts with all its hits")
+	Inventory.crafted["weapon/1"] = 10
 	current_scene._refresh()
 	var bar: ColorRect = current_scene.get_node("DurabilityBar")
-	check(durability.text == "Durability: 15 / 60 hits" and is_equal_approx(bar.get_node("Fill").size.x, (bar.size.x - 2.0) / 4.0), "a worn weapon shows the hits it has left")
-	Inventory.crafted["weapon/1"] = 60
-	check(not parts.can_craft("weapon", 1), "a new weapon cannot be crafted twice")
+	check(durability.text == "Durability: 10 / 50 hits" and is_equal_approx(bar.get_node("Fill").size.x, (bar.size.x - 2.0) / 5.0), "a worn weapon shows the hits it has left")
+	Inventory.crafted["weapon/1"] = 0
+	parts.equipped["weapon"] = 0
+	current_scene._refresh()
+	check(durability.text == "Durability: broken" and not parts.can_craft("weapon", 1), "a broken weapon says so, and a repair needs materials")
+	Inventory.amounts = {"scrap": 8, "gold": 5}
+	await _press_key(KEY_ENTER)
+	check(parts.equipped["weapon"] == 1 and parts.get_uses("weapon", 1) == 50 and Inventory.amount("scrap") == 0, "repairing costs less than a new one and equips it")
+	check(not parts.can_craft("weapon", 1), "a weapon like new cannot be repaired")
 	await _press_key(KEY_D)
 	check(parts.equipped["weapon"] == 1, "looking at an item does not equip it")
 	_equip()
 	Inventory.clear()
 
 func _check_weapons() -> void:
-	_give_item("weapon", 1)
+	_give_item("weapon", 3)
 	var game := await open_stage(1)
 	check(is_equal_approx(game.player._hit_cooldown, 0.7), "the hammer is slower to swing again")
 	await place_ball(game, Vector2(480, 200), Vector2.UP)
@@ -590,14 +625,15 @@ func _check_weapons() -> void:
 		await physics_frame
 	check(game.player._cooldown_left <= 0.28 + 0.001, "a swing that hits is ready again much sooner")
 	game = await open_stage(1)
-	Inventory.crafted["weapon/1"] = 1
+	Inventory.crafted["weapon/3"] = 1
 	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
 	await tap("player_hit")
 	while game.swings == 0:
 		await physics_frame
-	check(game.main_ball.swing_damage == 2 and game.main_ball.boss_damage == 2, "the hammer makes the ball stronger")
+	check(game.main_ball.swing_damage == 2 and game.main_ball.boss_damage == 3, "the hammer makes the ball stronger")
 	await frames(2)
 	check(parts.equipped["weapon"] == 0 and game.player._hit_cooldown == 0.5, "a worn out weapon breaks and the bat takes over")
+	check(parts.is_owned("weapon", 3) and not parts.is_ready("weapon", 3), "a broken weapon is kept, to be repaired")
 	_equip()
 	Inventory.clear()
 
@@ -626,7 +662,7 @@ func _check_boss() -> void:
 	game.main_ball.global_position = Vector2(boss.position.x, 145)
 	game.main_ball._set_direction(Vector2.UP)
 	await frames(10)
-	check(boss.health == boss.max_health - 5, "the hammer deals 4, and Pierce does not go through the boss")
+	check(boss.health == boss.max_health - 9, "Pierce doubles the damage to the boss and does not go through it (%d)" % (boss.max_health - boss.health))
 	game.main_ball.piercing = false
 	var bricks: Array = game.level.get_node("Bricks").get_children()
 	for brick in bricks:
@@ -679,7 +715,7 @@ func _check_defence() -> void:
 	var boss: Node2D = game.level.boss
 	await frames(60)
 	check(get_nodes_in_group("junk").is_empty() and game.player.hearts == 2 and boss.health == boss.max_health, "a swing smashes the junk")
-	check(parts.get_uses("weapon", 1) == 60 and game.swings == 0, "smashing junk does not wear the weapon")
+	check(parts.get_uses("weapon", 1) == 50 and game.swings == 0, "smashing junk does not wear the weapon")
 	game = await _defend_after(0)
 	boss = game.level.boss
 	var returned: Array = get_nodes_in_group("junk").filter(func(junk): return junk.returned)
@@ -691,11 +727,46 @@ func _check_defence() -> void:
 		await physics_frame
 	check(boss.health == boss.max_health - 1 and boss._safe_time_left == 0.0, "returned junk deals 1 damage and the ball can still hit")
 	check(game.player.hearts == 2, "returned junk never hurts the robot")
+	_give_item("head", 1)
+	game = await _defend_after(0)
+	boss = game.level.boss
+	for i in 60:
+		if boss.health < boss.max_health:
+			break
+		await physics_frame
+	check(boss.health == boss.max_health - 5, "with the visor, returned junk deals 5 damage")
 	_equip()
 	Inventory.clear()
 
 func _find_bricks(game: Node, points: int) -> Array:
 	return game.level.get_node("Bricks").get_children().filter(func(brick): return brick.points == points)
+
+func _check_radar() -> void:
+	var game := await open_stage(1)
+	check(game._landing_marker == null, "no landing mark without the radar helm")
+	_give_item("head", 2)
+	game = await open_stage(1)
+	var marker: Node2D = game._landing_marker
+	await place_ball(game, Vector2(400, 170), Vector2(1, 1.2))
+	await frames(2)
+	var marked := marker.position.x
+	check(marker.visible, "the radar helm marks where the ball will land")
+	game.player.global_position.x = 200.0
+	while game.main_ball.global_position.y < game.player.global_position.y - 60.0:
+		await physics_frame
+	check(absf(game.main_ball.global_position.x - marked) < 6.0, "the ball lands on the mark after a bounce off the wall (%.0f, %.0f)" % [game.main_ball.global_position.x, marked])
+	await place_ball(game, Vector2(320, 200), Vector2.UP)
+	await frames(2)
+	check(not marker.visible, "no mark while the ball rises")
+	game._end_stage(false)
+	await frames(3)
+	check(not marker.visible, "no mark after the stage ends")
+	_give_item("armour", 2)
+	game = await open_stage(1)
+	game.player.take_hit()
+	check(game.player._safe_time_left == 2.0, "brass plating keeps the robot safe for longer")
+	_equip()
+	Inventory.clear()
 
 func _check_bombs() -> void:
 	var game := await open_stage(3)
@@ -784,6 +855,7 @@ func _play_stage(number: int) -> void:
 	var trip := 0.0
 	var swings_seen := 0
 	var defends := OS.get_cmdline_user_args().has("defend")
+	var clumsy := OS.get_cmdline_user_args().has("clumsy") # Closer to a new player
 	var junk_distance := 90.0
 	var smashed := [0, 0]
 	game.player.junk_hit.connect(func(_at, parried):
@@ -803,8 +875,8 @@ func _play_stage(number: int) -> void:
 		var player: Node2D = game.player
 		var falling: bool = ball.direction.y > 0.0
 		if falling and not was_falling:
-			error = randf_range(-20.0, 20.0)
-			wants_swing = randf() < 0.9
+			error = randf_range(-1.0, 1.0) * (42.0 if clumsy else 20.0)
+			wants_swing = randf() < (0.8 if clumsy else 0.9)
 			swing_distance = randf_range(66.0, 125.0) # Early, late or just right
 		was_falling = falling
 		trip = 0.0 if game.swings != swings_seen else trip + 1.0 / 60.0

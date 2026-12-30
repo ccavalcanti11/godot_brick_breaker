@@ -6,11 +6,13 @@ signal finished
 
 const TRAIL := Color("ba6156")
 const PARRY_TRAIL := Color("ffe066")
-const WEAPONS := [Color("e8b27a"), Color("96a0b2"), Color("a88cff")] # Bat, hammer, blade
+const WEAPONS := [Color("e8b27a"), Color("d79a5c"), Color("a88cff"), Color("96a0b2")] # Bat, spiked bat, blade, hammer
+const NAILS := Color("c8d0de")
 const OUTLINE := Color("0c0810")
 const ARM := Color("73275c")
 const HANDS := [Color("de5c82"), Color("96a0b2"), Color("ffcc5c")] # One per arms part
-const HAMMER := 1
+const SPIKED := 1
+const HAMMER := 3
 const SHOULDER := Vector2(17, -25) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
@@ -88,6 +90,10 @@ func _draw() -> void:
 		draw_colored_polygon(outer + inner, _color)
 	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 4.0 * _arm_scale + 3.0)
 	draw_line(_point(head, 0.34), _point(head, 0.98), WEAPONS[_weapon], 4.0 * _arm_scale)
+	if _weapon == SPIKED:
+		var side := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 5.0 * _arm_scale
+		for depth in [0.66, 0.78, 0.9]:
+			draw_line(_point(head, depth) - side, _point(head, depth) + side, NAILS, 2.0)
 	if _weapon == HAMMER:
 		var across := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 10.0 * _arm_scale
 		var top := _point(head, 0.92)

@@ -27,8 +27,6 @@ signal broke_down # The last heart is gone
 @export var rage_grow_time := 0.2
 @export var rage_shrink_time := 0.5 # The arms shrink over the last moments of Rage
 
-# Damage
-@export var safe_time := 1.0 # Seconds after a hit when nothing can hurt the robot
 
 const BODY_RADIUS := 23.0
 const BODY_HEIGHT := 52.0
@@ -92,7 +90,7 @@ func take_hit() -> bool:
 	if raging or _safe_time_left > 0.0 or hearts == 0:
 		return false
 	hearts -= 1
-	_safe_time_left = safe_time
+	_safe_time_left = RobotParts.get_stat("safe_time")
 	Sfx.play("robot_hit")
 	hearts_changed.emit(hearts)
 	if hearts == 0:
@@ -211,7 +209,7 @@ func _hit_balls_in_reach() -> void:
 func _hit_junk(junk: Node2D) -> void:
 	var parried := _is_parry(junk)
 	if parried:
-		junk.send_back()
+		junk.send_back(RobotParts.get_stat("junk_damage"))
 	else:
 		junk.smash()
 	_swing_effect.hit(junk.global_position, 0.0, parried)

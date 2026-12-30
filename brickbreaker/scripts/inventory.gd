@@ -57,6 +57,7 @@ static func save_progress() -> void:
 	if not saving_enabled:
 		return
 	var file := ConfigFile.new()
+	file.set_value("progress", "version", 2)
 	file.set_value("progress", "amounts", amounts)
 	file.set_value("progress", "crafted", crafted)
 	file.set_value("progress", "stages_cleared", stages_cleared)
@@ -68,3 +69,7 @@ static func load_progress() -> void:
 		amounts = file.get_value("progress", "amounts", {})
 		crafted = file.get_value("progress", "crafted", {})
 		stages_cleared = file.get_value("progress", "stages_cleared", 0)
+		if not file.has_section_key("progress", "version"): # The spiked bat took the hammer's place
+			if crafted.has("weapon/1"):
+				crafted["weapon/3"] = crafted["weapon/1"]
+				crafted.erase("weapon/1")

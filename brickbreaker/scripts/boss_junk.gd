@@ -6,10 +6,10 @@ const BOSS_LAYER := 2
 
 @export var speed := 150.0
 @export var return_speed := 380.0
-@export var return_damage := 1 # Low, so the ball stays the main weapon
 
 var direction := Vector2.DOWN
 var returned := false
+var return_damage := 1
 
 func _physics_process(delta: float) -> void:
 	if returned:
@@ -27,7 +27,8 @@ func smash() -> void:
 	Sfx.play("brick_break")
 	queue_free()
 
-func send_back() -> void:
+func send_back(damage: int) -> void:
+	return_damage = damage
 	returned = true
 	speed = return_speed
 	collision_mask = BOSS_LAYER

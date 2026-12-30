@@ -21,6 +21,7 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, parries]
 	_show_loot(_found, $Center/VBoxContainer/FoundTitle, found)
 	_show_loot(_chest, $Center/VBoxContainer/ChestTitle, chest)
+	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else "WORKSHOP"
 	_next.visible = has_next
 	_next.text = "FIGHT THE BOSS" if GameManager.current_level + 1 == GameManager.BOSS_STAGE else "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button

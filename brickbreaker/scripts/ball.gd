@@ -14,6 +14,7 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 @export var max_speed := 440.0
 @export var max_angle := 75.0 # Largest angle from vertical, avoids endless flat bounces
 @export var boost_fade_time := 1.0 # Seconds for a swing's extra speed to fade away
+@export var pierce_boss_bonus := 2 # Multiplies the damage to the boss during Pierce
 @export var bounces_before_nudge := 14 # Bounces without progress before the path is changed
 
 # Deformation when the bat hits, as ball length along its path (1 = round)
@@ -125,11 +126,30 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		new_direction = new_direction.rotated(deg_to_rad([-20.0, 20.0].pick_random()))
 	_set_direction(new_direction)
 
+## Where the ball will be when it falls to a height, or null if something is in the way.
+func predict_landing(height: float) -> Variant:
+	var from := global_transform
+	var way := direction
+	for i in 6:
+		if way.y <= 0.0 or from.origin.y >= height:
+			return null
+		var motion := way * ((height - from.origin.y) / way.y)
+		var collision := KinematicCollision2D.new()
+		if not test_move(from, motion, collision):
+			return from.origin + motion
+		if collision.get_collider().is_in_group("player"):
+			return from.origin + collision.get_travel()
+		if collision.get_collider().has_method("hit"):
+			return null # A brick or the boss will change its path
+		from.origin += collision.get_travel()
+		way = way.bounce(collision.get_normal())
+	return null
+
 func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
 	if direction.dot(normal) >= 0.0:
 		return # The boss moved into a ball that was already leaving
 	_idle_bounces = 0
-	if boss.hit((swing_damage + bonus_damage) * boss_damage):
+	if boss.hit((swing_damage + bonus_damage) * boss_damage * (pierce_boss_bonus if piercing else 1)):
 		bonus_damage = 0
 		_update_color()
 	_set_direction(direction.bounce(normal))

@@ -1,6 +1,6 @@
 extends Control
 ## The workshop. Left and right look through the items of a slot. An item the player owns
-## is equipped at once, and Enter crafts one they don't.
+## is equipped at once. Enter crafts one they don't, or repairs a worn weapon.
 
 const Inventory = preload("res://scripts/inventory.gd")
 
@@ -45,7 +45,7 @@ func _select(slot: String) -> void:
 
 func _change(slot: String, step: int) -> void:
 	_shown[slot] = wrapi(_shown[slot] + step, 0, RobotParts.PARTS[slot].size())
-	if RobotParts.is_owned(slot, _shown[slot]):
+	if RobotParts.is_ready(slot, _shown[slot]):
 		RobotParts.equip(slot, _shown[slot])
 	Sfx.play("block")
 	_refresh()
@@ -61,16 +61,15 @@ func _refresh() -> void:
 		_rows[slot].modulate = Color.WHITE if RobotParts.is_owned(slot, _shown[slot]) else Color(1, 1, 1, 0.6)
 	var index: int = _shown[_slot]
 	var part: Dictionary = RobotParts.PARTS[_slot][index]
-	var uses := RobotParts.get_uses(_slot, index)
-	var worn: bool = uses >= 0 and uses < part["uses"]
 	_info.text = part["info"]
-	_cost.show_cost(part.get("cost", {}) if worn or not RobotParts.is_owned(_slot, index) else {})
-	if RobotParts.can_craft(_slot, index):
-		_action.text = "Equipped. Enter: make a new one" if worn else "Enter: craft"
-	elif not RobotParts.is_owned(_slot, index):
-		_action.text = "Not enough materials"
+	_cost.show_cost(RobotParts.get_cost(_slot, index))
+	var can_pay := RobotParts.can_craft(_slot, index)
+	if not RobotParts.is_owned(_slot, index):
+		_action.text = "Enter: craft" if can_pay else "Not enough materials"
 	else:
-		_action.text = "Equipped"
+		_action.text = "Equipped" if RobotParts.is_ready(_slot, index) else "Broken"
+		if RobotParts.is_worn(_slot, index):
+			_action.text += ". Enter: repair" if can_pay else ". Not enough materials to repair it"
 	_show_durability()
 	$Materials.show_owned()
 	$RobotVisual.refresh(_shown)
@@ -85,7 +84,7 @@ func _show_durability() -> void:
 		return
 	var owned := RobotParts.is_owned("weapon", index)
 	var left := RobotParts.get_uses("weapon", index) if owned else full
-	_durability.text = "Durability: %d / %d hits" % [left, full] if owned else "Durability: %d hits when new" % full
+	_durability.text = ("Durability: %d / %d hits" % [left, full] if left > 0 else "Durability: broken") if owned else "Durability: %d hits when new" % full
 	var fill: ColorRect = $DurabilityBar/Fill
 	fill.size.x = (_durability_bar.size.x - 2.0) * left / full
 	fill.color = Color("ff7a7a") if left <= 10 else Color("5fd38d") # Red like the weapon label during a stage

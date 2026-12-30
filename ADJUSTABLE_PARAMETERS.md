@@ -7,7 +7,8 @@ The screen is 640×360 and scales by whole numbers. Bricks sit on a 32×16 grid.
 ## Weapons, armour and robot parts: `scripts/robot_parts.gd`
 
 `BASE` holds the robot's normal stats, and `PARTS` lists the parts for each slot with only the
-stats they change, the materials to craft it (`cost`), and for weapons how many hits it lasts (`uses`).
+stats they change, the materials to craft it (`cost`), and for weapons how many hits it lasts (`uses`)
+and what a repair costs (`repair`). A worn out weapon is kept and can be repaired.
 A part's place in the list is also its frame in the slot's sprite sheet. The first of each slot is free.
 
 | Stat | Default | What it does |
@@ -23,7 +24,20 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `hearts` | 2 | Hits the robot's body can take before it loses a life |
 | `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
 | `boss_damage` | 1 | Multiplies that damage against the boss |
+| `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
+| `junk_damage` | 1 | Damage of boss junk sent back by a parry |
+| `radar` | false | Marks where the ball will land |
 | `weapon_reach` / `weapon_cooldown` | 1.0 | Multiply the arms' `swing_reach` and `swing_cooldown` |
+
+### The first items
+
+Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and brass from stage 3.
+
+| After | Items | What they are for |
+|---|---|---|
+| Stage 1 | Spiked bat (boss x3), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
+| Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
+| Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 
 ## Robot: `scenes/Player.tscn`
 
@@ -36,7 +50,6 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle while moving |
 | `still_angle_spread` | 35 | The same while standing still: the middle of the bat goes straight up, the ends this far to the side |
-| `safe_time` | 1 | Seconds after a hit when nothing can hurt the robot |
 | `rage_scale` | 1.35 | Size of the robot's body during Rage |
 | `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
 | `rage_speed` | 1.15 | Movement speed multiplier during Rage |
@@ -58,6 +71,7 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `max_angle` | 75 | Flattest angle allowed, in degrees from vertical |
 | `block_offset_influence` | 0.35 | How much the landing spot on the robot steers a block |
 | `block_velocity_influence` | 0.2 | How much the robot's movement steers a block |
+| `pierce_boss_bonus` | 2 | Multiplies the damage to the boss during Pierce |
 | `bounces_before_nudge` | 14 | Bounces without progress before the ball's path is changed |
 
 ## Stage rules: `scenes/Game.tscn`
@@ -95,8 +109,8 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `angry_factor` | 1.5 | Moves this much faster below half health |
 | `angry_attack_factor` | 2 | Throws this much more often below half health |
 
-`scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed and damage of junk knocked back by a
-parry (`return_speed` 380, `return_damage` 1).
+`scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
+parry (`return_speed` 380).
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 
@@ -123,4 +137,5 @@ From the `brickbreaker` folder:
 godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rules
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2  # the boss, seed 7, weapon 1, armour 2
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 head=1 defend clumsy  # more items, and a bot that plays worse
 ```
