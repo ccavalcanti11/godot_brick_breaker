@@ -7,9 +7,15 @@
 [ext_resource type="Texture2D" uid="uid://cnd6elcg80b5g" path="res://assets/sprites/robot_head.png" id="5_head"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_armour.png" id="6_armour"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_weapon.png" id="7_weapon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_back.png" id="8_back"]
 
 [node name="RobotVisual" type="Node2D"]
 script = ExtResource("1_script")
+
+[node name="Back" type="Sprite2D" parent="."]
+texture = ExtResource("8_back")
+offset = Vector2(0, -29)
+hframes = 2
 
 [node name="Legs" type="Sprite2D" parent="."]
 texture = ExtResource("2_legs")

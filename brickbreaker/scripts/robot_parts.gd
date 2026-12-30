@@ -3,7 +3,8 @@ extends Node
 ## which are equipped, and the stats they add up to.
 ## Every part trades one stat for another. Only weapons wear out.
 ##
-## The robot carries up to three weapons and holds one of them. The player can own several of
+## The robot starts with one weapon slot. A skill and the weapon rack add one each, and then
+## it carries several weapons and holds one of them. The player can own several of
 ## the same kind. Each is a key in Inventory.crafted with its own uses left: "weapon/1" is the
 ## first spiked bat, "weapon/1/2" the second. No key ("") is the starting bat, which is free.
 
@@ -14,9 +15,9 @@ const Skills = preload("res://scripts/skills.gd")
 const Items = preload("res://scripts/items.gd")
 const SAVE_PATH := "user://robot.cfg"
 const MOVED_WEAPONS := {1: 3, 2: 2} # Places of the hammer and blade in saves from before the spiked bat
-const CARRIED_WEAPONS := 3 # With three, the previous and next buttons reach every weapon in one press
+const CARRIED_WEAPONS := 3 # The most slots there can be. With three, the previous and next buttons reach every weapon in one press
 const MAX_COPIES := 3 # Of each kind of weapon
-const SLOTS := ["weapon", "armour", "head", "arms", "legs", "core"]
+const SLOTS := ["weapon", "armour", "head", "arms", "legs", "core", "back"]
 
 ## The robot's stats with only standard parts
 const BASE := {
@@ -36,6 +37,7 @@ const BASE := {
 	"weapon_cooldown": 1.0, # Multiplies swing_cooldown
 	"safe_time": 1.0, # Seconds after a hit when nothing can hurt the robot
 	"junk_damage": 1, # Damage of boss junk sent back by a parry
+	"weapon_slots": 1, # Weapons the robot carries, up to CARRIED_WEAPONS
 	"radar": false, # Marks where the ball will land
 	# Only skills change these (see skills.gd)
 	"lives": 3, # Tries in each stage
@@ -108,12 +110,20 @@ const PARTS := {
 			"stats": {"rage_balls": 3, "charge_rate": 1.5},
 			"cost": {"scrap": 10, "crystal": 8, "brass": 3, "gold": 30}},
 	],
+	"back": [
+		{"name": "None", "info": "Room for a weapon rack", "stats": {}},
+		{"name": "Weapon rack", "info": "+ 1 more weapon slot,\nto swap weapons during a stage",
+			"stats": {"weapon_slots": 2},
+			"cost": {"scrap": 15, "crystal": 8, "gold": 25}},
+	],
 }
 
-var loadout: Array[String] = ["", "", ""] # The weapon carried in each place, or "" for the starting bat
-var in_hand := 0 # The place of the weapon being held, or -1 for the starting bat when all three are broken
+## The weapon carried in each place, or "" for the starting bat. A place without a slot keeps
+## its weapon for when the slot comes back, but the robot cannot use it.
+var loadout: Array[String] = ["", "", ""]
+var in_hand := 0 # The place of the weapon being held, or -1 for the starting bat when all of them are broken
 ## The item in each slot. "weapon" is the kind being held, which follows `loadout` and `in_hand`.
-var equipped := {"weapon": 0, "armour": 0, "head": 0, "arms": 0, "legs": 0, "core": 0}
+var equipped := {"weapon": 0, "armour": 0, "head": 0, "arms": 0, "legs": 0, "core": 0, "back": 0}
 var saving_enabled := true # The automatic checks turn this off to protect the player's robot
 
 func _ready() -> void:
@@ -149,6 +159,7 @@ func equip(slot: String, index: int) -> void:
 		carry_weapon(maxi(in_hand, 0), _key(slot, index) if index > 0 else "")
 		return
 	equipped[slot] = index
+	hold_first_weapon() # The rack changes how many there are
 	_save()
 
 func _save() -> void:
@@ -162,6 +173,14 @@ func _save() -> void:
 		file.save(SAVE_PATH)
 
 # --- Carried weapons ---
+
+## How many weapons the robot can carry now
+func get_slot_count() -> int:
+	return clampi(get_stat("weapon_slots"), 1, CARRIED_WEAPONS)
+
+func _find_free_place() -> int:
+	var place := loadout.find("")
+	return place if place < get_slot_count() else -1
 
 func get_kind(key: String) -> int:
 	return int(key.get_slice("/", 1)) if key != "" else 0
@@ -199,7 +218,7 @@ func get_choices(place: int) -> Array[String]:
 	for kind in range(1, PARTS["weapon"].size()):
 		for key in get_copies(kind) + [get_new_copy(kind)]:
 			var elsewhere := loadout.find(key)
-			if key != "" and (elsewhere == -1 or elsewhere == place):
+			if key != "" and (elsewhere == -1 or elsewhere == place or elsewhere >= get_slot_count()):
 				keys.append(key)
 	return keys
 
@@ -214,7 +233,7 @@ func carry_weapon(place: int, key: String) -> void:
 ## The places the player can swap to: not the broken ones, and the starting bat only once.
 func get_usable_places() -> Array[int]:
 	var places: Array[int] = []
-	for place in CARRIED_WEAPONS:
+	for place in get_slot_count():
 		if get_weapon_uses(loadout[place]) != 0 and not (loadout[place] == "" and loadout.find("") < place):
 			places.append(place)
 	return places
@@ -234,7 +253,7 @@ func hold_first_weapon() -> void:
 	var places := get_usable_places()
 	hold_weapon(places[0] if places else -1)
 
-## Saves from before there were three places carry the equipped weapon and the others the player owns.
+## Saves from before there were several places carry the equipped weapon and the others the player owns.
 func _load_loadout(saved: Array) -> void:
 	var keys := saved.duplicate()
 	if saved.is_empty():
@@ -307,8 +326,8 @@ func craft_weapon(key: String, place: int) -> bool:
 		return false
 	var replaced := loadout[place]
 	carry_weapon(place, key)
-	if is_new and replaced != "" and loadout.has(""):
-		carry_weapon(loadout.find(""), replaced)
+	if is_new and replaced != "" and _find_free_place() != -1:
+		carry_weapon(_find_free_place(), replaced)
 	return true
 
 func _make(key: String) -> bool:
@@ -328,9 +347,9 @@ func wear_weapon() -> bool:
 	Inventory.crafted[key] -= 1
 	if Inventory.crafted[key] > 0:
 		return false
-	var next := loadout.find("")
-	for step in range(1, CARRIED_WEAPONS):
-		var place := (in_hand + step) % CARRIED_WEAPONS
+	var next := _find_free_place()
+	for step in range(1, get_slot_count()):
+		var place := (in_hand + step) % get_slot_count()
 		if get_weapon_uses(loadout[place]) > 0:
 			next = place
 			break

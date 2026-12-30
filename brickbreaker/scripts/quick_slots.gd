@@ -22,6 +22,8 @@ func _draw() -> void:
 	_draw_item("ball", Vector2(1, 2), ball_loaded)
 	var places := RobotParts.get_usable_places()
 	_draw_weapon(RobotParts.in_hand, Vector2(1, 1), true)
+	if RobotParts.get_slot_count() == 1:
+		return # Nothing to swap to until the player earns another slot
 	# With only two weapons both buttons lead to the other one, so it is drawn once
 	_draw_weapon(RobotParts.get_next_place(RobotParts.in_hand, 1) if places.size() > 1 else -2, Vector2(2, 1), false)
 	_draw_weapon(RobotParts.get_next_place(RobotParts.in_hand, -1) if places.size() > 2 else -2, Vector2(0, 1), false)
@@ -39,7 +41,7 @@ func _draw_weapon(place: int, at: Vector2, held: bool) -> void:
 	var size := WEAPON_FRAME / 2.0
 	var from := Rect2(Vector2(RobotParts.get_kind(key) * WEAPON_FRAME.x, 0), WEAPON_FRAME)
 	draw_texture_rect_region(WeaponSheet, Rect2(cell.get_center() - size / 2.0 + Vector2(2, -1), size), from, Color(1, 1, 1, 1.0 if held else 0.6))
-	if place >= 0 and Controls.kind == "": # The number key that picks it
+	if place >= 0 and Controls.kind == "" and RobotParts.get_slot_count() > 1: # The number key that picks it
 		_write(str(place + 1), cell.position + Vector2(2, 8), Color(1, 1, 1, 0.7))
 	var full: int = RobotParts.get_weapon(key).get("uses", -1)
 	if full > 0:

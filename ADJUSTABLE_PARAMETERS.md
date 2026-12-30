@@ -31,7 +31,8 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 
 ### Carrying several weapons
 
-The robot carries `CARRIED_WEAPONS` (3) weapons, and the player can own up to `MAX_COPIES` (3) of each kind.
+The robot starts with one weapon slot (`weapon_slots` in `BASE`). The Side holster skill (2 points) and the
+Weapon rack (crafted, worn on the back) add one each, up to `CARRIED_WEAPONS` (3). The player can own up to `MAX_COPIES` (3) of each kind.
 Each one has its own durability. A place without a weapon holds the starting bat. When a weapon breaks, the next
 carried one takes over. A swap waits for the swing to end, and does not shorten the wait after a miss.
 

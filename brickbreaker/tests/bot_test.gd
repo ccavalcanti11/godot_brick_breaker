@@ -69,6 +69,7 @@ func _initialize() -> void:
 		await _check_crafting()
 		await _check_weapons()
 		_check_loadout()
+		await _check_slots()
 		await _check_swapping()
 		await _check_weapon_rows()
 		await _check_unlocking()
@@ -103,8 +104,14 @@ func _give_item(slot: String, index: int) -> void:
 		Inventory.crafted["%s/%d" % [slot, index]] = parts.PARTS[slot][index].get("uses", -1)
 	parts.equip(slot, index)
 
+## The skill gives the second weapon slot, and the rack the third
+func _unlock_slots(count: int) -> void:
+	Skills.ranks["holster"] = int(count > 1)
+	parts.equipped["back"] = int(count > 2)
+
 ## Hands over weapons for free and carries them, such as [1, 1, 3] for two spiked bats and a hammer
 func _carry_weapons(kinds: Array) -> void:
+	_unlock_slots(kinds.size())
 	for place in kinds.size():
 		var key: String = parts.get_new_copy(kinds[place]) if kinds[place] > 0 else ""
 		if key != "":
@@ -118,7 +125,7 @@ func _carry(id: String, count: int) -> void:
 	Items.selected[place[0]] = place[1]
 
 func _equip(head := 0, arms := 0, legs := 0, core := 0) -> void:
-	parts.equipped = {"weapon": 0, "armour": 0, "head": head, "arms": arms, "legs": legs, "core": core}
+	parts.equipped = {"weapon": 0, "armour": 0, "head": head, "arms": arms, "legs": legs, "core": core, "back": 0}
 	parts.loadout.assign(["", "", ""])
 	parts.in_hand = 0
 
@@ -333,8 +340,6 @@ func _check_robot_screen() -> void:
 	await frames(5)
 	await send_action("ui_down")
 	await send_action("ui_down")
-	await send_action("ui_down")
-	await send_action("ui_down")
 	await send_action("ui_right")
 	check(parts.equipped["head"] == 1, "right picks the next part")
 	await send_action("ui_left")
@@ -382,8 +387,8 @@ func _check_menu_keys() -> void:
 	check(current_scene.name == "MainMenu", "Esc goes back from level select")
 	gm.open_workshop()
 	await frames(5)
-	await _check_keys("workshop", [KEY_S, KEY_S, KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
-		["Weapon2Button", "Weapon3Button", "ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BallButton", "RepairButton", "BackButton", "WeaponButton"])
+	await _check_keys("workshop", [KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
+		["ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "RackButton", "BallButton", "RepairButton", "BackButton", "WeaponButton"])
 	check(parts.equipped["head"] == 1, "D changes the part")
 	_equip()
 	await _press_key(KEY_ESCAPE)
@@ -595,7 +600,7 @@ func _check_crafting() -> void:
 	# What a player can pay for after clearing each stage once, with everything saved up
 	var expected := {
 		1: ["weapon/1", "armour/1"],
-		2: ["weapon/1", "weapon/2", "armour/1", "head/1", "head/2", "arms/1", "arms/2", "legs/1", "legs/2"],
+		2: ["weapon/1", "weapon/2", "armour/1", "head/1", "head/2", "arms/1", "arms/2", "legs/1", "legs/2", "back/1"],
 	}
 	for stage in [1, 2, 3]:
 		var game := await open_stage(stage)
@@ -695,13 +700,53 @@ func _check_loadout() -> void:
 	check(parts.loadout == ["weapon/2", "", ""], "a weapon is carried once, and one the player does not own is left out")
 	_equip()
 	Inventory.clear()
+	_unlock_slots(3)
 	Inventory.amounts = {"scrap": 200, "gold": 200}
 	for i in 3:
 		check(parts.craft_weapon(parts.get_new_copy(1), 0), "spiked bat %d can be crafted" % (i + 1))
 	check(parts.loadout == ["weapon/1/3", "weapon/1", "weapon/1/2"], "a new weapon moves the one it replaces to a free place %s" % [parts.loadout])
 	check(parts.get_new_copy(1) == "", "three of a kind is the most")
 	check(parts.get_choices(0) == ["", "weapon/1/3", "weapon/2", "weapon/3"], "a place offers no weapon carried in another %s" % [parts.get_choices(0)])
+	Skills.clear()
+	parts.equip("back", 0)
+	check(parts.get_usable_places() == [0] and "weapon/1" in parts.get_choices(0), "without the extra slots, their weapons can go in the one that is left")
+	Inventory.amounts = {"scrap": 200, "crystal": 50, "brass": 9, "gold": 200}
+	parts.craft_weapon("weapon/3", 0)
+	check(parts.loadout == ["weapon/3", "weapon/1", "weapon/1/2"] and "weapon/1/3" in parts.get_choices(0), "with one slot, a new weapon puts the other one away and it can be picked again")
+	Inventory.crafted["weapon/3"] = 1
+	check(parts.wear_weapon() and parts.get_held() == "", "with one slot, the starting bat takes over from a broken weapon")
 	_equip()
+	Inventory.clear()
+
+func _check_slots() -> void:
+	check(parts.get_slot_count() == 1, "the robot starts with one weapon slot")
+	Inventory.crafted = {"weapon/1": 50, "weapon/3": 50}
+	parts.carry_weapon(0, "weapon/1")
+	parts.carry_weapon(1, "weapon/3")
+	var game := await open_stage(1)
+	await tap("weapon_next")
+	await tap("weapon_2")
+	check(parts.get_held() == "weapon/1" and not "Swap" in game.ui.prompt_label.text, "with one slot there is nothing to swap")
+	Skills.add_xp(Skills.xp_for(2))
+	check(Skills.learn("weapons", 0) and parts.get_slot_count() == 2, "a skill adds the second slot")
+	game = await open_stage(1)
+	check("Swap" in game.ui.prompt_label.text, "the launch message says how to swap")
+	await tap("weapon_next")
+	check(parts.get_held() == "weapon/3", "and the second weapon can be used")
+	Inventory.amounts = {"scrap": 15, "crystal": 8, "gold": 25}
+	gm.open_workshop()
+	await frames(5)
+	var third: Button = current_scene.get_node("Rows/Weapon3Button")
+	check(not third.visible, "the workshop hides a slot the player does not have")
+	for i in 7:
+		await _press_key(KEY_S)
+	await _press_key(KEY_D)
+	await _press_key(KEY_ENTER)
+	check(parts.get_slot_count() == 3 and third.visible, "crafting the weapon rack adds the third slot")
+	await _press_key(KEY_A)
+	check(parts.get_slot_count() == 2 and not third.visible, "taking the rack off removes it")
+	_equip()
+	Skills.clear()
 	Inventory.clear()
 
 func _check_swapping() -> void:
@@ -771,7 +816,8 @@ func _check_swapping() -> void:
 
 	_equip()
 	Inventory.clear()
-	_carry_weapons([2])
+	_unlock_slots(2)
+	_carry_weapons([2, 0])
 	check(parts.get_usable_places() == [0, 1], "a free place holds the starting bat, once")
 	_carry("patch", 1)
 	_carry("saw", 1)
@@ -783,10 +829,12 @@ func _check_swapping() -> void:
 	await _press_pad(JOY_BUTTON_DPAD_UP)
 	check(game.player.hearts == 2, "up on the D-pad uses the repair kit")
 	_equip()
+	Skills.clear()
 	Items.clear()
 	Inventory.clear()
 
 func _check_weapon_rows() -> void:
+	_unlock_slots(3)
 	Inventory.amounts = {"scrap": 58, "gold": 45}
 	gm.open_workshop()
 	await frames(5)
@@ -808,6 +856,7 @@ func _check_weapon_rows() -> void:
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
 	_equip()
+	Skills.clear()
 	Inventory.clear()
 
 func _check_unlocking() -> void:
@@ -1309,7 +1358,7 @@ func _check_item_rows() -> void:
 	Inventory.amounts = {"scrap": 13, "gold": 20}
 	gm.open_workshop()
 	await frames(5)
-	for i in 8:
+	for i in 7:
 		await _press_key(KEY_S)
 	for i in 3:
 		await _press_key(KEY_ENTER)

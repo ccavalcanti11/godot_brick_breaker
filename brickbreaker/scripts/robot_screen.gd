@@ -1,7 +1,7 @@
 extends Control
 ## The workshop. Left and right look through the items of a slot. An item the player owns
 ## is equipped at once. Confirming crafts one they don't, or repairs a worn weapon.
-## The first three rows are the weapons to carry. They also offer one more of each kind.
+## The first rows are the weapons to carry, one for each slot the player has. They also offer one more of each kind.
 ## The last two rows are the consumables to carry (see items.gd). Confirming makes one more.
 
 const Inventory = preload("res://scripts/inventory.gd")
@@ -14,7 +14,7 @@ const WEAPON_ROWS := ["weapon", "weapon2", "weapon3"]
 @onready var _rows := {
 	"weapon": $Rows/WeaponButton, "weapon2": $Rows/Weapon2Button, "weapon3": $Rows/Weapon3Button, "armour": $Rows/ArmourButton,
 	"head": $Rows/HeadButton, "arms": $Rows/ArmsButton,
-	"legs": $Rows/LegsButton, "core": $Rows/CoreButton,
+	"legs": $Rows/LegsButton, "core": $Rows/CoreButton, "back": $Rows/RackButton,
 	"ball": $Rows/BallButton, "repair": $Rows/RepairButton,
 }
 @onready var _info: Label = $Info
@@ -101,7 +101,10 @@ func _craft(slot: String) -> void:
 	_refresh()
 
 func _refresh() -> void:
+	if WEAPON_ROWS.find(_weapon_row) >= RobotParts.get_slot_count():
+		_weapon_row = "weapon"
 	for place in WEAPON_ROWS.size():
+		_rows[WEAPON_ROWS[place]].visible = place < RobotParts.get_slot_count()
 		_refresh_weapon_row(_rows[WEAPON_ROWS[place]], place, _shown[WEAPON_ROWS[place]])
 	for slot in RobotParts.SLOTS.slice(1): # All but the weapon
 		var item: Dictionary = RobotParts.PARTS[slot][_shown[slot]]
@@ -135,7 +138,8 @@ func _refresh_weapon_row(row: Button, place: int, key: String) -> void:
 		state = " %d" % RobotParts.get_weapon_uses(key)
 	elif not is_owned and not RobotParts.get_copies(RobotParts.get_kind(key)).is_empty():
 		state = " (one more)"
-	row.text = "weapon %d: < %s%s >" % [place + 1, RobotParts.get_weapon(key)["name"], state]
+	var number := " %d" % (place + 1) if RobotParts.get_slot_count() > 1 else ""
+	row.text = "weapon%s: < %s%s >" % [number, RobotParts.get_weapon(key)["name"], state]
 	row.modulate = Color.WHITE if is_owned else Color(1, 1, 1, 0.6)
 
 func _show_item(item: Dictionary) -> void:
