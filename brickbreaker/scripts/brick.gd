@@ -6,8 +6,9 @@ signal destroyed(points: int, at: Vector2, color: Color, drop: String, count: in
 @export var health := 1
 @export var points := 100
 @export var breakable := true
-## The `brick_power` a weapon needs to send the ball through this brick. At 0 the ball always bounces.
-@export var pierce_power := 0
+## The `brick_power` a weapon needs to send the ball through this brick. At 0 every ball goes
+## through, whatever hit it last. At -1 only the Pierce special and the sniper ball do.
+@export var pierce_power := -1
 ## The only material this brick can give, in the same color as the brick
 @export var drop := ""
 @export var drop_chance := 1.0 # From 0 to 1. At 1 the brick always gives it.
@@ -27,7 +28,7 @@ func _ready() -> void:
 			shine.tween_interval(randf_range(0.8, 1.4) if frame == 0 else 0.08)
 
 func can_be_pierced(power: int) -> bool:
-	return breakable and pierce_power > 0 and power >= pierce_power
+	return breakable and pierce_power >= 0 and power >= pierce_power
 
 func hit(damage := 1) -> void:
 	if health <= 0:

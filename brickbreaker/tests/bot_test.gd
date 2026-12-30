@@ -728,7 +728,7 @@ func _count_hits(weapon: int, points: int, pierce := false) -> int:
 
 func _check_brick_power() -> void:
 	# Hits for a red, purple and golden brick, a bomb and a coin block. 0 is straight through.
-	var expected := [[1, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 1, 2, 1, 1], [0, 0, 3, 1, 1]]
+	var expected := [[1, 2, 3, 1, 0], [0, 2, 3, 1, 0], [0, 2, 3, 1, 0], [0, 1, 2, 1, 0], [0, 0, 3, 1, 0]]
 	for weapon in 5:
 		var hits := []
 		for points in [100, 250, 500, 150, 200]:
@@ -749,6 +749,17 @@ func _check_brick_power() -> void:
 	await frames(20)
 	await _strike_body(game)
 	check(game.main_ball.brick_power == 0, "and loses it when it strikes the robot's body")
+	Inventory.clear() # The bricks broken above gave materials
+	game = await open_stage(1)
+	var coin: Node2D = _find_bricks(game, 200)[0]
+	for brick in game.level.get_node("Bricks").get_children():
+		if brick != coin and brick.position.x == coin.position.x:
+			brick.free()
+	var ball := await place_ball(game, coin.global_position + Vector2(0, 24), Vector2.UP)
+	while is_instance_valid(coin):
+		await physics_frame
+	await frames(2)
+	check(ball.direction.y < 0.0 and Inventory.amount("gold") == 5, "a ball no weapon has hit goes through a coin block too, which pays its 5 gold once (%s, %s)" % [ball.direction, Inventory.amounts])
 	_equip()
 	Inventory.clear()
 
