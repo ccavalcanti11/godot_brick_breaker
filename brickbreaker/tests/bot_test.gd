@@ -123,6 +123,7 @@ func _carry_weapons(kinds: Array) -> void:
 func _carry(id: String, count: int) -> void:
 	var place := Items._find(id)
 	Items.counts[id] = count
+	Items.found[place[0]] = true
 	Items.selected[place[0]] = place[1]
 
 func _equip(head := 0, arms := 0, legs := 0, core := 0) -> void:
@@ -1418,6 +1419,31 @@ func _check_item_supply() -> void:
 	for slot in Items.SLOTS:
 		for item in Items.ITEMS[slot]:
 			check(not item["cost"].has("brass"), "%s costs no brass" % item["name"])
+	Items.clear()
+	Inventory.clear()
+
+	# A new game shows no item boxes, and they stay once the player has had an item
+	Items.clear()
+	game = await open_stage(1)
+	var boxes: Control = game.ui._quick_slots
+	check(not boxes._get_item("ball")[2] and not boxes._get_item("repair")[2], "a new game shows no ball or repair box")
+	await tap("launch_ball")
+	for brick in game.level.get_node("Bricks").get_children():
+		brick.hit(9)
+	await _wait_for_chest(game)
+	check(not boxes._get_item("ball")[2] and not boxes._get_item("repair")[2], "they stay hidden until the first chest opens")
+	await frames(45)
+	game.chest.unlocked = true
+	game.chest.hit()
+	await frames(40)
+	check(boxes._get_item("ball")[2] and boxes._get_item("repair")[2], "the first items bring their boxes")
+	Items.use("explosive")
+	game = await open_stage(1)
+	check(game.ui._quick_slots._get_item("ball")[2] and game.ui._quick_slots._get_item("ball")[1] == 0, "a used up item keeps its box")
+	Items.clear()
+	Inventory.amounts = {"scrap": 6, "gold": 4}
+	Items.craft(Items.get_selected("ball"))
+	check(Items.found.has("ball") and not Items.found.has("repair"), "crafting a ball brings only the ball's box")
 	Items.clear()
 	Inventory.clear()
 

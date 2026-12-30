@@ -28,10 +28,10 @@ func release_items() -> void:
 	_held.clear()
 	queue_redraw()
 
-## The chosen item of a slot, and how many there are
+## The chosen item of a slot, how many there are, and whether the player knows such items yet
 func _get_item(slot: String) -> Array:
 	var item := Items.get_selected(slot)
-	return _held.get(slot, [item, Items.amount(item["id"])])
+	return _held.get(slot, [item, Items.amount(item["id"]), Items.found.has(slot)])
 
 func _draw() -> void:
 	_draw_item("repair", Vector2(1, 0), false)
@@ -71,6 +71,8 @@ func _draw_weapon(place: int, at: Vector2, held: bool) -> void:
 func _draw_item(slot: String, at: Vector2, lit: bool) -> void:
 	var cell := _cell(at)
 	var shown := _get_item(slot)
+	if not shown[2]:
+		return # A new game starts with only the bat
 	var item: Dictionary = shown[0]
 	var left: int = shown[1]
 	var fade := Color(1, 1, 1, 1.0 if left > 0 else 0.35)
