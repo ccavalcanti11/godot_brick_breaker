@@ -62,7 +62,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B1.** A brick drops only its own material, in its own colour. It never drops a mix. | Decided |
 | **B2.** Each brick type has its own shape or pattern as well as its colour, for colour-blind players. | Decided |
 | **B3.** Coin blocks are placed in the layout from the start. Nothing appears at random. | Decided |
-| **B4.** Bricks in a boss stage stay broken. | Decided |
+| **B4.** The Crusher's bricks stay broken. Later bosses may rebuild bricks to make the fight harder. | Decided |
 | **B5.** Every material has a use in the workshop when it is added. | Guideline |
 | **B6.** A new brick changes what the player does. More health alone is not a new brick. | Guideline |
 | **B7.** Each world adds about two materials, two or three bricks and one boss part. | Guideline |
@@ -82,7 +82,7 @@ redesigned stage.
 | **S6.** Use at most 4 solid bricks, and never let them close off a brick. | Guideline |
 | **S7.** Nothing special may slow down the end. Keep the glow and the aim help on the last 3 bricks, and switch off any brick rule that protects them. | Guideline |
 | **S8.** Bricks stay above y = 176, so the player has time to see the ball return. | Guideline |
-| **S9.** The player chooses a session of 3, 5 or 10 minutes, and that sets the size of the stage. There is no countdown. Not built yet. | Decided |
+| **S9.** The player chooses a session of 3, 5 or 10 minutes, and that sets the size of the stage. Longer sessions add new waves of bricks, not taller walls. There is no countdown. Not built yet. | Decided |
 
 ## 5. Progression
 
@@ -106,6 +106,7 @@ redesigned stage.
 | **G9.** The player starts with one weapon slot and earns more from skills or crafted gear. | Decided |
 | **G10.** A weapon made from a world's materials is strong against that world's boss. | Decided |
 | **G11.** Cosmetics never change stats or the hitbox. | Decided |
+| **G18.** A robot part does not need a downside. Balance comes from sets: wearing matching parts together gives a bonus. Sets are not designed or built yet. | Decided |
 | **G12.** New power is wider, not only bigger. Avoid an endless climb of damage multipliers. | Guideline |
 | **G13.** Each new recipe also uses an older material or gold, so earlier stages keep their value. | Guideline |
 | **G14.** Bricks pay for stats. Boss parts pay for something the robot could not do before. | Guideline |
@@ -153,6 +154,7 @@ predict how often a person wins, so Carlos's playtest always counts more.
 | **A1.** The screen is 640×360 and scales by whole numbers. | Decided |
 | **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, and the ball is 16×16. | Decided |
 | **A3.** Every menu and action works with a keyboard and with Xbox, PlayStation and Nintendo controllers. | Decided |
+| **A9.** The game will be ported to mobile devices, with touch controls. Not built yet. New actions and menus must leave room for touch. | Decided |
 | **A4.** Text on screen shows the button of the device in use. | Decided |
 | **A5.** Do not show an item, slot or counter before the player has had one. | Decided |
 | **A6.** The workshop shows the weapon in the robot's hands and how many hits it has left. | Decided |
@@ -230,24 +232,24 @@ The study proposes these. Carlos has not approved them one by one. Each needs a 
 3. **World 2, stage 5:** the Cooling Plant, where a frosted brick cracks only from a swung ball.
 4. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
 5. **World 2's boss:** the Compressor, with three phases.
-6. **Quiet moments:** a magnet pulse to bend the ball, and stages with several waves.
+6. **Quiet moments:** a magnet pulse to bend the ball.
+
+World 2 will be blue (**decided**). The rest of the World 2 proposal still needs a go.
 
 Worlds 3 to 5 (Greenhouse, Foundry, The Core) are ideas only.
 
-These parts of the design document are approved but not built, and the study's cycles leave them out: the
-slow-motion zone, the power launch, cosmetics, the map and checkpoints. Ask Carlos before scheduling them.
+## Decided, not scheduled
+
+Carlos wants these, but has not said when. Plan for them, and ask before building one:
+
+- session lengths, with waves of bricks
+- bonuses for matching sets of robot parts
+- touch controls and the mobile port
+- from the design document: the slow-motion zone, the power launch, cosmetics, the map and checkpoints
 
 ## Open questions for Carlos
 
-Until Carlos answers, use the "until then" column.
-
-| Question | Why it is open | Until then |
-|---|---|---|
-| Should longer sessions add rows or waves? | The design document adds brick rows. The study adds waves, because taller walls leave less time to see the ball | Build neither |
-| Must every robot part have a downside? | The design document says yes. The focus visor, radar helm and Pierce core have none | Parts of the same tier must each be best at something different |
-| May a later boss rebuild bricks? | Carlos chose no for the Crusher. The study's idea for the last boss is one that rebuilds walls | No (B4) |
-| Which colour is World 2? | Carlos's notes start with blue, but World 1 was built in red. The study puts blue second | Do not draw World 2 art |
-| Should the game have touch controls? | Carlos has playtested on a tablet, and the game has only keyboard and controller controls | Not planned |
+None at the moment. Add new ones here, with what to do until Carlos answers.
 
 ## Decision log
 
@@ -255,6 +257,11 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | Longer sessions add waves of bricks. This replaces the design document's extra rows |
+| 2026-12-30 | Robot parts need no downside, and matching sets will give bonuses. This replaces the design document's trade-off on every part |
+| 2026-12-30 | Later bosses may rebuild bricks. The Crusher still does not |
+| 2026-12-30 | World 2 is blue |
+| 2026-12-30 | The game will be ported to mobile devices, with touch controls |
 | 2026-12-30 | Crafted weapons send the ball through red bricks. The hammer breaks purple in 1 hit and golden in 2 |
 | 2026-12-30 | A new game shows no item boxes |
 | 2026-12-30 | Replaying stages gives EXP, with a limit against farming. One skill point per level |
