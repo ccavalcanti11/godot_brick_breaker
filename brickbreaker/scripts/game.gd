@@ -6,12 +6,15 @@ enum State { READY, PLAYING, ENDED, WAITING, CHEST }
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Skills = preload("res://scripts/skills.gd")
+const Items = preload("res://scripts/items.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
 const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
+
+const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 
 # Special bar, from 0 to 1
 @export var block_charge := 0.05
@@ -44,6 +47,8 @@ var special_active := false
 var found := {} # Materials picked up in this stage
 var chest: StaticBody2D # Appears when the stage is won
 var chest_loot := {}
+var chest_items: Array[Dictionary] = []
+var loaded := {} # The special ball the next swing will make, or empty
 
 var _charge := 0.0
 var _nets_left: int = RobotParts.get_stat("safety_nets")
@@ -55,6 +60,8 @@ var _loot_pieces_left := 0
 var _shake := 0.0
 var _pierce_timer: Tween
 var _landing_marker: Node2D # Only with a radar
+var _loaded_icon: Sprite2D # Floats next to the robot while a special ball is loaded
+var _sight: Line2D # Where a sniper shot will go
 
 @onready var player = $Player
 @onready var ball_container = $BallContainer
@@ -64,6 +71,10 @@ var _landing_marker: Node2D # Only with a radar
 @onready var special_bar = $Player/SpecialBar
 
 func _ready() -> void:
+	_add_key("use_ball", KEY_Q)
+	_add_key("use_repair", KEY_E)
+	Items.start_stage()
+	_create_item_marks()
 	GameManager.lives_updated.connect(ui.update_lives)
 	GameManager.score_updated.connect(ui.update_score)
 	ui.update_lives(GameManager.current_lives)
@@ -76,6 +87,7 @@ func _ready() -> void:
 	ui.update_hearts(player.hearts, player.max_hearts)
 	ui.update_materials()
 	ui.update_weapon()
+	ui.update_items()
 	if RobotParts.get_stat("radar"):
 		_landing_marker = LandingMarker.new()
 		add_child(_landing_marker)
@@ -84,6 +96,7 @@ func _ready() -> void:
 	_give_ball()
 
 func _exit_tree() -> void:
+	Items.finish_stage(false) # Gives back what was used, unless the stage was won
 	Skills.save_progress()
 	Inventory.save_progress() # Materials are kept however the stage ends
 
@@ -105,17 +118,20 @@ func _give_ball() -> void:
 	main_ball.max_speed = level.max_ball_speed
 	main_ball.position = player.get_ball_rest_position()
 	main_ball.blocked.connect(_on_ball_blocked)
+	main_ball.special_struck.connect(_on_special_struck.bind(main_ball))
 	ball_container.add_child(main_ball)
 	state = State.READY
 	_life_lost = false
 	player.can_swing = false
 	player.refill_hearts()
+	_show_loaded()
 	if chest:
 		ui.show_prompt("Press SPACE, then hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
 			+ ("   Dash: SHIFT" if RobotParts.get_stat("dash") > 0 else "")
+			+ (_items_hint() if Items.has_any() else "")
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
@@ -125,6 +141,12 @@ func _physics_process(delta: float) -> void:
 		level.boss.active = state == State.PLAYING
 	if is_instance_valid(main_ball) and not main_ball.launched:
 		main_ball.global_position = player.get_ball_rest_position()
+	if (state == State.READY or state == State.PLAYING) and not chest:
+		if Input.is_action_just_pressed("use_ball"):
+			_load_ball()
+		if Input.is_action_just_pressed("use_repair"):
+			_use_repair()
+	_update_sight()
 	if state == State.READY:
 		if Input.is_action_just_pressed("launch_ball"):
 			state = State.CHEST if chest else State.PLAYING
@@ -162,7 +184,12 @@ func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 		chest.unlocked = true
 		ball.aim_at(chest.position) # One good hit is enough for the reward
 	else:
-		ball.turn_to(level.aim_at_last_bricks(ball.global_position, ball.direction))
+		if loaded.get("id", "") == "sniper":
+			ball.turn_to(player.get_sniper_direction())
+		else:
+			ball.turn_to(level.aim_at_last_bricks(ball.global_position, ball.direction))
+		if not loaded.is_empty():
+			_fire_special(ball)
 		swings += 1
 		parries += int(parried)
 		_add_charge(parry_charge if parried else swing_charge)
@@ -255,12 +282,15 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 		_pick_up(drop, at, count)
 
 func _on_bomb_exploded(at: Vector2) -> void:
+	_show_blast(at, 44.0)
+
+func _show_blast(at: Vector2, radius: float) -> void:
 	_shake = maxf(_shake, 5.0)
 	_spawn_debris(at, Color("ffcc5c"))
 	var blast := Polygon2D.new()
 	var circle := PackedVector2Array()
 	for i in 20:
-		circle.append(Vector2.from_angle(TAU * i / 20.0) * 44.0)
+		circle.append(Vector2.from_angle(TAU * i / 20.0) * radius)
 	blast.polygon = circle
 	blast.color = Color(1.0, 0.75, 0.35, 0.8)
 	blast.position = at
@@ -341,6 +371,124 @@ func _throw_rage_ball() -> void:
 	ball.make_rage_ball()
 	ball.launch(Vector2.UP.rotated(deg_to_rad(randf_range(-40.0, 40.0))))
 
+# --- Consumables ---
+
+func _add_key(action: String, code: Key) -> void:
+	if InputMap.has_action(action):
+		return
+	var key := InputEventKey.new()
+	key.physical_keycode = code
+	InputMap.add_action(action)
+	InputMap.action_add_event(action, key)
+
+func _items_hint() -> String:
+	var hints := []
+	for slot in Items.SLOTS:
+		var item := Items.get_selected(slot)
+		if Items.amount(item["id"]) > 0:
+			hints.append("%s: %s" % [item["name"], Items.KEYS[slot]])
+	return "\n" + "   ".join(hints)
+
+func _create_item_marks() -> void:
+	_loaded_icon = Sprite2D.new()
+	_loaded_icon.position = Vector2(34, -46)
+	player.add_child(_loaded_icon)
+	_sight = Line2D.new()
+	_sight.width = 2.0
+	_sight.default_color = Color(0.3, 0.94, 0.88, 0.55)
+	add_child(_sight)
+
+## Loads the bat. The item is only used when a swing hits the ball, so losing the ball
+## before that wastes nothing. The same key takes it out again.
+func _load_ball() -> void:
+	var item := Items.get_selected("ball")
+	if not loaded.is_empty():
+		loaded = {}
+		Sfx.play("block")
+	elif Items.amount(item["id"]) > 0:
+		loaded = item
+		Sfx.play("load", 0.0)
+	else:
+		Sfx.play("clank")
+		_spawn_popup(player.global_position + Vector2(0, -70), "NONE LEFT", Color("ff7a7a"))
+	_show_loaded()
+
+func _show_loaded() -> void:
+	_loaded_icon.visible = not loaded.is_empty()
+	if not loaded.is_empty():
+		_loaded_icon.texture = Items.icon(loaded["frame"])
+	ui.update_items(not loaded.is_empty())
+
+func _fire_special(ball: Node2D) -> void:
+	Items.use(loaded["id"])
+	ball.make_special(loaded)
+	_spawn_popup(ball.global_position + Vector2(0, -14), loaded["name"].to_upper() + "!", Color(loaded["color"]), 0.8)
+	Sfx.play("sniper_shot" if ball.is_sniper() else "load", 0.0)
+	loaded = {}
+	_show_loaded()
+
+func _on_special_struck(target: Node2D, ball: Node2D) -> void:
+	if state != State.PLAYING:
+		return # That hit won the stage
+	var item: Dictionary = ball.item
+	match item["id"]:
+		"explosive":
+			Sfx.play("explosion")
+			_show_blast(ball.global_position if target == level.boss else target.global_position, item["blast_radius"])
+			if target != level.boss:
+				level.blast(target.global_position, item["blast_radius"], item["blast_damage"])
+		"saw":
+			Sfx.play("saw")
+			_shake = maxf(_shake, 2.0)
+			if target == level.boss:
+				_spawn_debris(ball.global_position, Color(item["color"]))
+			else:
+				for at in level.saw(target, item["saw_damage"]):
+					_show_cut(target.global_position, at, Color(item["color"]))
+		"sniper":
+			_shake = maxf(_shake, 6.0)
+			_spawn_debris(ball.global_position, Color(item["color"]))
+
+## A bright line from the brick the saw hit through the one it cut
+func _show_cut(from: Vector2, to: Vector2, color: Color) -> void:
+	var cut := Line2D.new()
+	cut.points = [from, to + (to - from) * 0.4]
+	cut.width = 3.0
+	cut.default_color = color
+	add_child(cut)
+	var tween := cut.create_tween()
+	tween.tween_property(cut, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(cut.queue_free)
+
+func _use_repair() -> void:
+	var item := Items.get_selected("repair")
+	if Items.amount(item["id"]) == 0 or not player.repair(item["hearts"], item.get("safe_time", 0.0)):
+		Sfx.play("clank") # None left, or nothing to repair
+		return
+	Items.use(item["id"])
+	Sfx.play("repair", 0.0)
+	_spawn_popup(player.global_position + Vector2(0, -70), "REPAIRED!", Color(item["color"]), 0.8)
+	_spawn_debris(player.global_position + Vector2(0, -30), Color(item["color"]))
+	_show_loaded()
+
+## The aiming line of the sniper ball. It starts where the ball will fall into the bat's reach.
+func _update_sight() -> void:
+	_sight.visible = state == State.PLAYING and loaded.get("id", "") == "sniper" and is_instance_valid(main_ball)
+	if not _sight.visible:
+		return
+	var from: Vector2 = player.global_position + Vector2(0, -62)
+	var landing: Variant = main_ball.predict_landing(from.y)
+	if landing != null and absf(landing.x - from.x) < 70.0:
+		from.x = landing.x
+	var ray := PhysicsRayQueryParameters2D.create(from, from + player.get_sniper_direction() * 800.0, WALLS_AND_BRICKS)
+	var passed: Array[RID] = []
+	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
+	while hit and hit["collider"].has_method("hit") and hit["collider"].get("breakable"): # Not solid bricks, walls or the boss
+		passed.append(hit["rid"])
+		ray.exclude = passed
+		hit = get_world_2d().direct_space_state.intersect_ray(ray)
+	_sight.points = [from, hit.get("position", ray.to)]
+
 # --- Treasure chest ---
 
 func _on_stage_won() -> void:
@@ -348,7 +496,10 @@ func _on_stage_won() -> void:
 		return
 	# The loot counts right away, so leaving early never loses it
 	chest_loot = Inventory.open_chest(GameManager.current_level)
+	Items.finish_stage(true)
+	chest_items = Items.open_chest(GameManager.current_level)
 	Inventory.save_progress()
+	loaded = {}
 	_loot_in_air = chest_loot.duplicate()
 	ui.update_materials(_loot_in_air)
 	_cancel_special()
@@ -399,6 +550,8 @@ func _on_chest_opened() -> void:
 	_loot_pieces_left = pieces.size()
 	for i in pieces.size():
 		_throw_loot(pieces[i][0], pieces[i][1], i * loot_gap)
+	for i in chest_items.size():
+		_show_found_item(chest_items[i], chest.position + Vector2((i - (chest_items.size() - 1) / 2.0) * 130.0, -44))
 
 ## An icon jumps out of the chest, falls in an arc, and then flies to its counter.
 func _throw_loot(material: String, count: int, wait: float) -> void:
@@ -421,6 +574,18 @@ func _throw_loot(material: String, count: int, wait: float) -> void:
 		icon.queue_free()
 		_on_loot_landed(material, count))
 
+## An item rises out of the chest with its name.
+func _show_found_item(item: Dictionary, at: Vector2) -> void:
+	var icon := Sprite2D.new()
+	icon.texture = Items.icon(item["frame"])
+	icon.position = chest.position
+	icon.z_index = 5
+	add_child(icon)
+	var tween := icon.create_tween()
+	tween.tween_property(icon, "position", at, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func(): ui.update_items())
+	_spawn_popup(at + Vector2(0, 16), "+1 " + item["name"], Color(item["color"]), 3.0)
+
 func _on_loot_landed(material: String, count: int) -> void:
 	_loot_in_air[material] -= count
 	ui.update_materials(_loot_in_air)
@@ -442,13 +607,17 @@ func _end_stage(won: bool) -> void:
 		Sfx.play("game_over", 0.0)
 	_clear_balls()
 	_cancel_special()
+	if not won:
+		Items.finish_stage(false)
+	loaded = {}
+	_show_loaded()
 	player.set_physics_process(false)
 	player.get_node("RobotVisual").show() # It may have been blinking
 	Skills.save_progress()
 	Inventory.save_progress()
 	var result := StageResultScene.instantiate()
 	add_child(result)
-	result.show_result(won, stage_time, swings, parries, found, chest_loot)
+	result.show_result(won, stage_time, swings, parries, found, chest_loot, chest_items)
 
 # --- Impact effects ---
 

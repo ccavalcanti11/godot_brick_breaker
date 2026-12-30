@@ -95,6 +95,25 @@ func _explode(at: Vector2, damage: int) -> void:
 			if brick.breakable and distance.x < cell_size.x * 1.6 and distance.y < cell_size.y * 1.6:
 				brick.hit(damage))
 
+## An explosive ball hurts every brick whose middle is inside a circle.
+func blast(at: Vector2, radius: float, damage: int) -> void:
+	for brick in $Bricks.get_children():
+		if brick.breakable and brick.global_position.distance_to(at) <= radius:
+			brick.hit(damage)
+
+## A saw ball cuts the bricks above, below and beside the one it hit, but not the diagonal ones.
+## Returns where they are.
+func saw(center: Node2D, damage: int) -> Array[Vector2]:
+	var cut: Array[Vector2] = []
+	for brick in $Bricks.get_children():
+		var distance: Vector2 = (brick.global_position - center.global_position).abs() / cell_size
+		if brick == center or not brick.breakable or brick.health <= 0 or maxf(distance.x, distance.y) > 1.1:
+			continue
+		if minf(distance.x, distance.y) < 0.6:
+			cut.append(brick.global_position)
+			brick.hit(damage)
+	return cut
+
 ## Near the end of a stage, the direction to the brick closest to where a hit is going.
 ## Gives back the same direction while many bricks are left, or if none can be reached.
 func aim_at_last_bricks(from: Vector2, direction: Vector2) -> Vector2:

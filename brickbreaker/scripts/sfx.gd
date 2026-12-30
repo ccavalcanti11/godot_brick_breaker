@@ -22,6 +22,10 @@ const SOUNDS := {
 	"boss_hit": "res://assets/sounds/boss_hit.wav",
 	"boss_die": "res://assets/sounds/boss_die.wav",
 	"robot_hit": "res://assets/sounds/robot_hit.wav",
+	"load": "res://assets/sounds/load.wav",
+	"saw": "res://assets/sounds/saw.wav",
+	"sniper_shot": "res://assets/sounds/sniper_shot.wav",
+	"repair": "res://assets/sounds/repair.wav",
 	"game_over": "res://assets/sounds/game_over.wav",
 }
 const VOICES := 10

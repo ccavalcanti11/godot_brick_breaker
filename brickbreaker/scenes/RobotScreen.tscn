@@ -37,58 +37,75 @@ holds_weapon = true
 offset_left = 330.0
 offset_top = 74.0
 offset_right = 570.0
-offset_bottom = 228.0
-theme_override_constants/separation = 4
+offset_bottom = 239.0
+theme_override_constants/separation = 3
 
 [node name="WeaponButton" type="Button" parent="Rows"]
-custom_minimum_size = Vector2(240, 22)
+custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Weapon"
 
 [node name="ArmourButton" type="Button" parent="Rows"]
-custom_minimum_size = Vector2(240, 22)
+custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Armour"
 
 [node name="HeadButton" type="Button" parent="Rows"]
-custom_minimum_size = Vector2(240, 22)
+custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Head"
 
 [node name="ArmsButton" type="Button" parent="Rows"]
-custom_minimum_size = Vector2(240, 22)
+custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Arms"
 
 [node name="LegsButton" type="Button" parent="Rows"]
-custom_minimum_size = Vector2(240, 22)
+custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Legs"
 
 [node name="CoreButton" type="Button" parent="Rows"]
-custom_minimum_size = Vector2(240, 22)
+custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Core"
 
+[node name="BallButton" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(240, 18)
+layout_mode = 2
+text = "Ball"
+
+[node name="RepairButton" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(240, 18)
+layout_mode = 2
+text = "Repair"
+
+[node name="ItemIcon" type="TextureRect" parent="."]
+offset_left = 298.0
+offset_top = 257.0
+offset_right = 314.0
+offset_bottom = 273.0
+scale = Vector2(1.5, 1.5)
+
 [node name="Info" type="Label" parent="."]
 offset_left = 330.0
-offset_top = 236.0
-offset_right = 630.0
-offset_bottom = 272.0
+offset_top = 256.0
+offset_right = 636.0
+offset_bottom = 284.0
 
 [node name="Cost" type="HBoxContainer" parent="."]
 offset_left = 330.0
-offset_top = 276.0
+offset_top = 290.0
 offset_right = 630.0
-offset_bottom = 288.0
+offset_bottom = 302.0
 theme_override_constants/separation = 3
 script = ExtResource("3_bar")
 
 [node name="Action" type="Label" parent="."]
 offset_left = 330.0
-offset_top = 294.0
+offset_top = 308.0
 offset_right = 630.0
-offset_bottom = 306.0
+offset_bottom = 320.0
 
 [node name="Durability" type="Label" parent="."]
 offset_left = 60.0

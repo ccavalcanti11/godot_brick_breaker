@@ -1,0 +1,153 @@
+extends RefCounted
+## Consumables: special balls and repairs. The player picks one of each before a stage,
+## and only what they carry limits the use, so there is little reason to save them.
+## Items used in a lost stage come back. Only winning uses them up (see finish_stage).
+## Everything is static, so any script can use it after preloading this file.
+## To add an item, add it to ITEMS. Its `frame` is its place in items.png.
+
+const Inventory = preload("res://scripts/inventory.gd")
+const SHEET_PATH := "res://assets/sprites/items.png" # Loaded when needed: this file is read before new pictures are imported
+const SAVE_PATH := "user://items.cfg"
+const ICON_SIZE := 16
+const SLOTS := ["ball", "repair"]
+const KEYS := {"ball": "Q", "repair": "E"}
+
+## `carry` is the most the player can own. `boss_damage` is added when the ball hits the boss.
+## Stage 1 pays for the items with scrap and gold, and stage 2 for the ones with crystal.
+## None costs brass, so an item never competes with the strongest gear for the rarest material.
+const ITEMS := {
+	"ball": [
+		{"id": "explosive", "name": "Explosive ball", "frame": 0, "carry": 3, "color": "ff9a3c",
+			"info": "Blows up everything around the first brick\nBest for thick walls   Boss: +6 damage",
+			"hits": 1, "blast_damage": 2, "blast_radius": 52.0, "boss_damage": 6,
+			"cost": {"scrap": 6, "gold": 4}},
+		{"id": "saw", "name": "Saw ball", "frame": 1, "carry": 3, "color": "dfe7f2",
+			"info": "4 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
+			"hits": 4, "saw_damage": 1, "boss_damage": 2,
+			"cost": {"scrap": 4, "crystal": 2, "gold": 4}},
+		{"id": "sniper", "name": "Sniper ball", "frame": 2, "carry": 3, "color": "4cf0e0",
+			"info": "A fast shot along a line, through every brick\nBest for golden bricks   Boss: +10 damage",
+			"hits": 1, "boss_damage": 10,
+			"cost": {"crystal": 4, "gold": 6}},
+	],
+	"repair": [
+		{"id": "patch", "name": "Patch kit", "frame": 3, "carry": 2, "color": "ff9d9d",
+			"info": "Gives back 1 heart during a stage", "hearts": 1,
+			"cost": {"scrap": 6, "gold": 4}},
+		{"id": "overhaul", "name": "Overhaul kit", "frame": 4, "carry": 1, "color": "5fd38d",
+			"info": "Gives back every heart, and nothing can\nhurt the robot for 2 seconds", "hearts": 99, "safe_time": 2.0,
+			"cost": {"crystal": 6, "gold": 10}},
+	],
+}
+
+## Items in the treasure chest of each stage, every time it is cleared
+const GIFTS := {1: ["explosive", "patch"], 2: ["saw"], 3: ["sniper"], 4: ["overhaul"]}
+
+static var counts := {} # How many of each item the player owns, by id
+static var selected := {"ball": 0, "repair": 0}
+static var used := {} # Used in the stage being played, by id
+
+# --- Looking things up ---
+
+static func icon(frame: int) -> AtlasTexture:
+	var texture := AtlasTexture.new()
+	texture.atlas = load(SHEET_PATH)
+	texture.region = Rect2(frame * ICON_SIZE, 0, ICON_SIZE, ICON_SIZE)
+	return texture
+
+static func get_selected(slot: String) -> Dictionary:
+	return ITEMS[slot][selected[slot]]
+
+## How many can still be used
+static func amount(id: String) -> int:
+	return counts.get(id, 0) - used.get(id, 0)
+
+static func has_any() -> bool:
+	return SLOTS.any(func(slot): return amount(get_selected(slot)["id"]) > 0)
+
+static func _find(id: String) -> Array: # [slot, index]
+	for slot in SLOTS:
+		for index in ITEMS[slot].size():
+			if ITEMS[slot][index]["id"] == id:
+				return [slot, index]
+	return []
+
+# --- Getting items ---
+
+static func select(slot: String, index: int) -> void:
+	selected[slot] = index
+	save_progress()
+
+static func is_full(item: Dictionary) -> bool:
+	return amount(item["id"]) >= item["carry"]
+
+static func can_craft(item: Dictionary) -> bool:
+	return not is_full(item) and Inventory.can_afford(item["cost"])
+
+static func craft(item: Dictionary) -> bool:
+	if not can_craft(item):
+		return false
+	Inventory.pay(item["cost"])
+	Inventory.save_progress()
+	counts[item["id"]] = amount(item["id"]) + 1
+	save_progress()
+	return true
+
+## Adds the items of a stage's chest and returns the ones there was room for.
+static func open_chest(stage: int) -> Array[Dictionary]:
+	var got: Array[Dictionary] = []
+	for id in GIFTS.get(stage, []):
+		var place := _find(id)
+		var item: Dictionary = ITEMS[place[0]][place[1]]
+		if is_full(item):
+			continue
+		counts[id] = amount(id) + 1
+		got.append(item)
+		if amount(get_selected(place[0])["id"]) == 0: # Ready for the next stage
+			selected[place[0]] = place[1]
+	save_progress()
+	return got
+
+# --- Using items ---
+
+static func start_stage() -> void:
+	used = {}
+
+static func use(id: String) -> void:
+	used[id] = used.get(id, 0) + 1
+
+## Winning uses the items up. Losing or leaving gives them back, so a hard boss
+## never sends the player away to gather supplies before each try.
+static func finish_stage(won: bool) -> void:
+	if won:
+		for id in used:
+			counts[id] = counts.get(id, 0) - used[id]
+	used = {}
+	save_progress()
+
+# --- Saving ---
+
+static func clear() -> void:
+	counts = {}
+	used = {}
+	selected = {"ball": 0, "repair": 0}
+
+static func save_progress() -> void:
+	if not Inventory.saving_enabled:
+		return
+	var file := ConfigFile.new()
+	file.set_value("items", "counts", counts)
+	file.set_value("items", "selected", selected)
+	file.save(SAVE_PATH)
+
+static func load_progress() -> void:
+	clear()
+	var file := ConfigFile.new()
+	if file.load(SAVE_PATH) != OK:
+		return
+	var saved: Dictionary = file.get_value("items", "counts", {})
+	var chosen: Dictionary = file.get_value("items", "selected", {})
+	for slot in SLOTS:
+		selected[slot] = clampi(int(chosen.get(slot, 0)), 0, ITEMS[slot].size() - 1)
+		for item in ITEMS[slot]: # Skips items that no longer exist
+			counts[item["id"]] = clampi(int(saved.get(item["id"], 0)), 0, item["carry"])

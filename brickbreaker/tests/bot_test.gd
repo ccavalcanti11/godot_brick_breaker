@@ -6,9 +6,11 @@ extends SceneTree
 ##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
 ##   ... -- play 4 7 1 2 head=1 defend clumsy  (other items, and how the bot plays)
 ##   ... -- play 4 7 1 2 skills=net,heart,legs:2  (the same with learned skills)
+##   ... -- play 4 7 1 2 items=sniper:3,patch:2  (the same with consumables)
 
 const Skills = preload("res://scripts/skills.gd")
 const Inventory = preload("res://scripts/inventory.gd")
+const Items = preload("res://scripts/items.gd")
 
 var failures := 0
 var gm: Node
@@ -24,6 +26,7 @@ func _initialize() -> void:
 	await process_frame # The player's save is loaded in the first frame, so clear it after that
 	Inventory.clear()
 	Skills.clear()
+	Items.clear()
 	_equip()
 	if args.size() >= 2 and args[0] == "play":
 		if args.size() >= 3:
@@ -32,7 +35,10 @@ func _initialize() -> void:
 			_give_item("weapon", int(args[3]))
 			_give_item("armour", int(args[4]))
 		for arg in args.slice(5): # Such as head=1
-			if "=" in arg and not arg.begins_with("skills="):
+			if arg.begins_with("items="):
+				for item in arg.trim_prefix("items=").split(",", false):
+					_carry(item.get_slice(":", 0), int(item.get_slice(":", 1)) if ":" in item else 1)
+			elif "=" in arg and not arg.begins_with("skills="):
 				_give_item(arg.get_slice("=", 0), int(arg.get_slice("=", 1)))
 			elif arg.begins_with("skills="):
 				for skill in arg.trim_prefix("skills=").split(",", false):
@@ -69,6 +75,11 @@ func _initialize() -> void:
 		await _check_skill_points()
 		await _check_skill_effects()
 		await _check_skill_screen()
+		await _check_loading()
+		await _check_special_balls()
+		await _check_repairs()
+		await _check_item_supply()
+		await _check_item_rows()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -84,6 +95,12 @@ func _give_item(slot: String, index: int) -> void:
 		Inventory.crafted["%s/%d" % [slot, index]] = parts.PARTS[slot][index].get("uses", -1)
 	parts.equipped[slot] = index
 
+## Hands over consumables for free and selects them
+func _carry(id: String, count: int) -> void:
+	var place := Items._find(id)
+	Items.counts[id] = count
+	Items.selected[place[0]] = place[1]
+
 func _equip(head := 0, arms := 0, legs := 0, core := 0) -> void:
 	parts.equipped = {"weapon": 0, "armour": 0, "head": head, "arms": arms, "legs": legs, "core": core}
 
@@ -98,8 +115,9 @@ func tap(action: String) -> void:
 	await frames(1)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "player_hit", "launch_ball", "special_attack"]:
-		Input.action_release(action)
+	for action in ["move_left", "move_right", "player_hit", "launch_ball", "special_attack", "use_ball", "use_repair"]:
+		if InputMap.has_action(action): # The first stage adds the last two
+			Input.action_release(action)
 
 func send_action(action: String) -> void:
 	for pressed in [true, false]:
@@ -344,8 +362,8 @@ func _check_menu_keys() -> void:
 	check(current_scene.name == "MainMenu", "Esc goes back from level select")
 	gm.open_workshop()
 	await frames(5)
-	await _check_keys("workshop", [KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
-		["ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BackButton", "WeaponButton"])
+	await _check_keys("workshop", [KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
+		["ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BallButton", "RepairButton", "BackButton", "WeaponButton"])
 	check(parts.equipped["head"] == 1, "D changes the part")
 	_equip()
 	await _press_key(KEY_ESCAPE)
@@ -957,6 +975,208 @@ func _check_skill_screen() -> void:
 	check(current_scene.name == "LevelSelect", "Esc goes back to the stage list")
 	Skills.clear()
 
+# --- Consumables ---
+
+func _brick_at(game: Node, x: float, y: float) -> Node2D:
+	for brick in game.level.get_node("Bricks").get_children():
+		if brick.global_position.distance_to(Vector2(x, y)) < 4.0 and not brick.is_queued_for_deletion():
+			return brick
+	return null
+
+## Loads the item and swings at a ball that falls on the middle of the bat
+func _shoot(game: Node) -> Node2D:
+	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("use_ball")
+	await tap("player_hit")
+	var swings: int = game.swings
+	for i in 60:
+		if game.swings > swings or not game.main_ball.item.is_empty():
+			break
+		await physics_frame
+	return game.main_ball
+
+func _check_loading() -> void:
+	Items.clear()
+	var game := await open_stage(1)
+	await tap("launch_ball")
+	await tap("use_ball")
+	check(game.loaded.is_empty(), "nothing to load without a special ball")
+	_carry("saw", 2)
+	game = await open_stage(1)
+	await tap("use_ball")
+	check(game.loaded["id"] == "saw" and game._loaded_icon.visible, "a special ball can be loaded before the launch")
+	await tap("use_ball")
+	check(game.loaded.is_empty() and Items.amount("saw") == 2, "the same key takes it out again")
+	await tap("use_ball")
+	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
+	await frames(20)
+	check(game.state == 0 and game.loaded["id"] == "saw" and Items.amount("saw") == 2, "losing the ball does not waste a loaded item")
+	await tap("use_ball")
+	var ball := await _shoot(game)
+	check(ball.item["id"] == "saw" and Items.amount("saw") == 1 and game.loaded.is_empty(), "the swing turns the ball special and uses one")
+	Items.clear()
+
+func _check_special_balls() -> void:
+	# Explosive: one blast, with nothing special about the ball after it
+	_carry("explosive", 1)
+	var game := await open_stage(1)
+	var ball := await _shoot(game)
+	ball.global_position = Vector2(304, 160)
+	ball._set_direction(Vector2.UP)
+	var before: int = game.level.bricks_left
+	while not ball.item.is_empty():
+		await physics_frame
+	await frames(2)
+	var broken: int = before - game.level.bricks_left
+	check(broken >= 7 and broken <= 12, "the explosive ball breaks many bricks at once (%d)" % broken)
+	check(ball._sprite.texture == ball._normal_texture, "after the blast it is a normal ball")
+
+	# Saw: four hits, each cutting the bricks beside it but not the diagonal ones
+	Inventory.clear()
+	_carry("saw", 1)
+	game = await open_stage(1)
+	ball = await _shoot(game)
+	var hits := [0]
+	ball.special_struck.connect(func(_brick): hits[0] += 1)
+	ball.global_position = Vector2(304, 150)
+	ball._set_direction(Vector2.UP)
+	while hits[0] == 0:
+		await physics_frame
+	await frames(2)
+	check(_brick_at(game, 304, 120) == null and _brick_at(game, 336, 120) == null and _brick_at(game, 304, 104).health == 1, "the saw cuts the bricks touching the one it hits")
+	check(_brick_at(game, 272, 104) != null and _brick_at(game, 336, 104).health == 2, "the saw leaves the diagonal ones")
+	for i in 600:
+		if ball.item.is_empty():
+			break
+		if ball.global_position.y > 200.0:
+			ball._set_direction(Vector2(0.4, -1))
+		await physics_frame
+	check(hits[0] == 4, "the saw lasts four hits (%d)" % hits[0])
+
+	# Sniper: straight along the line through everything, then normal again at the wall
+	Inventory.clear()
+	_carry("sniper", 1)
+	game = await open_stage(3)
+	game.player.global_position.x = 260.0
+	await frames(2)
+	var golden := _brick_at(game, 272, 56)
+	check(golden != null and golden.health == 3, "there is a golden brick in the way")
+	await tap("launch_ball")
+	await place_ball(game, game.player.global_position + Vector2(20, -115), Vector2.DOWN)
+	await tap("use_ball")
+	await frames(1)
+	check(game._sight.visible and absf(game._sight.points[1].x - 280.0) < 3.0, "the sniper ball shows where it will go")
+	await place_ball(game, Vector2(310, 230), Vector2.DOWN)
+	game.player.global_position.x = 300.0
+	await frames(2)
+	check(game._sight.points[1].y > 140.0, "the line stops at a solid brick, as the shot does (%.0f)" % game._sight.points[1].y)
+	game.player.global_position.x = 260.0
+	await place_ball(game, game.player.global_position + Vector2(20, -115), Vector2.DOWN)
+	before = game.level.bricks_left
+	await tap("player_hit")
+	while game.main_ball.item.is_empty():
+		await physics_frame
+	ball = game.main_ball
+	check(is_equal_approx(ball.direction.x, 0.0), "off the middle of the bat it still follows the line")
+	check(ball.current_speed() > 450.0, "a sniper shot is much faster (%.0f)" % ball.current_speed())
+	while not ball.item.is_empty():
+		await physics_frame
+	await frames(1)
+	check(before - game.level.bricks_left >= 3, "it goes through several bricks, golden ones too (%d)" % (before - game.level.bricks_left))
+	check(ball.current_speed() < 300.0 and ball.direction.y > 0.0, "it comes back from the wall as a normal ball")
+
+	# The boss takes the extra damage once for each hit
+	for id in ["explosive", "saw", "sniper"]:
+		Items.clear()
+		_carry(id, 1)
+		game = await open_stage(4)
+		ball = await _shoot(game)
+		var boss: Node2D = game.level.boss
+		for brick in game.level.get_node("Bricks").get_children():
+			brick.collision_layer = 0
+		ball.global_position = Vector2(boss.position.x, 175)
+		ball._set_direction(Vector2.UP)
+		while boss.health == boss.max_health:
+			await physics_frame
+		check(boss.max_health - boss.health == 1 + Items.get_selected("ball")["boss_damage"], "the %s ball hurts the boss more (%d)" % [id, boss.max_health - boss.health])
+	Items.clear()
+	Inventory.clear()
+
+func _check_repairs() -> void:
+	_carry("patch", 1)
+	var game := await open_stage(1)
+	await tap("launch_ball")
+	await tap("use_repair")
+	check(Items.amount("patch") == 1, "a repair is not wasted at full hearts")
+	game.player.take_hit()
+	await tap("use_repair")
+	check(game.player.hearts == 2 and Items.amount("patch") == 0, "a patch kit gives back a heart")
+	game.player._safe_time_left = 0.0
+	game.player.take_hit()
+	await tap("use_repair")
+	check(game.player.hearts == 1, "nothing happens without a kit")
+	_give_item("armour", 2)
+	_carry("overhaul", 1)
+	game = await open_stage(1)
+	await tap("launch_ball")
+	for i in 3:
+		game.player._safe_time_left = 0.0
+		game.player.take_hit()
+	game.player._safe_time_left = 0.0
+	await tap("use_repair")
+	check(game.player.hearts == 4 and game.player._safe_time_left > 1.8, "an overhaul kit gives back every heart and a moment of safety")
+	_equip()
+	Items.clear()
+	Inventory.clear()
+
+func _check_item_supply() -> void:
+	Items.clear()
+	_carry("patch", 2)
+	var game := await open_stage(1)
+	await tap("launch_ball")
+	game.player.take_hit()
+	await tap("use_repair")
+	game._end_stage(false)
+	check(Items.amount("patch") == 2, "losing gives the used items back")
+	game = await open_stage(1)
+	await tap("launch_ball")
+	game.player.take_hit()
+	await tap("use_repair")
+	gm.go_to_main_menu()
+	await frames(5)
+	check(Items.amount("patch") == 2, "so does leaving")
+	game = await open_stage(1)
+	await tap("launch_ball")
+	game.player.take_hit()
+	await tap("use_repair")
+	for brick in game.level.get_node("Bricks").get_children():
+		brick.hit(9)
+	check(Items.amount("patch") == 2 and Items.amount("explosive") == 1, "winning uses them up, and the chest holds new ones (%s)" % Items.counts)
+	Items.counts["explosive"] = 3
+	check(Items.open_chest(1).is_empty() and Items.amount("explosive") == 3, "a full stock takes no more")
+	for slot in Items.SLOTS:
+		for item in Items.ITEMS[slot]:
+			check(not item["cost"].has("brass"), "%s costs no brass" % item["name"])
+	Items.clear()
+	Inventory.clear()
+
+func _check_item_rows() -> void:
+	Inventory.amounts = {"scrap": 13, "gold": 20}
+	gm.open_workshop()
+	await frames(5)
+	for i in 6:
+		await _press_key(KEY_S)
+	for i in 3:
+		await _press_key(KEY_ENTER)
+	check(Items.amount("explosive") == 2 and Inventory.amounts == {"scrap": 1, "gold": 12}, "the workshop makes special balls while the materials last")
+	check(current_scene.get_node("Rows/BallButton").text == "ball: < Explosive ball x2 >", "the row shows how many there are")
+	await _press_key(KEY_D)
+	check(Items.get_selected("ball")["id"] == "saw", "right picks another special ball")
+	await _press_key(KEY_ESCAPE)
+	await frames(5)
+	Items.clear()
+	Inventory.clear()
+
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
 ## and swings most of the time.
 func _play_stage(number: int) -> void:
@@ -1047,6 +1267,17 @@ func _play_stage(number: int) -> void:
 			Input.action_press("special_attack")
 		else:
 			Input.action_release("special_attack")
+		var ball_item := Items.get_selected("ball")
+		var wants_item: bool = game.loaded.is_empty() and ball.item.is_empty() and Items.amount(ball_item["id"]) > 0 \
+				and (number == 4 or game.level.bricks_left > 8)
+		if wants_item and i % 4 == 0:
+			Input.action_press("use_ball")
+		else:
+			Input.action_release("use_ball")
+		if player.hearts == 1 and i % 4 == 0:
+			Input.action_press("use_repair")
+		else:
+			Input.action_release("use_repair")
 		if game.state == 1 and number < 4:
 			var health := 0 # How much is left to break, to measure how often something happens
 			for brick in game.level.get_node("Bricks").get_children():

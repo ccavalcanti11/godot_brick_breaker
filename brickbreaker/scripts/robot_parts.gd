@@ -7,6 +7,7 @@ signal changed
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Skills = preload("res://scripts/skills.gd")
+const Items = preload("res://scripts/items.gd")
 const SAVE_PATH := "user://robot.cfg"
 const MOVED_WEAPONS := {1: 3, 2: 2} # Places of the hammer and blade in saves from before the spiked bat
 const SLOTS := ["weapon", "armour", "head", "arms", "legs", "core"]
@@ -109,6 +110,7 @@ var saving_enabled := true # The automatic checks turn this off to protect the p
 func _ready() -> void:
 	Inventory.load_progress()
 	Skills.load_progress()
+	Items.load_progress()
 	var file := ConfigFile.new()
 	if file.load(SAVE_PATH) == OK:
 		for slot in SLOTS:

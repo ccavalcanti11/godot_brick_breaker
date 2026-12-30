@@ -54,6 +54,50 @@ offset_top = 48.0
 offset_right = 116.0
 offset_bottom = 60.0
 
+[node name="Items" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 12.0
+offset_top = 68.0
+offset_right = 116.0
+offset_bottom = 108.0
+
+[node name="Ball" type="Control" parent="Items"]
+anchors_preset = 0
+offset_top = 0.0
+offset_right = 104.0
+offset_bottom = 16.0
+
+[node name="Icon" type="TextureRect" parent="Items/Ball"]
+layout_mode = 0
+offset_right = 16.0
+offset_bottom = 16.0
+
+[node name="Label" type="Label" parent="Items/Ball"]
+layout_mode = 0
+offset_left = 21.0
+offset_top = 2.0
+offset_right = 104.0
+offset_bottom = 14.0
+
+[node name="Repair" type="Control" parent="Items"]
+anchors_preset = 0
+offset_top = 20.0
+offset_right = 104.0
+offset_bottom = 36.0
+
+[node name="Icon" type="TextureRect" parent="Items/Repair"]
+layout_mode = 0
+offset_right = 16.0
+offset_bottom = 16.0
+
+[node name="Label" type="Label" parent="Items/Repair"]
+layout_mode = 0
+offset_left = 21.0
+offset_top = 2.0
+offset_right = 104.0
+offset_bottom = 14.0
+
 [node name="BossBar" type="ColorRect" parent="."]
 visible = false
 offset_left = 160.0
