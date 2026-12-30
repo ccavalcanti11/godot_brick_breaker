@@ -174,6 +174,7 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `open_damage` | 2 | Multiplies the ball's damage while the jaw is out |
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
 | `death_blasts` | 5 | Small blasts before it bursts into pieces |
+| `death_freeze` | 0.25 | Seconds it stands still and white before the last blast |
 | `chest_texture` | boss_chest.png | The chest it leaves: closed, open and empty, 72×64 each |
 | `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
 

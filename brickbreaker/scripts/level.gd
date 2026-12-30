@@ -8,6 +8,7 @@ extends Node2D
 signal brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int)
 signal cleared
 signal exploded(at: Vector2)
+signal blast_over(at: Vector2) # Every brick in reach has been hit
 signal last_bricks_reached
 
 const LEFT := 128.0 # Inner sides of the walls in LevelBoundaries.tscn
@@ -35,6 +36,7 @@ const BRICKS := {
 
 var bricks_left := 0
 var boss: Node2D
+var blasting := false # While a blast is breaking bricks
 
 var _sliding_rows: Array[Dictionary] = []
 
@@ -90,16 +92,19 @@ func _explode(at: Vector2, damage: int) -> void:
 	var tween := create_tween()
 	tween.tween_interval(blast_delay)
 	tween.tween_callback(func():
-		for brick in $Bricks.get_children():
-			var distance: Vector2 = (brick.global_position - at).abs()
-			if brick.breakable and distance.x < cell_size.x * 1.6 and distance.y < cell_size.y * 1.6:
-				brick.hit(damage))
+		_blast_bricks(at, damage, func(distance): return distance.x < cell_size.x * 1.6 and distance.y < cell_size.y * 1.6))
 
 ## An explosive ball hurts every brick whose middle is inside a circle.
 func blast(at: Vector2, radius: float, damage: int) -> void:
+	_blast_bricks(at, damage, func(distance): return distance.length() <= radius)
+
+func _blast_bricks(at: Vector2, damage: int, reaches: Callable) -> void:
+	blasting = true
 	for brick in $Bricks.get_children():
-		if brick.breakable and brick.global_position.distance_to(at) <= radius:
+		if brick.breakable and reaches.call((brick.global_position - at).abs()):
 			brick.hit(damage)
+	blasting = false
+	blast_over.emit(at)
 
 ## A saw ball cuts the bricks above, below and beside the one it hit, but not the diagonal ones.
 ## Returns where they are.

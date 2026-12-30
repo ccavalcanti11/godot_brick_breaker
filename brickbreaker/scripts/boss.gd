@@ -38,6 +38,7 @@ const BAT_HEIGHT := 60.0 # Above the robot's feet, where it hits the ball
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
 @export var phase_pause := 1.0 # Seconds without attacks or damage between two phases
 @export var death_blasts := 5 # Small blasts before it bursts
+@export var death_freeze := 0.25 # Seconds it stands still and white before the last blast
 @export var chest_texture: Texture2D # Each boss leaves a chest of its own
 @export var ball_margin := 0.4 # An attack never lands this many seconds before or after the ball
 
@@ -191,23 +192,26 @@ func explode() -> void:
 		_sprite.frame = 1
 		var spot := Vector2(randf_range(-48, 48), randf_range(10, 90))
 		blasted.emit(global_position + spot, 26.0)
-		_throw_particles(spot, Vector2(12, 12), 24)
+		_throw_particles(spot, Vector2(12, 12), 8)
 		_sprite.modulate = Color(2.5, 2.2, 2.0)
 		var tween := create_tween()
 		tween.tween_property(_sprite, "modulate", _color(), 0.1)
 		for step in 3:
 			tween.tween_property(_sprite, "position", start + Vector2(randf_range(-5, 5), randf_range(-3, 3)), 0.06)
 		await tween.finished
+	_sprite.modulate = Color(2.5, 2.5, 2.5)
+	await get_tree().create_timer(death_freeze, false, true).timeout
 	_sprite.hide()
 	blasted.emit(global_position + MIDDLE, 100.0)
-	_throw_particles(MIDDLE, Vector2(50, 40), 90)
+	_throw_particles(MIDDLE, Vector2(50, 40), 80)
 	_throw_pieces()
 	await get_tree().create_timer(0.8, false, true).timeout
 
-## Half of the particles fly behind the boss and its pieces, and half in front, where they are bigger.
+## `count` is for both layers together. The whole explosion stays below about 150 particles at once.
+## Half of them fly behind the boss and its pieces, and half in front, where they are bigger.
 func _throw_particles(at: Vector2, area: Vector2, count: int) -> void:
 	for layer in [-1, 1]:
-		var particles := _create_particles(at, area, count)
+		var particles := _create_particles(at, area, count / 2)
 		particles.z_index = layer
 		particles.scale_amount_min = 3.0 if layer > 0 else 2.0
 		particles.scale_amount_max = 6.0 if layer > 0 else 4.0

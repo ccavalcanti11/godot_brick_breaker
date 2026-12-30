@@ -90,6 +90,7 @@ func _initialize() -> void:
 		await _check_loading()
 		await _check_special_balls()
 		_check_palette()
+		await _check_blast_picture()
 		await _check_repairs()
 		await _check_item_supply()
 		await _check_item_rows()
@@ -1183,7 +1184,7 @@ func _check_bombs() -> void:
 	pair[0].hit()
 	await frames(2)
 	check(game.level.bricks_left == before - 1, "a bomb breaks in one hit, a moment before its neighbors")
-	var flashes: Array = game.level.get_children().filter(func(child): return child is Polygon2D)
+	var flashes: Array = game.level.get_children().filter(func(child): return child.get_script() == game.Blast)
 	check(flashes.size() == 1 and flashes[0].get_index() > game.level.get_node("Bricks").get_index(), "its flash is drawn over the bricks")
 	await frames(20)
 	check(not is_instance_valid(pair[1]) or pair[1].is_queued_for_deletion(), "a bomb sets off the bomb next to it")
@@ -1467,6 +1468,25 @@ func _check_palette() -> void:
 				if color.a > 0.0 and (color.a < 1.0 or not color.to_html(false) in palette) and not file in wrong:
 					wrong.append(file)
 	check(wrong.is_empty(), "every picture keeps to the palette %s" % [wrong])
+
+func _check_blast_picture() -> void:
+	var game := await open_stage(2)
+	await _hold_ball(game)
+	var bomb: Node2D = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.blast_damage > 0)[0]
+	var score: int = gm.current_score
+	bomb.hit(9)
+	await frames(1)
+	var is_blast := func(node): return node.get_script() == game.Blast
+	var blasts: Array = game.level.get_children().filter(is_blast)
+	check(blasts.size() == 1 and blasts[0].get_index() > game.level.get_node("Bricks").get_index(), "a bomb shows a drawn explosion over the bricks")
+	var frame: int = blasts[0].frame
+	await frames(12)
+	check(blasts[0].frame > frame and blasts[0].modulate.a == 1.0, "it changes its drawing instead of fading")
+	check(is_instance_valid(game._blast_popup) and int(game._blast_popup.text) == gm.current_score - score and gm.current_score - score > 300,
+		"one number adds up everything the bomb broke (%s)" % game._blast_popup.text)
+	check(not is_instance_valid(game._points_popup), "and takes the place of the bomb's own number")
+	await frames(90)
+	check(game.level.get_children().filter(is_blast).is_empty(), "then the explosion is gone")
 
 func _check_special_balls() -> void:
 	# Explosive: one blast, with nothing special about the ball after it
