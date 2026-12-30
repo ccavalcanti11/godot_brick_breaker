@@ -4,10 +4,12 @@ Values you can change in the Godot Inspector to tune how the game feels.
 
 The screen is 640×360 and scales by whole numbers. Bricks sit on a 32×16 grid.
 
-## Robot parts: `scripts/robot_parts.gd`
+## Weapons, armour and robot parts: `scripts/robot_parts.gd`
 
 `BASE` holds the robot's normal stats, and `PARTS` lists the parts for each slot with only the
-stats they change. A part's place in the list is also its frame in the slot's sprite sheet.
+stats they change, the materials to craft it (`cost`), and for weapons how many hits it lasts (`uses`)
+and what a repair costs (`repair`). A worn out weapon is kept and can be repaired.
+A part's place in the list is also its frame in the slot's sprite sheet. The first of each slot is free.
 
 | Stat | Default | What it does |
 |---|---|---|
@@ -19,6 +21,23 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `charge_rate` | 1.0 | Multiplier for everything that fills the special bar |
 | `special` | rage | Special attack: `rage` or `pierce` |
 | `rage_balls` | 5 | Balls thrown by Rage |
+| `hearts` | 2 | Hits the robot's body can take before it loses a life |
+| `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
+| `boss_damage` | 1 | Multiplies that damage against the boss |
+| `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
+| `junk_damage` | 1 | Damage of boss junk sent back by a parry |
+| `radar` | false | Marks where the ball will land |
+| `weapon_reach` / `weapon_cooldown` | 1.0 | Multiply the arms' `swing_reach` and `swing_cooldown` |
+
+### The first items
+
+Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and brass from stage 3.
+
+| After | Items | What they are for |
+|---|---|---|
+| Stage 1 | Spiked bat (boss x3), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
+| Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
+| Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 
 ## Robot: `scenes/Player.tscn`
 
@@ -27,8 +46,10 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `deceleration` | 2100 | How fast the robot stops |
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
+| `hit_recovery` | 0.4 | Share of the delay between swings left after a swing hits the ball or junk. A miss costs all of it |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
-| `swing_angle_spread` | 14 | How much the hit position changes that angle |
+| `swing_angle_spread` | 14 | How much the hit position changes that angle while moving |
+| `still_angle_spread` | 35 | The same while standing still: the middle of the bat goes straight up, the ends this far to the side |
 | `rage_scale` | 1.35 | Size of the robot's body during Rage |
 | `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
 | `rage_speed` | 1.15 | Movement speed multiplier during Rage |
@@ -38,9 +59,10 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `speed` / `max_speed` | 230 / 420 | Starting speed and limit |
+| `speed` / `max_speed` | 270 / 440 | Starting speed and limit |
 | `speed_increment` | 15 | Speed gained every interval |
 | `speed_increase_interval` | 5 | Seconds between speed gains |
+| `brick_speed_gain` | 9 | Speed gained for each brick hit, shrinking to 0 near the limit |
 | `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
 | `hit_squash` / `hit_stretch` | 0.4 / 1.9 | Ball length when the bat flattens it, then as it shoots away (1 = round) |
 | `hit_freeze_time` / `parry_freeze_time` | 0.15 / 0.2 | Seconds the ball, bat and robot freeze with the ball crushed |
@@ -49,6 +71,7 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `max_angle` | 75 | Flattest angle allowed, in degrees from vertical |
 | `block_offset_influence` | 0.35 | How much the landing spot on the robot steers a block |
 | `block_velocity_influence` | 0.2 | How much the robot's movement steers a block |
+| `pierce_boss_bonus` | 2 | Multiplies the damage to the boss during Pierce |
 | `bounces_before_nudge` | 14 | Bounces without progress before the ball's path is changed |
 
 ## Stage rules: `scenes/Game.tscn`
@@ -58,19 +81,53 @@ stats they change. A part's place in the list is also its frame in the slot's sp
 | `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
+| `banner_time` | 1.8 | Seconds the "stage clear" message shows before the chest drops in |
+| `chest_position` | 320, 110 | Where the treasure chest lands |
+| `loot_pieces` / `loot_gap` | 12 / 0.04 | Most icons per material flying out of it, and seconds between them |
 
 Lives per stage and the number of stages are constants in `scripts/game_manager.gd`.
 
 ## Bricks: `scenes/*Brick.tscn`
 
-Each brick type has its own `health`, `points`, `breakable` and `debris_color`.
+Each brick type has its own `health`, `points`, `breakable`, `debris_color`, `drop` and `drop_chance`.
+`drop` is the only material the brick can give, matching its color: scrap from red, crystal from
+purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half the time.
 
-## Stages: `scenes/levels/Level1.tscn` to `Level3.tscn`
+A bomb brick has `blast_damage` (2): what it deals to every brick around it. A coin block has
+`drop_count` (5): the gold it gives.
+
+Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
+
+## Boss: `scenes/Boss.tscn`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `max_health` | 95 | Damage needed to beat it |
+| `speed` / `travel` | 45 / 128 | How fast and how far it slides |
+| `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
+| `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
+| `angry_factor` | 1.5 | Moves this much faster below half health |
+| `angry_attack_factor` | 2 | Throws this much more often below half health |
+
+`scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
+parry (`return_speed` 380).
+
+## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
-`B` basic, `P` purple, `A` armoured, `S` solid (cannot break), `.` empty.
-To add a stage, copy a level scene as `Level4.tscn`, raise `STAGE_COUNT` in
-`scripts/game_manager.gd` and add a button to `scenes/LevelSelect.tscn`.
+`B` basic, `P` purple, `A` armoured, `X` bomb, `C` coin, `S` solid (cannot break), `.` empty.
+A row that starts with `~` slides from side to side. A full row is 12 letters wide.
+`Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `top` | 56 (boss: 158) | Height of the first row |
+| `max_ball_speed` | 440 (boss: 340) | Fastest the ball gets, before a swing's boost. This replaces the ball's own `max_speed` |
+| `slide_speed` | 40 | Speed of the sliding rows |
+| `blast_delay` | 0.09 | Seconds between two bombs of a chain |
+| `last_bricks` | 3 | With this many left, they glow and every bat hit aims at one it can reach |
+
+The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 
 ## Automatic checks
 
@@ -79,4 +136,6 @@ From the `brickbreaker` folder:
 ```
 godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rules
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2  # the boss, seed 7, weapon 1, armour 2
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 head=1 defend clumsy  # more items, and a bot that plays worse
 ```

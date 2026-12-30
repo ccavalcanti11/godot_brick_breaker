@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss_crusher.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_boss"]
+size = Vector2(112, 106)
+
+[node name="Boss" type="AnimatableBody2D" groups=["boss"]]
+collision_layer = 2
+collision_mask = 0
+sync_to_physics = false
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 47)
+shape = SubResource("RectangleShape2D_boss")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+centered = false
+offset = Vector2(-64, 0)
+hframes = 2

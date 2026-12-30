@@ -1,9 +1,14 @@
 extends Node2D
 ## Runs one stage: launching, scoring, lives, the special bar and special attacks.
 
-enum State { READY, PLAYING, ENDED }
+## After a win: WAITING while the boss explodes or the loot flies, CHEST while the ball can open it
+enum State { READY, PLAYING, ENDED, WAITING, CHEST }
 
+const Inventory = preload("res://scripts/inventory.gd")
+const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
+const ChestScene = preload("res://scenes/Chest.tscn")
+const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
@@ -21,6 +26,12 @@ const StageResultScene = preload("res://scenes/StageResult.tscn")
 # Impact feel
 @export var shake_decay := 15.0
 
+# Treasure chest
+@export var banner_time := 1.8 # Seconds the "stage clear" message shows before the chest drops in
+@export var chest_position := Vector2(320, 110)
+@export var loot_pieces := 12 # Most icons that fly out for each material
+@export var loot_gap := 0.04 # Seconds between two icons
+
 var state := State.READY
 var main_ball: CharacterBody2D
 var level: Node2D
@@ -29,10 +40,17 @@ var swings := 0
 var parries := 0
 var blocks := 0
 var special_active := false
+var found := {} # Materials picked up in this stage
+var chest: StaticBody2D # Appears when the stage is won
+var chest_loot := {}
 
 var _charge := 0.0
+var _life_lost := false
+var _loot_in_air := {}
+var _loot_pieces_left := 0
 var _shake := 0.0
 var _pierce_timer: Tween
+var _landing_marker: Node2D # Only with a radar
 
 @onready var player = $Player
 @onready var ball_container = $BallContainer
@@ -47,35 +65,65 @@ func _ready() -> void:
 	ui.update_lives(GameManager.current_lives)
 	ui.update_score(GameManager.current_score)
 	player.weapon_hit.connect(_on_weapon_hit)
+	player.junk_hit.connect(_on_junk_hit)
+	player.weapon_broke.connect(_on_weapon_broke)
+	player.hearts_changed.connect(_on_hearts_changed)
+	player.broke_down.connect(_lose_life)
+	ui.update_hearts(player.hearts, player.max_hearts)
+	ui.update_materials()
+	ui.update_weapon()
+	if RobotParts.get_stat("radar"):
+		_landing_marker = LandingMarker.new()
+		add_child(_landing_marker)
 	_load_level(GameManager.current_level)
 	_give_ball()
+
+func _exit_tree() -> void:
+	Inventory.save_progress() # Materials are kept however the stage ends
 
 func _load_level(level_number: int) -> void:
 	level = load("res://scenes/levels/Level%s.tscn" % level_number).instantiate()
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
-	level.cleared.connect(_end_stage.bind(true))
+	level.cleared.connect(_on_stage_won)
+	level.exploded.connect(_on_bomb_exploded)
+	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
-	ui.show_stage(level_number, level.stage_name)
+	ui.show_stage(level.stage_name if level.boss else "Stage %d: %s" % [level_number, level.stage_name])
+	ui.show_boss_health(1.0 if level.boss else -1.0)
+	if level.boss:
+		level.boss.health_changed.connect(_on_boss_hit)
 
 func _give_ball() -> void:
 	main_ball = BallScene.instantiate()
+	main_ball.max_speed = level.max_ball_speed
 	main_ball.position = player.get_ball_rest_position()
 	main_ball.blocked.connect(_on_ball_blocked)
 	ball_container.add_child(main_ball)
 	state = State.READY
+	_life_lost = false
 	player.can_swing = false
+	player.refill_hearts()
+	if chest:
+		ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
-	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special)
+	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
+			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
-	if state == State.READY:
+	if _landing_marker:
+		_landing_marker.follow(main_ball if state == State.PLAYING else null, player)
+	if level.boss:
+		level.boss.active = state == State.PLAYING
+	if is_instance_valid(main_ball) and not main_ball.launched:
 		main_ball.global_position = player.get_ball_rest_position()
+	if state == State.READY:
 		if Input.is_action_just_pressed("launch_ball"):
-			state = State.PLAYING
+			state = State.CHEST if chest else State.PLAYING
 			player.can_swing = true
 			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
-			ui.show_prompt("")
+			ui.show_prompt("Hit the ball into the chest!" if chest else "")
 	elif state == State.PLAYING:
 		stage_time += delta
 		if Input.is_action_just_pressed("special_attack") and _charge >= 1.0:
@@ -94,25 +142,64 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Ball events ---
 
 func _on_ball_blocked() -> void:
+	if state != State.PLAYING:
+		return
 	blocks += 1
 	_add_charge(block_charge)
+	player.take_hit() # The body is not a paddle: only the bat is safe
 
 func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 	if ball != main_ball: # Rage balls give no charge, or Rage would refill itself
 		return
-	swings += 1
+	if chest:
+		chest.unlocked = true
+		ball.aim_at(chest.position) # One good hit is enough for the reward
+	else:
+		ball.turn_to(level.aim_at_last_bricks(ball.global_position, ball.direction))
+		swings += 1
+		parries += int(parried)
+		_add_charge(parry_charge if parried else swing_charge)
 	if parried:
-		parries += 1
 		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
-	_add_charge(parry_charge if parried else swing_charge)
+	ui.update_weapon.call_deferred() # After the hit has worn the weapon
 	_shake = 4.0 if parried else 2.0
 	_hitstop(ball.get_hit_freeze(parried))
 
+func _on_junk_hit(at: Vector2, parried: bool) -> void:
+	_shake = maxf(_shake, 4.0 if parried else 2.0)
+	_spawn_debris(at, Color("a8b2c6"))
+	if parried:
+		_spawn_popup(at + Vector2(0, 16), "PARRY!", Color("ffe066"))
+
 func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()
-	if ball != main_ball or state != State.PLAYING:
+	if ball != main_ball:
 		return
+	if state == State.CHEST:
+		_give_ball.call_deferred() # Nothing is lost any more, so just try again
+	else:
+		_lose_life()
+
+func _on_hearts_changed(hearts: int) -> void:
+	ui.update_hearts(hearts, player.max_hearts)
+	if hearts < player.max_hearts:
+		_shake = 5.0
+
+func _on_weapon_broke(weapon_name: String) -> void:
+	_spawn_popup(player.global_position + Vector2(0, -70), "%s broke!" % weapon_name, Color("ff7a7a"), 1.2)
+
+func _on_boss_hit(share: float) -> void:
+	ui.show_boss_health(share)
+	_shake = maxf(_shake, 3.0)
+
+## The ball fell below the screen, or the robot ran out of hearts.
+func _lose_life() -> void:
+	if state != State.PLAYING or _life_lost:
+		return
+	_life_lost = true # Both can happen in the same frame
 	_clear_balls()
+	if level.boss:
+		level.boss.clear_junk()
 	_cancel_special()
 	GameManager.lose_life()
 	Sfx.play("ball_lost")
@@ -121,11 +208,30 @@ func _on_ball_lost(ball: Node2D) -> void:
 	else:
 		_end_stage(false)
 
-func _on_brick_destroyed(points: int, at: Vector2, color: Color) -> void:
+func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int) -> void:
 	GameManager.add_score(points)
 	_shake = maxf(_shake, 1.0)
 	_spawn_debris(at, color)
 	_spawn_popup(at, str(points), Color.WHITE)
+	if drop != "":
+		_pick_up(drop, at, count)
+
+func _on_bomb_exploded(at: Vector2) -> void:
+	_shake = maxf(_shake, 5.0)
+	_spawn_debris(at, Color("ffcc5c"))
+	var blast := Polygon2D.new()
+	var circle := PackedVector2Array()
+	for i in 20:
+		circle.append(Vector2.from_angle(TAU * i / 20.0) * 44.0)
+	blast.polygon = circle
+	blast.color = Color(1.0, 0.75, 0.35, 0.8)
+	blast.position = at
+	blast.scale = Vector2.ONE * 0.2
+	add_child(blast)
+	var tween := blast.create_tween()
+	tween.tween_property(blast, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(blast, "modulate:a", 0.0, 0.22)
+	tween.tween_callback(blast.queue_free)
 
 func _clear_balls() -> void:
 	for ball in ball_container.get_children():
@@ -196,6 +302,96 @@ func _throw_rage_ball() -> void:
 	ball.make_rage_ball()
 	ball.launch(Vector2.UP.rotated(deg_to_rad(randf_range(-40.0, 40.0))))
 
+# --- Treasure chest ---
+
+func _on_stage_won() -> void:
+	if state != State.PLAYING:
+		return
+	# The loot counts right away, so leaving early never loses it
+	chest_loot = Inventory.open_chest(GameManager.current_level)
+	Inventory.save_progress()
+	_loot_in_air = chest_loot.duplicate()
+	ui.update_materials(_loot_in_air)
+	_cancel_special()
+	player.free_swings = true
+	state = State.WAITING
+	_clear_balls()
+	level.remove_bricks()
+	var message := "STAGE CLEAR!"
+	if level.boss:
+		message = "BOSS DEFEATED!"
+		var boss: Node2D = level.boss
+		level.boss = null
+		ui.show_boss_health(-1.0)
+		await boss.explode()
+		boss.queue_free()
+	else:
+		await get_tree().physics_frame # The old ball is still in the middle of its bounce
+	# First the ball returns to the robot under a clear message, then the chest drops in
+	_give_ball()
+	state = State.WAITING
+	ui.show_prompt("")
+	ui.show_banner(message)
+	Sfx.play("stage_clear", 0.0)
+	await get_tree().create_timer(banner_time, false, true).timeout
+	ui.show_banner("")
+	_show_chest()
+	state = State.READY
+	ui.show_prompt("Press SPACE, then hit the ball into the chest!")
+
+func _show_chest() -> void:
+	chest = ChestScene.instantiate()
+	chest.position = chest_position
+	chest.opened.connect(_on_chest_opened)
+	add_child(chest)
+
+func _on_chest_opened() -> void:
+	state = State.WAITING
+	_shake = 6.0
+	ui.show_prompt("")
+	_spawn_debris(chest.position, Color("ffcc5c"))
+	_clear_balls()
+	var pieces := []
+	for material in chest_loot:
+		var count: int = mini(chest_loot[material], loot_pieces)
+		for i in count: # Each icon stands for an equal share of the loot
+			pieces.append([material, chest_loot[material] * (i + 1) / count - chest_loot[material] * i / count])
+	pieces.shuffle()
+	_loot_pieces_left = pieces.size()
+	for i in pieces.size():
+		_throw_loot(pieces[i][0], pieces[i][1], i * loot_gap)
+
+## An icon jumps out of the chest, falls in an arc, and then flies to its counter.
+func _throw_loot(material: String, count: int, wait: float) -> void:
+	var from := chest.position + Vector2(0, -10)
+	var to := from + Vector2(randf_range(-130, 130), randf_range(50, 100))
+	var peak := from.y - randf_range(35, 70)
+	var icon := _create_icon(material, from)
+	icon.scale = Vector2.ONE * 2.0
+	icon.hide()
+	var tween := icon.create_tween()
+	tween.tween_interval(maxf(wait, 0.001))
+	tween.tween_callback(icon.show)
+	tween.tween_property(icon, "position:x", to.x, 0.7)
+	tween.parallel().tween_property(icon, "position:y", peak, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(icon, "position:y", to.y, 0.42).set_delay(0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_interval(0.25)
+	tween.tween_property(icon, "position", ui.get_material_position(material), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(icon, "scale", Vector2.ONE, 0.4)
+	tween.tween_callback(func():
+		icon.queue_free()
+		_on_loot_landed(material, count))
+
+func _on_loot_landed(material: String, count: int) -> void:
+	_loot_in_air[material] -= count
+	ui.update_materials(_loot_in_air)
+	Sfx.play("pickup")
+	_loot_pieces_left -= 1
+	if _loot_pieces_left == 0:
+		chest.show_empty()
+		await get_tree().create_timer(0.6, false).timeout
+		_end_stage(true)
+
 # --- End of the stage ---
 
 func _end_stage(won: bool) -> void:
@@ -203,13 +399,16 @@ func _end_stage(won: bool) -> void:
 		return
 	state = State.ENDED
 	ui.show_prompt("")
-	Sfx.play("stage_clear" if won else "game_over", 0.0)
+	if not won:
+		Sfx.play("game_over", 0.0)
 	_clear_balls()
 	_cancel_special()
 	player.set_physics_process(false)
+	player.get_node("RobotVisual").show() # It may have been blinking
+	Inventory.save_progress()
 	var result := StageResultScene.instantiate()
 	add_child(result)
-	result.show_result(won, stage_time, swings, parries, blocks)
+	result.show_result(won, stage_time, swings, parries, found, chest_loot)
 
 # --- Impact effects ---
 
@@ -243,15 +442,37 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	add_child(debris)
 	debris.emitting = true
 
-func _spawn_popup(at: Vector2, text: String, color: Color) -> void:
+## The material counts at once. Its icon flies to the counter only for show.
+func _pick_up(material: String, at: Vector2, count := 1) -> void:
+	Inventory.add(material, count)
+	found[material] = found.get(material, 0) + count
+	var icon := _create_icon(material, at)
+	var tween := icon.create_tween()
+	tween.tween_property(icon, "position:y", at.y + 10.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(icon, "position", ui.get_material_position(material), 0.45) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func():
+		Sfx.play("pickup")
+		ui.update_materials(_loot_in_air)
+		icon.queue_free())
+
+func _create_icon(material: String, at: Vector2) -> Sprite2D:
+	var icon := Sprite2D.new()
+	icon.texture = MaterialBar.icon(material)
+	icon.position = at
+	icon.z_index = 5
+	add_child(icon)
+	return icon
+
+func _spawn_popup(at: Vector2, text: String, color: Color, seconds := 0.5) -> void:
 	var popup := Label.new()
 	popup.text = text
 	popup.modulate = color
-	popup.size.x = 60.0
+	popup.size.x = 160.0
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	popup.position = at - Vector2(30, 6)
+	popup.position = at - Vector2(80, 6)
 	add_child(popup)
 	var tween := popup.create_tween().set_parallel()
-	tween.tween_property(popup, "position:y", at.y - 26.0, 0.5)
-	tween.tween_property(popup, "modulate:a", 0.0, 0.5)
+	tween.tween_property(popup, "position:y", at.y - 26.0, seconds)
+	tween.tween_property(popup, "modulate:a", 0.0, seconds)
 	tween.chain().tween_callback(popup.queue_free)

@@ -6,10 +6,13 @@ signal finished
 
 const TRAIL := Color("ba6156")
 const PARRY_TRAIL := Color("ffe066")
-const BAT := Color("e8b27a")
+const WEAPONS := [Color("e8b27a"), Color("d79a5c"), Color("a88cff"), Color("96a0b2")] # Bat, spiked bat, blade, hammer
+const NAILS := Color("c8d0de")
 const OUTLINE := Color("0c0810")
 const ARM := Color("73275c")
 const HANDS := [Color("de5c82"), Color("96a0b2"), Color("ffcc5c")] # One per arms part
+const SPIKED := 1
+const HAMMER := 3
 const SHOULDER := Vector2(17, -25) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
@@ -18,6 +21,7 @@ const HEAD_SPEED := 1.3 # The bat arrives before the trail has faded
 var arm_tint := Color.WHITE # Matches the color of the body
 
 var _side := 1.0
+var _weapon := 0 # Kept for the whole swing, even if this hit breaks the weapon
 var _size := Vector2.ONE
 var _robot_scale := 1.0
 var _arm_scale := 1.0
@@ -29,6 +33,7 @@ var _tween: Tween
 ## `area` is the size of the swing's hit area
 func play(side: float, area: Vector2, duration: float, robot_scale: float, arm_scale: float) -> void:
 	_side = side
+	_weapon = RobotParts.equipped["weapon"]
 	_size = Vector2(area.x / 2.0, area.y)
 	_duration = duration
 	_robot_scale = robot_scale
@@ -84,7 +89,16 @@ func _draw() -> void:
 		inner.reverse()
 		draw_colored_polygon(outer + inner, _color)
 	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 4.0 * _arm_scale + 3.0)
-	draw_line(_point(head, 0.34), _point(head, 0.98), BAT, 4.0 * _arm_scale)
+	draw_line(_point(head, 0.34), _point(head, 0.98), WEAPONS[_weapon], 4.0 * _arm_scale)
+	if _weapon == SPIKED:
+		var side := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 5.0 * _arm_scale
+		for depth in [0.66, 0.78, 0.9]:
+			draw_line(_point(head, depth) - side, _point(head, depth) + side, NAILS, 2.0)
+	if _weapon == HAMMER:
+		var across := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 10.0 * _arm_scale
+		var top := _point(head, 0.92)
+		draw_line(top - across * 1.15, top + across * 1.15, OUTLINE, 12.0 * _arm_scale + 3.0)
+		draw_line(top - across, top + across, WEAPONS[HAMMER], 12.0 * _arm_scale)
 	# The arm on the far side of the bat holds the end of the handle
 	_draw_arm(-_side, _point(head, 0.36))
 	_draw_arm(_side, _point(head, 0.5))

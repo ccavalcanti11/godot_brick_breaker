@@ -1,9 +1,20 @@
 extends CanvasLayer
 
+const Inventory = preload("res://scripts/inventory.gd")
+const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
+const HEART_SIZE := Vector2(9, 8)
+
+const HeartTexture = preload("res://assets/sprites/heart.png")
+
 @onready var score_label: Label = $ScoreLabel
 @onready var lives_label: Label = $LivesLabel
 @onready var stage_label: Label = $StageLabel
 @onready var prompt_label: Label = $PromptLabel
+@onready var weapon_label: Label = $WeaponLabel
+@onready var _materials: GridContainer = $Materials
+@onready var _hearts: Node2D = $Hearts
+@onready var _banner: Label = $Banner
+@onready var _boss_bar: ColorRect = $BossBar
 
 func update_score(score: int) -> void:
 	score_label.text = "Score: %s" % score
@@ -11,8 +22,50 @@ func update_score(score: int) -> void:
 func update_lives(lives: int) -> void:
 	lives_label.text = "Lives: %s" % lives
 
-func show_stage(number: int, stage_name: String) -> void:
-	stage_label.text = "Stage %s: %s" % [number, stage_name]
+func update_hearts(hearts: int, max_hearts: int) -> void:
+	for child in _hearts.get_children():
+		child.free()
+	for i in max_hearts:
+		var heart := Sprite2D.new()
+		heart.texture = HeartTexture
+		heart.hframes = 2
+		heart.centered = false
+		heart.frame = 0 if i < hearts else 1
+		heart.position.x = i * (HEART_SIZE.x + 2.0)
+		_hearts.add_child(heart)
+
+## `in_air` is loot that already counts but is still flying to the counter.
+func update_materials(in_air := {}) -> void:
+	var texts := {}
+	for material in PLAY_MATERIALS + in_air.keys():
+		texts[material] = Inventory.amount(material) - in_air.get(material, 0)
+	_materials.show_texts(texts)
+
+func get_material_position(material: String) -> Vector2:
+	return _materials.get_icon_position(material)
+
+func update_weapon() -> void:
+	var index: int = RobotParts.equipped["weapon"]
+	var uses: int = RobotParts.get_uses("weapon", index)
+	weapon_label.text = RobotParts.get_part("weapon")["name"] + (" %d" % uses if uses >= 0 else "")
+	weapon_label.modulate = Color("ff7a7a") if uses >= 0 and uses <= 10 else Color(1, 1, 1, 0.7)
+
+func show_stage(text: String) -> void:
+	stage_label.text = text
+
+## From 1 to 0. A negative share hides the bar.
+func show_boss_health(share: float) -> void:
+	_boss_bar.visible = share >= 0.0
+	$BossBar/Fill.size.x = (_boss_bar.size.x - 2.0) * maxf(share, 0.0)
+
+## The big message in the middle. It pops in, and an empty text hides it.
+func show_banner(text: String) -> void:
+	_banner.text = text
+	_banner.visible = text != ""
+	_banner.pivot_offset = _banner.size / 2.0
+	_banner.scale = Vector2.ONE * 0.3
+	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.35) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func show_prompt(text: String) -> void:
 	prompt_label.text = text

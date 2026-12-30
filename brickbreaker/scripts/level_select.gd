@@ -1,19 +1,38 @@
 extends Control
+## The stages of a level and its boss. Clearing one opens the next, and all of them can be replayed.
 
-func _ready():
-	$GridContainer/Level1Button.grab_focus()
-	for button in $GridContainer.get_children():
-		var level_text = button.text.split(" ")[1]
-		button.pressed.connect(_on_level_button_pressed.bind(int(level_text)))
+const Inventory = preload("res://scripts/inventory.gd")
+const STAGE_INFO := {
+	1: "Mostly red bricks, which give scrap",
+	2: "Red bricks give scrap, purple ones give crystal",
+	3: "Purple bricks give crystal, golden ones sometimes give brass",
+	4: "Craft a weapon first: it makes the ball hurt the boss much more",
+}
+
+func _ready() -> void:
+	$Materials.show_owned()
+	for stage in range(1, GameManager.STAGE_COUNT + 1):
+		var button: Button = $Stages.get_node("Level%dButton" % stage)
+		var state := "Cleared" if stage <= Inventory.stages_cleared else ("Open" if Inventory.is_unlocked(stage) else "Locked")
+		button.text = "%s\n%s" % ["BOSS" if stage == GameManager.BOSS_STAGE else "STAGE %d" % stage, state]
+		button.disabled = not Inventory.is_unlocked(stage)
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+		button.pressed.connect(_on_level_button_pressed.bind(stage))
+		button.focus_entered.connect(func(): $Info.text = STAGE_INFO[stage])
+	var newest := mini(Inventory.stages_cleared + 1, GameManager.STAGE_COUNT)
+	$Stages.get_node("Level%dButton" % newest).grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_on_back_button_pressed()
 
-func _on_level_button_pressed(level_number):
+func _on_level_button_pressed(level_number: int) -> void:
 	GameManager.reset_game()
 	GameManager.load_level(level_number)
 
+func _on_workshop_button_pressed() -> void:
+	GameManager.open_workshop()
+
 func _on_back_button_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+	GameManager.go_to_main_menu()

@@ -1,21 +1,30 @@
 extends Control
-## Lets the player choose a part for each slot.
-## Enter or right picks the next part, left the previous one.
+## The workshop. Left and right look through the items of a slot. An item the player owns
+## is equipped at once. Enter crafts one they don't, or repairs a worn weapon.
+
+const Inventory = preload("res://scripts/inventory.gd")
 
 @onready var _rows := {
+	"weapon": $Rows/WeaponButton, "armour": $Rows/ArmourButton,
 	"head": $Rows/HeadButton, "arms": $Rows/ArmsButton,
 	"legs": $Rows/LegsButton, "core": $Rows/CoreButton,
 }
 @onready var _info: Label = $Info
+@onready var _cost: HBoxContainer = $Cost
+@onready var _action: Label = $Action
+@onready var _durability: Label = $Durability
+@onready var _durability_bar: ColorRect = $DurabilityBar
 
-var _slot := "head"
+var _slot := "weapon"
+var _shown := {} # The item each row is showing, which may not be crafted yet
 
 func _ready() -> void:
+	_shown = RobotParts.equipped.duplicate()
 	for slot in _rows:
-		_rows[slot].pressed.connect(_change.bind(slot, 1))
+		_rows[slot].pressed.connect(_craft.bind(slot))
 		_rows[slot].focus_entered.connect(_select.bind(slot))
 	_refresh()
-	_rows["head"].grab_focus()
+	_rows["weapon"].grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -35,15 +44,51 @@ func _select(slot: String) -> void:
 	_refresh()
 
 func _change(slot: String, step: int) -> void:
-	_slot = slot
-	RobotParts.equip(slot, RobotParts.equipped[slot] + step)
+	_shown[slot] = wrapi(_shown[slot] + step, 0, RobotParts.PARTS[slot].size())
+	if RobotParts.is_ready(slot, _shown[slot]):
+		RobotParts.equip(slot, _shown[slot])
 	Sfx.play("block")
+	_refresh()
+
+func _craft(slot: String) -> void:
+	Sfx.play("craft" if RobotParts.craft(slot, _shown[slot]) else "clank")
 	_refresh()
 
 func _refresh() -> void:
 	for slot in _rows:
-		_rows[slot].text = "%s: < %s >" % [slot, RobotParts.get_part(slot)["name"]]
-	_info.text = RobotParts.get_part(_slot)["info"]
+		var item: Dictionary = RobotParts.PARTS[slot][_shown[slot]]
+		_rows[slot].text = "%s: < %s >" % [slot, item["name"]]
+		_rows[slot].modulate = Color.WHITE if RobotParts.is_owned(slot, _shown[slot]) else Color(1, 1, 1, 0.6)
+	var index: int = _shown[_slot]
+	var part: Dictionary = RobotParts.PARTS[_slot][index]
+	_info.text = part["info"]
+	_cost.show_cost(RobotParts.get_cost(_slot, index))
+	var can_pay := RobotParts.can_craft(_slot, index)
+	if not RobotParts.is_owned(_slot, index):
+		_action.text = "Enter: craft" if can_pay else "Not enough materials"
+	else:
+		_action.text = "Equipped" if RobotParts.is_ready(_slot, index) else "Broken"
+		if RobotParts.is_worn(_slot, index):
+			_action.text += ". Enter: repair" if can_pay else ". Not enough materials to repair it"
+	_show_durability()
+	$Materials.show_owned()
+	$RobotVisual.refresh(_shown)
+
+## How many hits the weapon in the robot's hands has left. One not crafted yet shows a full bar.
+func _show_durability() -> void:
+	var index: int = _shown["weapon"]
+	var full: int = RobotParts.PARTS["weapon"][index].get("uses", -1)
+	_durability_bar.visible = full > 0
+	if full < 0:
+		_durability.text = "Durability: never breaks"
+		return
+	var owned := RobotParts.is_owned("weapon", index)
+	var left := RobotParts.get_uses("weapon", index) if owned else full
+	_durability.text = ("Durability: %d / %d hits" % [left, full] if left > 0 else "Durability: broken") if owned else "Durability: %d hits when new" % full
+	var fill: ColorRect = $DurabilityBar/Fill
+	fill.size.x = (_durability_bar.size.x - 2.0) * left / full
+	fill.color = Color("ff7a7a") if left <= 10 else Color("5fd38d") # Red like the weapon label during a stage
+	_durability_bar.modulate.a = 1.0 if owned else 0.4
 
 func _on_back_button_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+	GameManager.leave_workshop()

@@ -1,0 +1,75 @@
+extends RefCounted
+## What the player owns: materials, gold, crafted equipment and which stages are cleared.
+## Everything is static, so any script can use it after preloading this file.
+
+const SAVE_PATH := "user://progress.cfg"
+
+## In the order of the frames in materials.png
+const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part"]
+const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Boss part"}
+
+## What the treasure chest of each stage holds, every time the stage is cleared
+const CHESTS := {
+	1: {"gold": 30, "scrap": 5},
+	2: {"gold": 40, "crystal": 5},
+	3: {"gold": 50, "brass": 3},
+	4: {"gold": 100, "boss_part": 1},
+}
+
+static var amounts := {}
+static var crafted := {} # "slot/index" of each crafted item, and the uses it has left (-1 = never breaks)
+static var stages_cleared := 0
+static var saving_enabled := true # The automatic checks turn this off to protect the player's progress
+
+static func amount(material: String) -> int:
+	return amounts.get(material, 0)
+
+static func add(material: String, count: int) -> void:
+	amounts[material] = amount(material) + count
+
+static func add_all(loot: Dictionary) -> void:
+	for material in loot:
+		add(material, loot[material])
+
+static func can_afford(cost: Dictionary) -> bool:
+	return cost.keys().all(func(material): return amount(material) >= cost[material])
+
+static func pay(cost: Dictionary) -> void:
+	for material in cost:
+		add(material, -cost[material])
+
+## Marks a stage as cleared and returns what its chest held.
+static func open_chest(stage: int) -> Dictionary:
+	stages_cleared = maxi(stages_cleared, stage)
+	var loot: Dictionary = CHESTS.get(stage, {})
+	add_all(loot)
+	return loot
+
+static func is_unlocked(stage: int) -> bool:
+	return stage <= stages_cleared + 1
+
+static func clear() -> void:
+	amounts = {}
+	crafted = {}
+	stages_cleared = 0
+
+static func save_progress() -> void:
+	if not saving_enabled:
+		return
+	var file := ConfigFile.new()
+	file.set_value("progress", "version", 2)
+	file.set_value("progress", "amounts", amounts)
+	file.set_value("progress", "crafted", crafted)
+	file.set_value("progress", "stages_cleared", stages_cleared)
+	file.save(SAVE_PATH)
+
+static func load_progress() -> void:
+	var file := ConfigFile.new()
+	if file.load(SAVE_PATH) == OK:
+		amounts = file.get_value("progress", "amounts", {})
+		crafted = file.get_value("progress", "crafted", {})
+		stages_cleared = file.get_value("progress", "stages_cleared", 0)
+		if not file.has_section_key("progress", "version"): # The spiked bat took the hammer's place
+			if crafted.has("weapon/1"):
+				crafted["weapon/3"] = crafted["weapon/1"]
+				crafted.erase("weapon/1")

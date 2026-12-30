@@ -2,6 +2,10 @@ extends CharacterBody2D
 ## The robot. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
 
 signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a ball
+signal junk_hit(at: Vector2, parried: bool) # Emitted when the swing connects with boss junk
+signal weapon_broke(weapon_name: String)
+signal hearts_changed(hearts: int)
+signal broke_down # The last heart is gone
 
 # Movement
 @export var deceleration := 2100.0
@@ -11,8 +15,10 @@ signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a 
 # Swing
 @export var weapon_size := Vector2(92, 46)
 @export var hit_duration := 0.2 # Seconds the swing can hit the ball
+@export var hit_recovery := 0.4 # Share of the delay between swings that is left after a swing hits something
 @export var swing_angle := 28.0 # Degrees from vertical
 @export var swing_angle_spread := 14.0 # How much the hit position changes the angle
+@export var still_angle_spread := 35.0 # The same when standing still, where the middle goes straight up
 
 # Rage
 @export var rage_scale := 1.35 # Size of the body
@@ -21,18 +27,25 @@ signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a 
 @export var rage_grow_time := 0.2
 @export var rage_shrink_time := 0.5 # The arms shrink over the last moments of Rage
 
+
 const BODY_RADIUS := 23.0
 const BODY_HEIGHT := 52.0
 
 var aim := 1.0 # -1 is up-left, 1 is up-right
 var raging := false
+var free_swings := false # Hitting the treasure chest does not wear the weapon
+var _still := true # Not moving, so the swing aims by where the ball meets the bat
 var can_swing := false # Off while the ball waits to be launched
 var max_speed: float = RobotParts.get_stat("max_speed")
 
+var max_hearts: int = RobotParts.get_stat("hearts")
+var hearts := max_hearts
+
 var _acceleration: float = RobotParts.get_stat("acceleration")
 var _hit_boost: float = RobotParts.get_stat("swing_boost")
-var _hit_cooldown: float = RobotParts.get_stat("swing_cooldown")
-var _reach: float = RobotParts.get_stat("swing_reach")
+var _hit_cooldown: float
+var _reach: float
+var _safe_time_left := 0.0
 var _parry_window: float = RobotParts.get_stat("parry_window")
 
 var _hit_time_left := 0.0
@@ -43,8 +56,9 @@ var _arm_scale := 1.0: # Changes gradually, and the reach always matches it
 		_arm_scale = value
 		_update_reach()
 var _arm_tween: Tween
-var _balls_hit: Array[Node2D] = []
-var _time_in_reach := {} # Seconds each ball has been inside the swing area
+var _balls_hit: Array[Node2D] = [] # Balls and junk hit by this swing
+var _swing_wore := false # This swing has already worn the weapon
+var _time_in_reach := {} # Seconds each ball or piece of junk has been inside the swing area
 
 @onready var _body: CollisionShape2D = $CollisionShape2D
 @onready var _weapon_area: Area2D = $WeaponArea
@@ -56,7 +70,12 @@ func _ready() -> void:
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
 	_swing_effect.finished.connect(func(): _visual.show_arms(true))
+	_equip_weapon()
 	_set_size(1.0)
+
+func _equip_weapon() -> void:
+	_hit_cooldown = RobotParts.get_stat("swing_cooldown") * RobotParts.get_stat("weapon_cooldown")
+	_reach = RobotParts.get_stat("swing_reach") * RobotParts.get_stat("weapon_reach")
 
 func get_width() -> float:
 	return BODY_RADIUS * 2.0 * _size
@@ -64,6 +83,23 @@ func get_width() -> float:
 ## Where the ball rests before launch
 func get_ball_rest_position() -> Vector2:
 	return global_position + Vector2(0, -BODY_HEIGHT * _size - 14.0)
+
+## The ball or a boss attack struck the body. Rage makes the robot too strong to be hurt.
+## Returns true if it cost a heart.
+func take_hit() -> bool:
+	if raging or _safe_time_left > 0.0 or hearts == 0:
+		return false
+	hearts -= 1
+	_safe_time_left = RobotParts.get_stat("safe_time")
+	Sfx.play("robot_hit")
+	hearts_changed.emit(hearts)
+	if hearts == 0:
+		broke_down.emit()
+	return true
+
+func refill_hearts() -> void:
+	hearts = max_hearts
+	hearts_changed.emit(hearts)
 
 ## `duration` is how long Rage will last, so the arms can shrink as it runs out.
 func set_raging(active: bool, duration := 0.0) -> void:
@@ -109,8 +145,12 @@ func _physics_process(delta: float) -> void:
 
 	if input != 0.0:
 		aim = signf(input)
+	_still = input == 0.0
 	var target_tilt := velocity.x / max_speed * tilt_amount
 	_visual.rotation_degrees = lerpf(_visual.rotation_degrees, target_tilt, tilt_speed * delta)
+
+	_safe_time_left = maxf(0.0, _safe_time_left - delta)
+	_visual.visible = fmod(_safe_time_left, 0.16) < 0.08 # Blinks while nothing can hurt it
 
 	_track_balls_in_reach(delta)
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
@@ -125,31 +165,76 @@ func _track_balls_in_reach(delta: float) -> void:
 	for ball in _weapon_area.get_overlapping_bodies():
 		if ball.is_in_group("ball") and ball.launched:
 			now[ball] = _time_in_reach.get(ball, -delta) + delta
+	for area in _weapon_area.get_overlapping_areas():
+		if area.is_in_group("junk") and not area.returned:
+			now[area] = _time_in_reach.get(area, -delta) + delta
 	_time_in_reach = now
 
 func _start_swing() -> void:
 	_hit_time_left = hit_duration
 	_cooldown_left = _hit_cooldown
 	_balls_hit.clear()
+	_swing_wore = false
 	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _arm_scale), hit_duration, _size, _arm_scale)
 	_visual.show_arms(false) # The swing draws the arms holding the bat
 	Sfx.play("swing")
 
 func _hit_balls_in_reach() -> void:
+	var hit_ball := false
+	var hits_before := _balls_hit.size()
 	for ball in _time_in_reach:
 		if ball in _balls_hit:
 			continue
 		_balls_hit.append(ball) # Each swing hits a ball once
+		if ball.is_in_group("junk"):
+			_hit_junk(ball)
+			continue
+		hit_ball = true
 		var offset := clampf((ball.global_position.x - global_position.x) / (_weapon_hitbox.shape.size.x / 2.0), -1.0, 1.0)
-		var angle := aim * swing_angle + offset * swing_angle_spread
+		var angle := _get_swing_angle(offset)
 		var parried := _is_parry(ball)
+		ball.swing_damage = RobotParts.get_stat("weapon_damage")
+		ball.boss_damage = RobotParts.get_stat("boss_damage")
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried)
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
 		Sfx.play("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried)
+	if _balls_hit.size() > hits_before: # Only a miss costs the full delay, so a fast ball can be returned
+		_cooldown_left = minf(_cooldown_left, _hit_cooldown * hit_recovery)
+	if hit_ball and not _swing_wore:
+		_swing_wore = true
+		_wear_weapon()
 
-## A parry is a swing that starts at the moment a falling ball comes into reach:
-## the ball must have just arrived, and the swing must have just started.
+## The bat protects the robot from the boss. This does not wear the weapon.
+func _hit_junk(junk: Node2D) -> void:
+	var parried := _is_parry(junk)
+	if parried:
+		junk.send_back(RobotParts.get_stat("junk_damage"))
+	else:
+		junk.smash()
+	_swing_effect.hit(junk.global_position, 0.0, parried)
+	junk_hit.emit(junk.global_position, parried)
+
+## `offset` is where the ball meets the bat, from -1 (left end) to 1 (right end).
+## Moving aims to that side. Standing still sends the ball straight up from the middle,
+## and squaring the offset makes that straight part of the bat wide.
+func _get_swing_angle(offset: float) -> float:
+	if _still:
+		return offset * absf(offset) * still_angle_spread
+	return aim * swing_angle + offset * swing_angle_spread
+
+## A swing that hits something wears the weapon, however many balls it hit.
+func _wear_weapon() -> void:
+	if free_swings:
+		return
+	var weapon_name: String = RobotParts.get_part("weapon")["name"]
+	if RobotParts.wear_weapon():
+		_equip_weapon()
+		_update_reach()
+		weapon_broke.emit(weapon_name)
+
+## A parry is a swing that starts at the moment a falling ball or piece of junk comes into reach:
+## it must have just arrived, and the swing must have just started.
 func _is_parry(ball: Node2D) -> bool:
 	var margin := 0.001 # Keeps rounding from cutting off the last frame
 	var swing_age := hit_duration - _hit_time_left

@@ -3,29 +3,42 @@
 [ext_resource type="PackedScene" uid="uid://d1mjwi6lp3x8q" path="res://scenes/DeathZone.tscn" id="1_6ovph"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_kncvy"]
-size = Vector2(640, 20)
+size = Vector2(400, 20)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_6ovph"]
 size = Vector2(20, 400)
 
 [node name="LevelBoundaries" type="Node2D"]
 
+[node name="LeftPanel" type="ColorRect" parent="."]
+offset_right = 120.0
+offset_bottom = 360.0
+color = Color(0.1, 0.12, 0.2, 1)
+
+[node name="RightPanel" type="ColorRect" parent="."]
+offset_left = 520.0
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.1, 0.12, 0.2, 1)
+
 [node name="LeftWall" type="ColorRect" parent="."]
+offset_left = 120.0
 offset_top = 18.0
-offset_right = 8.0
+offset_right = 128.0
 offset_bottom = 360.0
 color = Color(0.17, 0.2, 0.31, 1)
 
 [node name="RightWall" type="ColorRect" parent="."]
-offset_left = 632.0
+offset_left = 512.0
 offset_top = 18.0
-offset_right = 640.0
+offset_right = 520.0
 offset_bottom = 360.0
 color = Color(0.17, 0.2, 0.31, 1)
 
 [node name="TopWall" type="ColorRect" parent="."]
+offset_left = 120.0
 offset_top = 18.0
-offset_right = 640.0
+offset_right = 520.0
 offset_bottom = 24.0
 color = Color(0.17, 0.2, 0.31, 1)
 
@@ -41,11 +54,11 @@ position = Vector2(320, 380)
 [node name="LeftStaticBody" type="StaticBody2D" parent="."]
 
 [node name="Left" type="CollisionShape2D" parent="LeftStaticBody"]
-position = Vector2(-2, 200)
+position = Vector2(118, 200)
 shape = SubResource("RectangleShape2D_6ovph")
 
 [node name="RightStaticBody" type="StaticBody2D" parent="."]
 
 [node name="Right" type="CollisionShape2D" parent="RightStaticBody"]
-position = Vector2(642, 200)
+position = Vector2(522, 200)
 shape = SubResource("RectangleShape2D_6ovph")

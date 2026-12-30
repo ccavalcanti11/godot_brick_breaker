@@ -3,28 +3,43 @@ extends CanvasLayer
 
 @onready var _title: Label = $Center/VBoxContainer/Title
 @onready var _stats: Label = $Center/VBoxContainer/Stats
+@onready var _found: HBoxContainer = $Center/VBoxContainer/Found
+@onready var _chest: HBoxContainer = $Center/VBoxContainer/Chest
 @onready var _next: Button = $Center/VBoxContainer/NextButton
 @onready var _retry: Button = $Center/VBoxContainer/RetryButton
+@onready var _stages: Button = $Center/VBoxContainer/StagesButton
 
-func show_result(won: bool, seconds: float, swings: int, parries: int, blocks: int) -> void:
+func show_result(won: bool, seconds: float, swings: int, parries: int, found: Dictionary, chest: Dictionary) -> void:
 	var has_next := won and GameManager.has_next_level()
 	if not won:
 		_title.text = "GAME OVER"
 	elif has_next:
 		_title.text = "STAGE CLEAR!"
 	else:
-		_title.text = "ALL STAGES CLEAR!"
-	_stats.text = "Score: %d\nTime: %d:%02d\nSwing hits: %d (%d parries)\nBlocks: %d" % [
-		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, parries, blocks]
+		_title.text = "BOSS DEFEATED!"
+	_stats.text = "Score: %d   Time: %d:%02d\nSwing hits: %d (%d parries)" % [
+		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, parries]
+	_show_loot(_found, $Center/VBoxContainer/FoundTitle, found)
+	_show_loot(_chest, $Center/VBoxContainer/ChestTitle, chest)
+	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else "WORKSHOP"
 	_next.visible = has_next
+	_next.text = "FIGHT THE BOSS" if GameManager.current_level + 1 == GameManager.BOSS_STAGE else "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button
 	await get_tree().create_timer(0.4).timeout
-	(_next if has_next else _retry).grab_focus()
+	(_next if has_next else (_stages if won else _retry)).grab_focus()
+
+func _show_loot(bar: HBoxContainer, title: Label, loot: Dictionary) -> void:
+	bar.visible = not loot.is_empty()
+	title.visible = bar.visible
+	var texts := {}
+	for material in loot:
+		texts[material] = "+%d" % loot[material]
+	bar.show_texts(texts)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_on_main_menu_button_pressed()
+		_on_stages_button_pressed()
 
 func _on_next_button_pressed() -> void:
 	GameManager.load_level(GameManager.current_level + 1)
@@ -32,5 +47,8 @@ func _on_next_button_pressed() -> void:
 func _on_retry_button_pressed() -> void:
 	GameManager.retry_level()
 
-func _on_main_menu_button_pressed() -> void:
-	GameManager.go_to_main_menu()
+func _on_workshop_button_pressed() -> void:
+	GameManager.open_workshop()
+
+func _on_stages_button_pressed() -> void:
+	GameManager.go_to_stage_select()

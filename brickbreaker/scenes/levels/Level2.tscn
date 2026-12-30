@@ -6,11 +6,14 @@
 [node name="Level2" type="Node2D"]
 script = ExtResource("1_level")
 stage_name = "Side doors"
-layout = "PPBBBBBBBBBBBPP
-PBBB.BBPBB.BBBP
-BB...BPPPB...BB
-...............
-..SSSS...SSSS.."
+layout = ".PBBBBBBBBP.
+.BXBBPPBBXB.
+.BBBBCCBBBB.
+.PBB.BB.BBP.
+............
+~BBPXPBB
+............
+C.S......S.C"
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 
