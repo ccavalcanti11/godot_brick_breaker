@@ -1483,6 +1483,10 @@ func _check_controllers() -> void:
 	check(player.hearts == 2, "the right shoulder button repairs")
 	await place_ball(game, Vector2(320, 200), Vector2.UP)
 	game._charge = 1.0
+	var ready_label: Label = player.get_node("SpecialBar/ReadyLabel")
+	check(ready_label.text == Controls.fill("{special_attack}!") and ready_label.text != "R!", "the full bar shows the controller's button")
+	await _press_key(KEY_CTRL)
+	check(ready_label.text == "R!", "and the key again on the keyboard")
 	await _press_pad(JOY_BUTTON_Y)
 	check(game.special_active, "the top button starts the special")
 
