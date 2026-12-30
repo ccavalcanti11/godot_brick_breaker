@@ -140,6 +140,7 @@ redesigned stage.
 | **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
 | **X9.** A hit on a protected side still does half damage, so the fight never stalls. | Guideline |
 | **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
+| **X11.** A beaten boss explodes, and its chest looks different from a stage's chest. | Decided |
 
 ## 7. Balance targets
 
@@ -157,7 +158,7 @@ predict how often a person wins, so Carlos's playtest always counts more.
 - **T1.** Run at least 40 games with different seeds before and after a balance change. At 40 games, a gap of
   less than about 20 points can be chance, so use 160 games for smaller changes.
 - **T2.** Write the gear, skills, items and number of games next to every result.
-- **T3.** Do not raise the Crusher's health. Carlos still found the fight hard.
+- **T3.** Keep the Crusher's balance as it is, and do not raise its health. Carlos found it good with the hammer.
 
 ## 8. Screen, controls, art and sound
 
@@ -267,6 +268,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | A beaten boss explodes and leaves a chest of its own. The Crusher's balance is good with the hammer |
 | 2026-12-30 | Go for the study's first cycle, which finishes World 1: a gap in stage 3's wall, the Crusher's floor slam, and a weapon from its part |
 | 2026-12-30 | All worlds, levels, bosses, items, weapons and robot parts must feel like one world (P5) |
 | 2026-12-30 | Longer sessions add waves of bricks. This replaces the design document's extra rows |

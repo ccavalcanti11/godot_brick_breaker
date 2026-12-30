@@ -967,6 +967,9 @@ func _check_boss() -> void:
 	check(game.state == 1 and game.level.bricks_left == 0 and game.level.get_node("Bricks").get_child_count() == 0, "broken bricks stay broken in the boss fight")
 	_beat(boss)
 	check(Inventory.amount("boss_part") == 1, "beating the boss gives a boss part")
+	while boss._sprite.visible:
+		await physics_frame
+	check(get_nodes_in_group("boss_piece").size() > 10, "the boss bursts into pieces")
 	Inventory.add_all({"scrap": 25, "brass": 4, "gold": 0})
 	check(parts.can_craft("weapon", 4), "and with it the maul can be crafted")
 	parts.craft("weapon", 4)
@@ -975,6 +978,8 @@ func _check_boss() -> void:
 	check(Inventory.amount("boss_part") == 0 and parts.can_craft("weapon", 4), "but repairing it takes no other boss part")
 	_equip()
 	await _open_chest(game)
+	check(game.chest._sprite.texture.resource_path.ends_with("boss_chest.png"), "the boss leaves its own chest")
+	check(get_nodes_in_group("boss_piece").is_empty(), "the pieces are gone by then")
 	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
 
