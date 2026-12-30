@@ -33,6 +33,7 @@ const BASE := {
 	"hearts": 2, # Hits the robot can take before it loses a life
 	"weapon_damage": 1, # Damage of the ball after a swing
 	"boss_damage": 1, # Multiplier against the boss after a swing
+	"brick_power": 0, # After a swing, the ball goes through bricks that need this much power or less (see brick.gd)
 	"weapon_reach": 1.0, # Multiplies swing_reach
 	"weapon_cooldown": 1.0, # Multiplies swing_cooldown
 	"safe_time": 1.0, # Seconds after a hit when nothing can hurt the robot
@@ -56,14 +57,14 @@ const BASE := {
 const PARTS := {
 	"weapon": [
 		{"name": "Starting bat", "info": "Fine for bricks\n- No bonus against the boss", "stats": {}},
-		{"name": "Spiked bat", "info": "+ x3 damage to the boss\nA cheap first weapon",
-			"stats": {"boss_damage": 3}, "uses": 50,
+		{"name": "Spiked bat", "info": "+ x3 damage to the boss\n+ Ball goes through red bricks",
+			"stats": {"boss_damage": 3, "brick_power": 1}, "uses": 50,
 			"cost": {"scrap": 25, "gold": 20}, "repair": {"scrap": 8, "gold": 5}},
-		{"name": "Long blade", "info": "+ x4 damage to the boss\n+ Wider swing, so the ball is easier to hit",
-			"stats": {"boss_damage": 4, "weapon_reach": 1.35}, "uses": 50,
+		{"name": "Long blade", "info": "+ x4 damage to the boss, wider swing\n+ Ball goes through red bricks",
+			"stats": {"boss_damage": 4, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "gold": 35}, "repair": {"scrap": 8, "crystal": 3, "gold": 10}},
-		{"name": "Heavy hammer", "info": "+ x6 damage to the boss, x2 to bricks\n- Slow again after a miss",
-			"stats": {"weapon_damage": 2, "boss_damage": 3, "weapon_cooldown": 1.4}, "uses": 50,
+		{"name": "Heavy hammer", "info": "+ x6 damage to the boss, x2 to bricks\n+ Through red bricks  - Slow after a miss",
+			"stats": {"weapon_damage": 2, "boss_damage": 3, "brick_power": 1, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "brass": 4, "gold": 50}, "repair": {"scrap": 8, "crystal": 4, "gold": 15}},
 	],
 	"armour": [

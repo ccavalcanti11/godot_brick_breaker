@@ -39,6 +39,7 @@ var is_rage_ball := false
 var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
 var boss_damage := 1 # Multiplier against the boss, also set by the weapon
+var brick_power := 0 # The ball goes through bricks this weak (see brick.gd), also set by the weapon
 var piercing := false: # While on, the ball smashes through bricks without bouncing
 	set(value):
 		piercing = value
@@ -158,6 +159,12 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		return
 	if is_sniper():
 		end_special()
+	elif body.has_method("can_be_pierced") and body.can_be_pierced(brick_power):
+		add_collision_exception_with(body)
+		_idle_bounces = 0
+		body.hit(body.health) # The extra damage of a parry waits for a brick that stops the ball
+		_strike_special(body)
+		return
 
 	var new_direction := direction.bounce(collision.get_normal())
 	_idle_bounces += 1
@@ -217,6 +224,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	_idle_bounces = 0
 	swing_damage = 1
 	boss_damage = 1
+	brick_power = 0
 	_set_direction(Vector2(
 		direction.x + offset * block_offset_influence + push * block_velocity_influence,
 		-maxf(absf(direction.y), 0.3)))
