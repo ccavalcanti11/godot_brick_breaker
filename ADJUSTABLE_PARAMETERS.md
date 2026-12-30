@@ -49,7 +49,7 @@ Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and bras
 ## Special balls and repairs: `scripts/items.gd`
 
 `ITEMS` lists the consumables. The player carries one kind of special ball (Q) and one kind of repair (E).
-Q loads the bat, and the next swing that hits turns the ball special. Items used in a lost stage come back.
+Q loads the bat, and the next swing that hits turns the ball special. A used item is gone, even if the stage is lost, and the workshop makes new ones.
 
 | Value | What it does |
 |---|---|

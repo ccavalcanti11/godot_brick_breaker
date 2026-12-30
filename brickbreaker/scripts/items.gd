@@ -1,7 +1,7 @@
 extends RefCounted
 ## Consumables: special balls and repairs. The player picks one of each before a stage,
 ## and only what they carry limits the use, so there is little reason to save them.
-## Items used in a lost stage come back. Only winning uses them up (see finish_stage).
+## A used item is gone, also when the stage is lost. The workshop makes new ones.
 ## Everything is static, so any script can use it after preloading this file.
 ## To add an item, add it to ITEMS. Its `frame` is its place in items.png.
 
@@ -44,7 +44,6 @@ const GIFTS := {1: ["explosive", "patch"], 2: ["saw"], 3: ["sniper"], 4: ["overh
 
 static var counts := {} # How many of each item the player owns, by id
 static var selected := {"ball": 0, "repair": 0}
-static var used := {} # Used in the stage being played, by id
 
 # --- Looking things up ---
 
@@ -57,9 +56,9 @@ static func icon(frame: int) -> AtlasTexture:
 static func get_selected(slot: String) -> Dictionary:
 	return ITEMS[slot][selected[slot]]
 
-## How many can still be used
+## How many the player has
 static func amount(id: String) -> int:
-	return counts.get(id, 0) - used.get(id, 0)
+	return counts.get(id, 0)
 
 static func has_any() -> bool:
 	return SLOTS.any(func(slot): return amount(get_selected(slot)["id"]) > 0)
@@ -109,26 +108,15 @@ static func open_chest(stage: int) -> Array[Dictionary]:
 
 # --- Using items ---
 
-static func start_stage() -> void:
-	used = {}
-
+## Saved at once, so an item is gone for good however the stage ends.
 static func use(id: String) -> void:
-	used[id] = used.get(id, 0) + 1
-
-## Winning uses the items up. Losing or leaving gives them back, so a hard boss
-## never sends the player away to gather supplies before each try.
-static func finish_stage(won: bool) -> void:
-	if won:
-		for id in used:
-			counts[id] = counts.get(id, 0) - used[id]
-	used = {}
+	counts[id] = amount(id) - 1
 	save_progress()
 
 # --- Saving ---
 
 static func clear() -> void:
 	counts = {}
-	used = {}
 	selected = {"ball": 0, "repair": 0}
 
 static func save_progress() -> void:
