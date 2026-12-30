@@ -981,6 +981,8 @@ func _check_boss() -> void:
 	while boss._sprite.visible:
 		await physics_frame
 	check(get_nodes_in_group("boss_piece").size() > 10, "the boss bursts into pieces")
+	var layers := get_nodes_in_group("boss_particles").map(func(particles): return particles.z_index)
+	check(-1 in layers and 1 in layers, "its particles fly both behind and in front of it")
 	Inventory.add_all({"scrap": 25, "brass": 4, "gold": 0})
 	check(parts.can_craft("weapon", 4), "and with it the maul can be crafted")
 	parts.craft("weapon", 4)

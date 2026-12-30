@@ -189,7 +189,9 @@ func explode() -> void:
 	var start := _sprite.position
 	for i in death_blasts:
 		_sprite.frame = 1
-		blasted.emit(global_position + Vector2(randf_range(-48, 48), randf_range(10, 90)), 26.0)
+		var spot := Vector2(randf_range(-48, 48), randf_range(10, 90))
+		blasted.emit(global_position + spot, 26.0)
+		_throw_particles(spot, Vector2(12, 12), 24)
 		_sprite.modulate = Color(2.5, 2.2, 2.0)
 		var tween := create_tween()
 		tween.tween_property(_sprite, "modulate", _color(), 0.1)
@@ -198,33 +200,41 @@ func explode() -> void:
 		await tween.finished
 	_sprite.hide()
 	blasted.emit(global_position + MIDDLE, 100.0)
-	_throw_particles()
+	_throw_particles(MIDDLE, Vector2(50, 40), 90)
 	_throw_pieces()
 	await get_tree().create_timer(0.8, false, true).timeout
 
-func _throw_particles() -> void:
+## Half of the particles fly behind the boss and its pieces, and half in front, where they are bigger.
+func _throw_particles(at: Vector2, area: Vector2, count: int) -> void:
+	for layer in [-1, 1]:
+		var particles := _create_particles(at, area, count)
+		particles.z_index = layer
+		particles.scale_amount_min = 3.0 if layer > 0 else 2.0
+		particles.scale_amount_max = 6.0 if layer > 0 else 4.0
+		get_parent().add_child(particles)
+		particles.emitting = true
+
+func _create_particles(at: Vector2, area: Vector2, count: int) -> CPUParticles2D:
 	var particles := CPUParticles2D.new()
+	particles.add_to_group("boss_particles")
 	var colors := Gradient.new()
 	colors.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
 	colors.offsets = [0.0, 0.4, 0.75]
 	colors.colors = [Color("b03060"), Color("ffcc5c"), Color("a8b2c6")] # Its body, its stripes and its steel
 	particles.color_initial_ramp = colors
-	particles.position = position + MIDDLE
+	particles.position = position + at
 	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	particles.emission_rect_extents = Vector2(50, 40)
+	particles.emission_rect_extents = area
 	particles.one_shot = true
 	particles.explosiveness = 1.0
-	particles.amount = 120
+	particles.amount = count
 	particles.lifetime = 1.3
 	particles.spread = 180.0
 	particles.gravity = Vector2(0, 320)
 	particles.initial_velocity_min = 60.0
 	particles.initial_velocity_max = 300.0
-	particles.scale_amount_min = 2.0
-	particles.scale_amount_max = 5.0
 	particles.finished.connect(particles.queue_free)
-	get_parent().add_child(particles)
-	particles.emitting = true
+	return particles
 
 ## Its own drawing, cut into squares that fly apart and fall
 func _throw_pieces() -> void:
