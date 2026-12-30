@@ -166,7 +166,7 @@ predict how often a person wins, so Carlos's playtest always counts more.
 | Rule | Status |
 |---|---|
 | **A1.** The screen is 640×360 and scales by whole numbers. | Decided |
-| **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, and the ball is 16×16. | Decided |
+| **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, and the ball is 16×16, plus a 1-pixel pale gold rim. | Decided |
 | **A3.** Every menu and action works with a keyboard and with Xbox, PlayStation and Nintendo controllers. | Decided |
 | **A9.** The game will be ported to mobile devices, with touch controls. Not built yet. New actions and menus must leave room for touch. | Decided |
 | **A4.** Text on screen shows the button of the device in use. | Decided |

@@ -244,7 +244,7 @@ func _use_net() -> void:
 	main_ball.turn_to(Vector2(main_ball.direction.x, -absf(main_ball.direction.y)))
 	_shake = 4.0
 	Sfx.play("parry")
-	_spawn_popup(Vector2(main_ball.position.x, 330), "SAVED!", Color("ff9d9d"), 1.0)
+	_spawn_popup(Vector2(main_ball.position.x, 330), "SAVED!", Color("ff7a7a"), 1.0)
 
 func _show_net() -> void:
 	if _nets_left > 0 and not _net:

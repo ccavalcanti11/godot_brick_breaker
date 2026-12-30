@@ -4,13 +4,13 @@ extends Node2D
 
 signal finished
 
-const TRAIL := Color("ba6156")
-const PARRY_TRAIL := Color("ffe066")
-const WEAPONS := [Color("e8b27a"), Color("d79a5c"), Color("a88cff"), Color("96a0b2"), Color("b2305c")] # Bat, spiked bat, blade, hammer, maul
-const NAILS := Color("c8d0de")
+const TRAIL := Color("b86a3c")
+const PARRY_TRAIL := Color("ffcc5c")
+const WEAPONS := [Color("e8b27a"), Color("e8b27a"), Color("a88cff"), Color("a8b2c6"), Color("b03060")] # Bat, spiked bat, blade, hammer, maul
+const NAILS := Color("dfe7f2")
 const OUTLINE := Color("0c0810")
 const ARM := Color("73275c")
-const HANDS := [Color("de5c82"), Color("96a0b2"), Color("ffcc5c")] # One per arms part
+const HANDS := [Color("de5c82"), Color("a8b2c6"), Color("ffcc5c")] # One per arms part
 const SPIKED := 1
 const HAMMER := 3
 const MAUL := 4
