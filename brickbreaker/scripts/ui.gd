@@ -12,7 +12,7 @@ const HeartTexture = preload("res://assets/sprites/heart.png")
 @onready var stage_label: Label = $StageLabel
 @onready var prompt_label: Label = $PromptLabel
 @onready var weapon_label: Label = $WeaponLabel
-@onready var _items: Control = $Items
+@onready var _quick_slots: Control = $QuickSlots
 @onready var _materials: GridContainer = $Materials
 @onready var _hearts: Node2D = $Hearts
 @onready var _banner: Label = $Banner
@@ -47,21 +47,14 @@ func get_material_position(material: String) -> Vector2:
 	return _materials.get_icon_position(material)
 
 func update_weapon() -> void:
-	var index: int = RobotParts.equipped["weapon"]
-	var uses: int = RobotParts.get_uses("weapon", index)
+	var uses: int = RobotParts.get_weapon_uses(RobotParts.get_held())
 	weapon_label.text = RobotParts.get_part("weapon")["name"] + (" %d" % uses if uses >= 0 else "")
 	weapon_label.modulate = Color("ff7a7a") if uses >= 0 and uses <= 10 else Color(1, 1, 1, 0.7)
+	_quick_slots.queue_redraw()
 
-## The chosen special ball and repair, with their keys. A loaded ball is lit up.
 func update_items(ball_loaded := false) -> void:
-	for slot in Items.SLOTS:
-		var item := Items.get_selected(slot)
-		var left := Items.amount(item["id"])
-		var row: Control = _items.get_node(slot.capitalize())
-		row.get_node("Icon").texture = Items.icon(item["frame"])
-		row.get_node("Label").text = "%s  x%d" % [Items.KEYS[slot], left]
-		row.modulate.a = 1.0 if left > 0 else 0.35
-		row.get_node("Label").modulate = Color("ffe066") if slot == "ball" and ball_loaded else Color.WHITE
+	_quick_slots.ball_loaded = ball_loaded
+	_quick_slots.queue_redraw()
 
 func show_stage(text: String) -> void:
 	stage_label.text = text

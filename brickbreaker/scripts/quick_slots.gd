@@ -1,0 +1,64 @@
+extends Control
+## The cross of quick slots, laid out like the D-pad: the weapon in the robot's hands in the
+## middle, the ones a press away on its sides, the repair above and the special ball below.
+
+const Items = preload("res://scripts/items.gd")
+const WeaponSheet = preload("res://assets/sprites/robot_weapon.png")
+const WEAPON_FRAME := Vector2(48, 64)
+const CELL := 30.0
+const GAP := 2.0
+const BACK := Color(0.05, 0.07, 0.125, 0.8)
+const LOW := Color("ff7a7a")
+const GOOD := Color("5fd38d")
+const LIT := Color("ffe066")
+const LOW_USES := 10
+
+var ball_loaded := false
+
+func _draw() -> void:
+	_draw_item("repair", Vector2(1, 0), false)
+	_draw_item("ball", Vector2(1, 2), ball_loaded)
+	var places := RobotParts.get_usable_places()
+	_draw_weapon(RobotParts.in_hand, Vector2(1, 1), true)
+	# With only two weapons both buttons lead to the other one, so it is drawn once
+	_draw_weapon(RobotParts.get_next_place(RobotParts.in_hand, 1) if places.size() > 1 else -2, Vector2(2, 1), false)
+	_draw_weapon(RobotParts.get_next_place(RobotParts.in_hand, -1) if places.size() > 2 else -2, Vector2(0, 1), false)
+
+func _cell(at: Vector2) -> Rect2:
+	return Rect2(at * (CELL + GAP), Vector2(CELL, CELL))
+
+## `place` is -1 for the starting bat when every weapon is broken, and -2 for an empty cell.
+func _draw_weapon(place: int, at: Vector2, held: bool) -> void:
+	var cell := _cell(at)
+	draw_rect(cell, BACK)
+	if place == -2:
+		return
+	var key: String = RobotParts.loadout[place] if place >= 0 else ""
+	var size := WEAPON_FRAME / 2.0
+	var from := Rect2(Vector2(RobotParts.get_kind(key) * WEAPON_FRAME.x, 0), WEAPON_FRAME)
+	draw_texture_rect_region(WeaponSheet, Rect2(cell.get_center() - size / 2.0 - Vector2(0, 1), size), from, Color(1, 1, 1, 1.0 if held else 0.6))
+	if place >= 0:
+		_write(str(place + 1), cell.position + Vector2(2, 8), Color(1, 1, 1, 0.7))
+	var full: int = RobotParts.get_weapon(key).get("uses", -1)
+	if full > 0:
+		var left := RobotParts.get_weapon_uses(key)
+		var bar := Rect2(cell.position + Vector2(3, CELL - 4), Vector2(CELL - 6, 2))
+		draw_rect(bar, Color(0.2, 0.24, 0.36))
+		draw_rect(Rect2(bar.position, Vector2(ceilf(bar.size.x * left / full), bar.size.y)), LOW if left <= LOW_USES else GOOD)
+	if held:
+		draw_rect(cell.grow(-0.5), LIT, false, 1.0)
+
+func _draw_item(slot: String, at: Vector2, lit: bool) -> void:
+	var cell := _cell(at)
+	var item := Items.get_selected(slot)
+	var left := Items.amount(item["id"])
+	var fade := Color(1, 1, 1, 1.0 if left > 0 else 0.35)
+	draw_rect(cell, BACK)
+	draw_texture(Items.icon(item["frame"]), cell.position + Vector2(7, 6), fade)
+	_write(Items.KEYS[slot], cell.position + Vector2(2, 8), LIT if lit else fade)
+	_write("x%d" % left, cell.position + Vector2(17, CELL - 2), LIT if lit else fade)
+	if lit:
+		draw_rect(cell.grow(-0.5), LIT, false, 1.0)
+
+func _write(text: String, at: Vector2, color: Color) -> void:
+	draw_string(get_theme_default_font(), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_default_font_size(), color)

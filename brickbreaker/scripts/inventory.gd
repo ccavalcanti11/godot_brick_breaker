@@ -17,7 +17,7 @@ const CHESTS := {
 }
 
 static var amounts := {}
-static var crafted := {} # "slot/index" of each crafted item, and the uses it has left (-1 = never breaks)
+static var crafted := {} # "slot/index" of each crafted item ("weapon/1/2" is a second spiked bat), and the uses it has left (-1 = never breaks)
 static var stages_cleared := 0
 static var saving_enabled := true # The automatic checks turn this off to protect the player's progress
 

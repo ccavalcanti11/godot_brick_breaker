@@ -35,15 +35,25 @@ holds_weapon = true
 
 [node name="Rows" type="VBoxContainer" parent="."]
 offset_left = 330.0
-offset_top = 74.0
+offset_top = 64.0
 offset_right = 570.0
-offset_bottom = 239.0
-theme_override_constants/separation = 3
+offset_bottom = 253.0
+theme_override_constants/separation = 1
 
 [node name="WeaponButton" type="Button" parent="Rows"]
 custom_minimum_size = Vector2(240, 18)
 layout_mode = 2
 text = "Weapon"
+
+[node name="Weapon2Button" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(240, 18)
+layout_mode = 2
+text = "Weapon 2"
+
+[node name="Weapon3Button" type="Button" parent="Rows"]
+custom_minimum_size = Vector2(240, 18)
+layout_mode = 2
+text = "Weapon 3"
 
 [node name="ArmourButton" type="Button" parent="Rows"]
 custom_minimum_size = Vector2(240, 18)

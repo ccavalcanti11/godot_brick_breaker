@@ -6,6 +6,7 @@ extends SceneTree
 ##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
 ##   ... -- play 4 7 1 2 head=1 defend clumsy  (other items, and how the bot plays)
 ##   ... -- play 4 7 1 2 skills=net,heart,legs:2  (the same with learned skills)
+##   ... -- play 4 7 0 2 weapons=3,2,1  (the same with several weapons, swapped during the fight)
 ##   ... -- play 4 7 1 2 items=sniper:3,patch:2  (the same with consumables)
 
 const Skills = preload("res://scripts/skills.gd")
@@ -38,6 +39,8 @@ func _initialize() -> void:
 			if arg.begins_with("items="):
 				for item in arg.trim_prefix("items=").split(",", false):
 					_carry(item.get_slice(":", 0), int(item.get_slice(":", 1)) if ":" in item else 1)
+			elif arg.begins_with("weapons="):
+				_carry_weapons(Array(arg.trim_prefix("weapons=").split(",")).map(func(kind): return int(kind)))
 			elif "=" in arg and not arg.begins_with("skills="):
 				_give_item(arg.get_slice("=", 0), int(arg.get_slice("=", 1)))
 			elif arg.begins_with("skills="):
@@ -64,6 +67,9 @@ func _initialize() -> void:
 		await _check_materials()
 		await _check_crafting()
 		await _check_weapons()
+		_check_loadout()
+		await _check_swapping()
+		await _check_weapon_rows()
 		await _check_unlocking()
 		await _check_boss()
 		await _check_defence()
@@ -93,7 +99,15 @@ func check(ok: bool, what: String) -> void:
 func _give_item(slot: String, index: int) -> void:
 	if index > 0:
 		Inventory.crafted["%s/%d" % [slot, index]] = parts.PARTS[slot][index].get("uses", -1)
-	parts.equipped[slot] = index
+	parts.equip(slot, index)
+
+## Hands over weapons for free and carries them, such as [1, 1, 3] for two spiked bats and a hammer
+func _carry_weapons(kinds: Array) -> void:
+	for place in kinds.size():
+		var key: String = parts.get_new_copy(kinds[place]) if kinds[place] > 0 else ""
+		if key != "":
+			Inventory.crafted[key] = parts.get_weapon(key)["uses"]
+		parts.carry_weapon(place, key)
 
 ## Hands over consumables for free and selects them
 func _carry(id: String, count: int) -> void:
@@ -103,6 +117,8 @@ func _carry(id: String, count: int) -> void:
 
 func _equip(head := 0, arms := 0, legs := 0, core := 0) -> void:
 	parts.equipped = {"weapon": 0, "armour": 0, "head": head, "arms": arms, "legs": legs, "core": core}
+	parts.loadout.assign(["", "", ""])
+	parts.in_hand = 0
 
 func frames(count: int) -> void:
 	for i in count:
@@ -115,8 +131,8 @@ func tap(action: String) -> void:
 	await frames(1)
 
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "player_hit", "launch_ball", "special_attack", "use_ball", "use_repair"]:
-		if InputMap.has_action(action): # The first stage adds the last two
+	for action in ["move_left", "move_right", "player_hit", "launch_ball", "special_attack", "use_ball", "use_repair", "weapon_next", "weapon_previous"]:
+		if InputMap.has_action(action): # The first stage adds the last four
 			Input.action_release(action)
 
 func send_action(action: String) -> void:
@@ -315,6 +331,8 @@ func _check_robot_screen() -> void:
 	await frames(5)
 	await send_action("ui_down")
 	await send_action("ui_down")
+	await send_action("ui_down")
+	await send_action("ui_down")
 	await send_action("ui_right")
 	check(parts.equipped["head"] == 1, "right picks the next part")
 	await send_action("ui_left")
@@ -362,8 +380,8 @@ func _check_menu_keys() -> void:
 	check(current_scene.name == "MainMenu", "Esc goes back from level select")
 	gm.open_workshop()
 	await frames(5)
-	await _check_keys("workshop", [KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
-		["ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BallButton", "RepairButton", "BackButton", "WeaponButton"])
+	await _check_keys("workshop", [KEY_S, KEY_S, KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
+		["Weapon2Button", "Weapon3Button", "ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "BallButton", "RepairButton", "BackButton", "WeaponButton"])
 	check(parts.equipped["head"] == 1, "D changes the part")
 	_equip()
 	await _press_key(KEY_ESCAPE)
@@ -602,7 +620,7 @@ func _check_crafting() -> void:
 			check(not parts.can_craft("armour", 1), "stage 1 pays for the spiked bat or the plating, not both")
 			Inventory.amounts = before
 			Inventory.crafted.clear()
-			parts.equipped["weapon"] = 0
+			_equip()
 	check(parts.craft("weapon", 3) and parts.craft("armour", 1) and parts.craft("head", 1), "one pass pays for the hammer, scrap plating and visor, leaving %s" % Inventory.amounts)
 	_equip()
 	Inventory.clear()
@@ -626,7 +644,7 @@ func _check_crafting() -> void:
 	var bar: ColorRect = current_scene.get_node("DurabilityBar")
 	check(durability.text == "Durability: 10 / 50 hits" and is_equal_approx(bar.get_node("Fill").size.x, (bar.size.x - 2.0) / 5.0), "a worn weapon shows the hits it has left")
 	Inventory.crafted["weapon/1"] = 0
-	parts.equipped["weapon"] = 0
+	parts.hold_first_weapon()
 	current_scene._refresh()
 	check(durability.text == "Durability: broken" and not parts.can_craft("weapon", 1), "a broken weapon says so, and a repair needs materials")
 	Inventory.amounts = {"scrap": 8, "gold": 5}
@@ -662,6 +680,139 @@ func _check_weapons() -> void:
 	await frames(2)
 	check(parts.equipped["weapon"] == 0 and game.player._hit_cooldown == 0.5, "a worn out weapon breaks and the bat takes over")
 	check(parts.is_owned("weapon", 3) and not parts.is_ready("weapon", 3), "a broken weapon is kept, to be repaired")
+	_equip()
+	Inventory.clear()
+
+func _check_loadout() -> void:
+	# A save from before several weapons: its worn hammer and blade are carried, hammer first
+	Inventory.crafted = {"weapon/2": 30, "weapon/3": 12, "armour/1": -1}
+	parts.equipped["weapon"] = 3
+	parts._load_loadout([])
+	check(parts.loadout == ["weapon/3", "weapon/2", ""] and parts.equipped["weapon"] == 3 and Inventory.crafted["weapon/3"] == 12, "an old save carries its weapons, as worn as they were")
+	parts._load_loadout(["weapon/2", "weapon/2", "weapon/1"])
+	check(parts.loadout == ["weapon/2", "", ""], "a weapon is carried once, and one the player does not own is left out")
+	_equip()
+	Inventory.clear()
+	Inventory.amounts = {"scrap": 200, "gold": 200}
+	for i in 3:
+		check(parts.craft_weapon(parts.get_new_copy(1), 0), "spiked bat %d can be crafted" % (i + 1))
+	check(parts.loadout == ["weapon/1/3", "weapon/1", "weapon/1/2"], "a new weapon moves the one it replaces to a free place %s" % [parts.loadout])
+	check(parts.get_new_copy(1) == "", "three of a kind is the most")
+	check(parts.get_choices(0) == ["", "weapon/1/3", "weapon/2", "weapon/3"], "a place offers no weapon carried in another %s" % [parts.get_choices(0)])
+	_equip()
+	Inventory.clear()
+
+func _press_pad(button: JoyButton) -> void:
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(3)
+
+func _check_swapping() -> void:
+	_carry_weapons([1, 1, 3])
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	check(parts.in_hand == 0 and parts.get_held() == "weapon/1", "a stage starts with the first weapon")
+	await tap("weapon_next")
+	check(parts.get_held() == "weapon/1/2", "next goes to the second weapon")
+	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(parts.get_held() == "weapon/3" and is_equal_approx(player._hit_cooldown, 0.7), "right on the D-pad goes on to the hammer, with its own speed")
+	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
+	check(parts.in_hand == 0, "after the last weapon comes the first")
+	await _press_pad(JOY_BUTTON_DPAD_LEFT)
+	check(parts.in_hand == 2, "left on the D-pad goes back")
+	await _press_key(KEY_UP)
+	await frames(2)
+	check(parts.in_hand == 0, "the up arrow is next")
+	await _press_key(KEY_DOWN)
+	await frames(2)
+	check(parts.in_hand == 2, "the down arrow is previous")
+	await _press_key(KEY_2)
+	await frames(2)
+	check(parts.in_hand == 1, "a number picks its weapon")
+	var at: float = player.global_position.x
+	check(is_equal_approx(at, 320.0), "swapping does not move the robot (%.0f)" % at)
+
+	# Each copy wears on its own, and a swing keeps the weapon it started with
+	await place_ball(game, player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	await tap("weapon_next")
+	check(parts.in_hand == 1, "a swap waits for the swing to end")
+	while game.swings == 0:
+		await physics_frame
+	await frames(30)
+	check(parts.in_hand == 2, "and then happens")
+	check(game.main_ball.swing_damage == 1 and game.main_ball.boss_damage == 3, "the ball keeps the damage of the weapon that hit it")
+	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 49, "weapon/3": 50}, "only the weapon that hit wears %s" % Inventory.crafted)
+
+	# A swap does not end the wait after a miss
+	await place_ball(game, Vector2(480, 200), Vector2.UP)
+	await frames(40)
+	await tap("player_hit")
+	await frames(10)
+	await tap("weapon_next")
+	check(parts.in_hand == 0 and player._cooldown_left > 0.3, "a swap does not cut the hammer's wait short (%.2f)" % player._cooldown_left)
+
+	# Breaking
+	Inventory.crafted["weapon/1"] = 1
+	parts.wear_weapon()
+	check(parts.in_hand == 1, "when a weapon breaks the next one takes over")
+	await tap("weapon_previous")
+	check(parts.in_hand == 2, "a broken weapon is skipped")
+	await tap("weapon_1")
+	check(parts.in_hand == 2, "and cannot be picked")
+	Inventory.crafted["weapon/3"] = 1
+	parts.wear_weapon()
+	Inventory.crafted["weapon/1/2"] = 1
+	parts.wear_weapon()
+	check(parts.get_held() == "" and parts.equipped["weapon"] == 0, "with all three broken, the starting bat takes over")
+	await tap("weapon_next")
+	check(parts.get_held() == "", "and there is nothing to swap to")
+	game.ui.update_weapon()
+	await frames(2)
+	game = await open_stage(1)
+	check(parts.get_held() == "", "the next stage starts with the starting bat too")
+
+	_equip()
+	Inventory.clear()
+	_carry_weapons([2])
+	check(parts.get_usable_places() == [0, 1], "a free place holds the starting bat, once")
+	_carry("patch", 1)
+	_carry("saw", 1)
+	game = await open_stage(1)
+	await _press_pad(JOY_BUTTON_DPAD_DOWN)
+	check(game.loaded.get("id") == "saw", "down on the D-pad loads the special ball")
+	await tap("launch_ball")
+	game.player.take_hit()
+	await _press_pad(JOY_BUTTON_DPAD_UP)
+	check(game.player.hearts == 2, "up on the D-pad uses the repair kit")
+	_equip()
+	Items.clear()
+	Inventory.clear()
+
+func _check_weapon_rows() -> void:
+	Inventory.amounts = {"scrap": 58, "gold": 45}
+	gm.open_workshop()
+	await frames(5)
+	await _press_key(KEY_D)
+	await _press_key(KEY_ENTER)
+	await _press_key(KEY_S)
+	var row: Button = current_scene.get_node("Rows/Weapon2Button")
+	await _press_key(KEY_D)
+	check(row.text == "weapon 2: < Spiked bat (one more) >", "the second row offers one more of the same (%s)" % row.text)
+	await _press_key(KEY_ENTER)
+	check(parts.loadout == ["weapon/1", "weapon/1/2", ""] and Inventory.amounts == {"scrap": 8, "gold": 5}, "crafting it pays the full price and carries both")
+	Inventory.crafted["weapon/1/2"] = 0
+	current_scene._refresh()
+	check(current_scene.get_node("Durability").text == "Durability: broken", "each row shows its own durability")
+	await _press_key(KEY_ENTER)
+	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 50} and Inventory.amounts == {"scrap": 0, "gold": 0}, "a repair fixes the weapon of that row")
+	await _press_key(KEY_A)
+	check(parts.loadout == ["weapon/1", "", ""], "left puts the starting bat back")
+	await _press_key(KEY_ESCAPE)
+	await frames(5)
 	_equip()
 	Inventory.clear()
 
@@ -1164,7 +1315,7 @@ func _check_item_rows() -> void:
 	Inventory.amounts = {"scrap": 13, "gold": 20}
 	gm.open_workshop()
 	await frames(5)
-	for i in 6:
+	for i in 8:
 		await _press_key(KEY_S)
 	for i in 3:
 		await _press_key(KEY_ENTER)
@@ -1200,6 +1351,7 @@ func _play_stage(number: int) -> void:
 	var trips: Array[float] = [] # Seconds from each hit until the ball is back
 	var trip := 0.0
 	var swings_seen := 0
+	var swaps := 0
 	var defends := OS.get_cmdline_user_args().has("defend")
 	var clumsy := OS.get_cmdline_user_args().has("clumsy") # Closer to a new player
 	var junk_distance := 90.0
@@ -1224,6 +1376,15 @@ func _play_stage(number: int) -> void:
 			error = randf_range(-1.0, 1.0) * (42.0 if clumsy else 20.0)
 			wants_swing = randf() < (0.8 if clumsy else 0.9)
 			swing_distance = randf_range(66.0, 125.0) # Early, late or just right
+			var places: Array[int] = parts.get_usable_places()
+			if places.size() > 1: # The widest weapon for a ball it will not reach well, or else the strongest
+				var value := func(place: int) -> float:
+					var stats: Dictionary = parts.get_weapon(parts.loadout[place])["stats"]
+					return stats.get("weapon_reach", 1.0) if absf(error) > 25.0 else float(stats.get("boss_damage", 1) * stats.get("weapon_damage", 1))
+				places.sort_custom(func(a, b): return value.call(a) > value.call(b))
+				if places[0] != parts.in_hand:
+					swaps += 1
+					player.pick_weapon(places[0])
 		was_falling = falling
 		trip = 0.0 if game.swings != swings_seen else trip + 1.0 / 60.0
 		swings_seen = game.swings
@@ -1298,6 +1459,7 @@ func _play_stage(number: int) -> void:
 		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time])
 	trips.sort()
 	print("ball back before the next swing was ready: %d of %d, a tenth of the trips under %.2fs, final speed %.0f" % [too_soon, arrivals, trips[trips.size() / 10] if trips else 0.0, game.main_ball.speed if is_instance_valid(game.main_ball) else 0.0])
+	print("weapon swaps %d, hits left on each %s" % [swaps, parts.loadout.map(func(key): return parts.get_weapon_uses(key))])
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

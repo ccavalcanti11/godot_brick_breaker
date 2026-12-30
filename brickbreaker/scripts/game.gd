@@ -70,9 +70,19 @@ var _sight: Line2D # Where a sniper shot will go
 @onready var camera = $Camera2D
 @onready var special_bar = $Player/SpecialBar
 
+## Before the robot reads its stats
+func _enter_tree() -> void:
+	RobotParts.hold_first_weapon()
+
 func _ready() -> void:
-	_add_key("use_ball", KEY_Q)
-	_add_key("use_repair", KEY_E)
+	# The D-pad is a cross of quick slots: weapons to the sides, a repair above, a ball below.
+	# On the keyboard the left and right arrows move the robot, so up and down swap weapons.
+	_add_keys("weapon_previous", [KEY_DOWN], JOY_BUTTON_DPAD_LEFT)
+	_add_keys("weapon_next", [KEY_UP], JOY_BUTTON_DPAD_RIGHT)
+	_add_keys("use_repair", [KEY_E], JOY_BUTTON_DPAD_UP)
+	_add_keys("use_ball", [KEY_Q], JOY_BUTTON_DPAD_DOWN)
+	for place in RobotParts.CARRIED_WEAPONS:
+		_add_keys("weapon_%d" % (place + 1), [KEY_1 + place, KEY_KP_1 + place])
 	Items.start_stage()
 	_create_item_marks()
 	GameManager.lives_updated.connect(ui.update_lives)
@@ -82,6 +92,7 @@ func _ready() -> void:
 	player.weapon_hit.connect(_on_weapon_hit)
 	player.junk_hit.connect(_on_junk_hit)
 	player.weapon_broke.connect(_on_weapon_broke)
+	player.weapon_swapped.connect(_on_weapon_swapped)
 	player.hearts_changed.connect(_on_hearts_changed)
 	player.broke_down.connect(_lose_life)
 	ui.update_hearts(player.hearts, player.max_hearts)
@@ -131,6 +142,7 @@ func _give_ball() -> void:
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	ui.show_prompt("Press SPACE to launch\nMove: A / D or arrows   Swing: F\n%s: R when the bar is full" % special
 			+ ("   Dash: SHIFT" if RobotParts.get_stat("dash") > 0 else "")
+			+ ("\nSwap weapon: up / down or 1 to 3" if RobotParts.get_usable_places().size() > 1 else "")
 			+ (_items_hint() if Items.has_any() else "")
 			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
 
@@ -146,6 +158,8 @@ func _physics_process(delta: float) -> void:
 			_load_ball()
 		if Input.is_action_just_pressed("use_repair"):
 			_use_repair()
+	if state != State.ENDED:
+		_read_weapon_keys()
 	_update_sight()
 	if state == State.READY:
 		if Input.is_action_just_pressed("launch_ball"):
@@ -249,6 +263,20 @@ func _on_hearts_changed(hearts: int) -> void:
 
 func _on_weapon_broke(weapon_name: String) -> void:
 	_spawn_popup(player.global_position + Vector2(0, -70), "%s broke!" % weapon_name, Color("ff7a7a"), 1.2)
+
+func _read_weapon_keys() -> void:
+	if Input.is_action_just_pressed("weapon_next"):
+		player.swap_weapon(1)
+	if Input.is_action_just_pressed("weapon_previous"):
+		player.swap_weapon(-1)
+	for place in RobotParts.CARRIED_WEAPONS:
+		if Input.is_action_just_pressed("weapon_%d" % (place + 1)):
+			player.pick_weapon(place)
+
+func _on_weapon_swapped() -> void:
+	Sfx.play("load")
+	_spawn_popup(player.global_position + Vector2(0, -70), RobotParts.get_part("weapon")["name"], Color("dfe7f2"), 0.7)
+	ui.update_weapon()
 
 func _on_boss_hit(share: float) -> void:
 	ui.show_boss_health(share)
@@ -373,13 +401,22 @@ func _throw_rage_ball() -> void:
 
 # --- Consumables ---
 
-func _add_key(action: String, code: Key) -> void:
-	if InputMap.has_action(action):
-		return
-	var key := InputEventKey.new()
-	key.physical_keycode = code
-	InputMap.add_action(action)
-	InputMap.action_add_event(action, key)
+func _add_keys(action: String, codes: Array, pad_button := JOY_BUTTON_INVALID) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var events: Array[InputEvent] = []
+	for code in codes:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		events.append(key)
+	if pad_button != JOY_BUTTON_INVALID:
+		var button := InputEventJoypadButton.new()
+		button.button_index = pad_button
+		button.device = -1 # Any controller
+		events.append(button)
+	for event in events:
+		if not InputMap.action_has_event(action, event):
+			InputMap.action_add_event(action, event)
 
 func _items_hint() -> String:
 	var hints := []

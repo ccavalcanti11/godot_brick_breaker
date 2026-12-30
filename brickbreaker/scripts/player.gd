@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a ball
 signal junk_hit(at: Vector2, parried: bool) # Emitted when the swing connects with boss junk
+signal weapon_swapped
 signal weapon_broke(weapon_name: String)
 signal hearts_changed(hearts: int)
 signal broke_down # The last heart is gone
@@ -67,6 +68,7 @@ var _arm_scale := 1.0: # Changes gradually, and the reach always matches it
 		_update_reach()
 var _arm_tween: Tween
 var _balls_hit: Array[Node2D] = [] # Balls and junk hit by this swing
+var _wanted_weapon := -1 # The place of the weapon to swap to when the swing ends, or -1
 var _swing_wore := false # This swing has already worn the weapon
 var _time_in_reach := {} # Seconds each ball or piece of junk has been inside the swing area
 
@@ -91,6 +93,28 @@ func _ready() -> void:
 func _equip_weapon() -> void:
 	_hit_cooldown = RobotParts.get_stat("swing_cooldown") * RobotParts.get_stat("weapon_cooldown")
 	_reach = RobotParts.get_stat("swing_reach") * RobotParts.get_stat("weapon_reach")
+
+## Swaps to the weapon a number of steps away. It is quick on purpose, since the ball never waits.
+func swap_weapon(step: int) -> void:
+	pick_weapon(RobotParts.get_next_place(RobotParts.in_hand if _wanted_weapon < 0 else _wanted_weapon, step))
+
+## Swaps to the weapon in a place. During a swing it waits, so a swing always hits with the
+## weapon it started with. The wait after a miss stays, so a swap cannot cut it short.
+func pick_weapon(place: int) -> void:
+	if place in RobotParts.get_usable_places():
+		_wanted_weapon = place
+
+func _swap_when_ready() -> void:
+	if _wanted_weapon < 0 or _hit_time_left > 0.0:
+		return
+	var place := _wanted_weapon
+	_wanted_weapon = -1
+	if place == RobotParts.in_hand:
+		return
+	RobotParts.hold_weapon(place)
+	_equip_weapon()
+	_update_reach()
+	weapon_swapped.emit()
 
 func get_width() -> float:
 	return BODY_RADIUS * 2.0 * _size
@@ -179,6 +203,7 @@ func _physics_process(delta: float) -> void:
 
 	_track_balls_in_reach(delta)
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
+	_swap_when_ready()
 	if Input.is_action_just_pressed("player_hit") and can_swing and _cooldown_left == 0.0:
 		_start_swing()
 	if _hit_time_left > 0.0:
