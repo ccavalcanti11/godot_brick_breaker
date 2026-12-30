@@ -36,6 +36,18 @@ document's speeds were set for an older screen size, so do not copy them.
 - **P2. Every brick matters.** Breaking a brick moves the player towards something they want to build.
 - **P3. Prepare, then prove it.** Stages are for gathering and crafting. Bosses test those choices.
 - **P4. Tense, but fair.** The ball keeps getting faster, and the player always has a tool to recover.
+- **P5. One world.** Every world and level feels like part of the same place, never like a separate game. This
+  covers worlds, levels, bosses, items, weapons and robot parts.
+
+To follow P5, check each new design against these **guidelines**:
+
+- It fits the setting: a robot built from salvaged parts, in a world of machines and materials.
+- It builds on what the player already knows. A new world adds its rule to the old ones and reuses earlier
+  bricks, instead of replacing them.
+- It connects to another part of the game. For example, a boss shows its world's materials and rules, and its
+  part makes gear that helps in the next world.
+- It looks and sounds like the rest: the same pixel grid, art style, screen layout and kind of sounds. A new
+  world changes the colours and the mood, not the style.
 
 The difficulty goal is also **decided**: the game is challenging, and gear and skills make it slightly easier.
 If something is too hard, first give the player a better tool. Making the threat weaker comes second.
@@ -205,6 +217,7 @@ A new stage touches all of these today:
 Before merging, check that the change:
 
 - [ ] supports a pillar and breaks none
+- [ ] feels like part of the same world as the rest of the game (P5)
 - [ ] breaks no decided rule, and explains any guideline it departs from
 - [ ] builds nothing from the planned list without Carlos's go
 - [ ] passes the automatic checks
@@ -257,6 +270,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | All worlds, levels, bosses, items, weapons and robot parts must feel like one world (P5) |
 | 2026-12-30 | Longer sessions add waves of bricks. This replaces the design document's extra rows |
 | 2026-12-30 | Robot parts need no downside, and matching sets will give bonuses. This replaces the design document's trade-off on every part |
 | 2026-12-30 | Later bosses may rebuild bricks. The Crusher still does not |
