@@ -44,6 +44,7 @@ const GIFTS := {1: ["explosive", "patch"], 2: ["saw"], 3: ["sniper"], 4: ["overh
 
 static var counts := {} # How many of each item the player owns, by id
 static var selected := {"ball": 0, "repair": 0}
+static var found := {} # The slots the player has ever had an item for. The others stay hidden in a stage.
 
 # --- Looking things up ---
 
@@ -76,6 +77,10 @@ static func select(slot: String, index: int) -> void:
 	selected[slot] = index
 	save_progress()
 
+static func _add(slot: String, id: String) -> void:
+	counts[id] = amount(id) + 1
+	found[slot] = true
+
 static func is_full(item: Dictionary) -> bool:
 	return amount(item["id"]) >= item["carry"]
 
@@ -87,7 +92,7 @@ static func craft(item: Dictionary) -> bool:
 		return false
 	Inventory.pay(item["cost"])
 	Inventory.save_progress()
-	counts[item["id"]] = amount(item["id"]) + 1
+	_add(_find(item["id"])[0], item["id"])
 	save_progress()
 	return true
 
@@ -99,7 +104,7 @@ static func open_chest(stage: int) -> Array[Dictionary]:
 		var item: Dictionary = ITEMS[place[0]][place[1]]
 		if is_full(item):
 			continue
-		counts[id] = amount(id) + 1
+		_add(place[0], id)
 		got.append(item)
 		if amount(get_selected(place[0])["id"]) == 0: # Ready for the next stage
 			selected[place[0]] = place[1]
@@ -117,6 +122,7 @@ static func use(id: String) -> void:
 
 static func clear() -> void:
 	counts = {}
+	found = {}
 	selected = {"ball": 0, "repair": 0}
 
 static func save_progress() -> void:
@@ -125,6 +131,7 @@ static func save_progress() -> void:
 	var file := ConfigFile.new()
 	file.set_value("items", "counts", counts)
 	file.set_value("items", "selected", selected)
+	file.set_value("items", "found", found)
 	file.save(SAVE_PATH)
 
 static func load_progress() -> void:
@@ -134,7 +141,10 @@ static func load_progress() -> void:
 		return
 	var saved: Dictionary = file.get_value("items", "counts", {})
 	var chosen: Dictionary = file.get_value("items", "selected", {})
+	found = file.get_value("items", "found", {})
 	for slot in SLOTS:
 		selected[slot] = clampi(int(chosen.get(slot, 0)), 0, ITEMS[slot].size() - 1)
 		for item in ITEMS[slot]: # Skips items that no longer exist
 			counts[item["id"]] = clampi(int(saved.get(item["id"], 0)), 0, item["carry"])
+			if counts[item["id"]] > 0: # Saves from before `found` existed
+				found[slot] = true

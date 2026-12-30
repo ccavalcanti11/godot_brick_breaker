@@ -426,6 +426,8 @@ func _create_item_marks() -> void:
 ## Loads the bat. The item is only used when a swing hits the ball, so losing the ball
 ## before that wastes nothing. The same key takes it out again.
 func _load_ball() -> void:
+	if not Items.found.has("ball"):
+		return
 	var item := Items.get_selected("ball")
 	if not loaded.is_empty():
 		loaded = {}
@@ -486,6 +488,8 @@ func _show_cut(from: Vector2, to: Vector2, color: Color) -> void:
 	tween.tween_callback(cut.queue_free)
 
 func _use_repair() -> void:
+	if not Items.found.has("repair"):
+		return
 	var item := Items.get_selected("repair")
 	if Items.amount(item["id"]) == 0 or not player.repair(item["hearts"], item.get("safe_time", 0.0)):
 		Sfx.play("clank") # None left, or nothing to repair
