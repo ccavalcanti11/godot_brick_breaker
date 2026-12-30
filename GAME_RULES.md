@@ -1,0 +1,274 @@
+# Game rules: Robot Brick Breaker
+
+This is the source of truth for how the game is designed and built. Every change must follow it.
+It combines the [game design document][gdd], the [level, progression and boss study][study], and the
+decisions Carlos made while playing.
+
+[gdd]: https://claude.ai/artifact/DTcR3xgf5yEDLSyrtrm8pj
+[study]: https://claude.ai/artifact/Sq3Q23UdPAuE3Ct9e9Ec5p
+
+## How to use this file
+
+Each rule has a number, so a pull request can name it, and a status:
+
+- **Decided**: Carlos decided or approved it. Only Carlos can change it.
+- **Guideline**: it comes from the study or from a choice made while building. Follow it by default. A pull
+  request may depart from it if playtesting or the bot gives a reason, and it must say so.
+
+Anything under [Planned, not approved](#planned-not-approved) is neither. Do not build it until Carlos says go.
+
+When two sources disagree, the higher one wins:
+
+1. Carlos's latest decision
+2. This file
+3. The design document and the study, which explain the reasons behind the rules
+4. The older files in this repository: `PROJECT_OVERVIEW.md`, `MVP_DOCUMENT.md`, `PROJECT_TIMELINE.md`,
+   `PROJECT_DOCUMENTATION.md` and `README.md`. They are history, and parts of them are out of date
+
+Current numbers (speeds, health, costs) live in the game and in `ADJUSTABLE_PARAMETERS.md`. The design
+document's speeds were set for an older screen size, so do not copy them.
+
+## 1. Pillars
+
+**Decided.** A feature belongs in the game when it supports at least one pillar and breaks none.
+
+- **P1. Hit it, don't just block it.** Active, well-timed swings always beat passive bouncing.
+- **P2. Every brick matters.** Breaking a brick moves the player towards something they want to build.
+- **P3. Prepare, then prove it.** Stages are for gathering and crafting. Bosses test those choices.
+- **P4. Tense, but fair.** The ball keeps getting faster, and the player always has a tool to recover.
+
+The difficulty goal is also **decided**: the game is challenging, and gear and skills make it slightly easier.
+If something is too hard, first give the player a better tool. Making the threat weaker comes second.
+
+## 2. The robot, the ball and the bat
+
+| Rule | Status |
+|---|---|
+| **R1.** The player is always a robot, seen from the front. Its arms and bat are drawn over its body. | Decided |
+| **R2.** The bat is safe and the body is not. A ball that touches the body costs a heart. The robot starts with 2 hearts, and upgrades can add more. | Decided |
+| **R3.** The robot cannot swing before the ball is launched. | Decided |
+| **R4.** Swings aim left or right. Standing still and hitting with the middle of the bat sends the ball straight up. More directions may come later. | Decided |
+| **R5.** A hit must feel heavy: the ball squashes, everything freezes for a moment, and the hands follow the bat. A parry looks and sounds stronger than a normal hit. | Decided |
+| **R6.** A good swing must be able to return the ball. If the ball often comes back before the next swing is ready, fix the ball speed, the brick height or the delay. | Decided |
+| **R7.** Boss attacks can be smashed with a swing, or sent back with a parry. | Decided |
+| **R8.** When the main ball is lost, the extra balls and the special end with it. | Decided |
+| **R9.** The Pierce special stays stronger than any weapon's power to go through bricks. | Decided |
+| **R10.** A parry is a bonus. No stage or boss may require one. | Decided |
+
+## 3. Bricks and materials
+
+| Rule | Status |
+|---|---|
+| **B1.** A brick drops only its own material, in its own colour. It never drops a mix. | Decided |
+| **B2.** Each brick type has its own shape or pattern as well as its colour, for colour-blind players. | Decided |
+| **B3.** Coin blocks are placed in the layout from the start. Nothing appears at random. | Decided |
+| **B4.** Bricks in a boss stage stay broken. | Decided |
+| **B5.** Every material has a use in the workshop when it is added. | Guideline |
+| **B6.** A new brick changes what the player does. More health alone is not a new brick. | Guideline |
+| **B7.** Each world adds about two materials, two or three bricks and one boss part. | Guideline |
+
+## 4. Stages
+
+A world is one node on the map: 3 stages and then a boss (**decided**). The rules below are for every new or
+redesigned stage.
+
+| Rule | Status |
+|---|---|
+| **S1.** Keep the pace up: a narrow field with useful side walls, and no long waits without a brick being hit. | Decided |
+| **S2.** Each world teaches one new rule. Stage 1 introduces it, stage 2 develops it, stage 3 twists it, and the boss tests it. | Guideline |
+| **S3.** Put the first bricks with a new rule lowest and widest, where the first ball will hit them. | Guideline |
+| **S4.** Every wall has a gap at least 2 bricks (64 px) wide, so the ball can get above it. | Guideline |
+| **S5.** Each stage has a target worth aiming for, such as a bomb or a coin. | Guideline |
+| **S6.** Use at most 4 solid bricks, and never let them close off a brick. | Guideline |
+| **S7.** Nothing special may slow down the end. Keep the glow and the aim help on the last 3 bricks, and switch off any brick rule that protects them. | Guideline |
+| **S8.** Bricks stay above y = 176, so the player has time to see the ball return. | Guideline |
+| **S9.** The player chooses a session of 3, 5 or 10 minutes, and that sets the size of the stage. There is no countdown. Not built yet. | Decided |
+
+## 5. Progression
+
+### Rewards and losing
+
+| Rule | Status |
+|---|---|
+| **G1.** A lost stage pays no chest, but the player keeps its materials and EXP. | Decided |
+| **G2.** A used consumable is gone, however the stage ends. No refunds. | Decided |
+| **G3.** After a win: the ball returns to the robot, a clear message shows, the chest drops in, and the player hits the ball to open it. The loot flies out, the counters go up only then, and the chest stays empty. | Decided |
+| **G4.** Stages can be replayed for materials and EXP, but farming early stages must not make the robot too strong. Each stage stops giving EXP at a robot level. | Decided |
+| **G5.** Each level gives exactly one skill point. Nothing else does. | Decided |
+| **G6.** The first pass through a stage always gives its full EXP. | Guideline |
+| **G7.** The skill tree costs more points than a player can earn, and resetting is free. | Guideline |
+
+### Gear
+
+| Rule | Status |
+|---|---|
+| **G8.** Only weapons wear out. The starting bat never breaks, so the player always has a weapon. | Decided |
+| **G9.** The player starts with one weapon slot and earns more from skills or crafted gear. | Decided |
+| **G10.** A weapon made from a world's materials is strong against that world's boss. | Decided |
+| **G11.** Cosmetics never change stats or the hitbox. | Decided |
+| **G12.** New power is wider, not only bigger. Avoid an endless climb of damage multipliers. | Guideline |
+| **G13.** Each new recipe also uses an older material or gold, so earlier stages keep their value. | Guideline |
+| **G14.** Bricks pay for stats. Boss parts pay for something the robot could not do before. | Guideline |
+| **G15.** No item is a locked door. A skilled player can pass every stage without it. | Guideline |
+| **G16.** A worn-out weapon is kept, and repairing it costs less than a new one. | Guideline |
+| **G17.** Consumables are cheap, have a small carry limit, and never cost a world's rarest material. | Guideline |
+
+## 6. Bosses
+
+| Rule | Status |
+|---|---|
+| **X1.** A boss is 128×128 pixels or larger, and moves along the top of the screen. | Decided |
+| **X2.** A boss tests the lessons of its world's three stages, one per phase. | Guideline |
+| **X3.** Attacks land while the ball is rising. The boss waits if the ball will reach the robot within 0.4 seconds. | Guideline |
+| **X4.** Warn for 0.7 to 1.2 seconds. Each attack has its own colour, shape and sound. | Guideline |
+| **X5.** Safe places are at least 80 px wide, and a fan has at most 3 shots. | Guideline |
+| **X6.** Combine one aimed attack with one fixed attack. Never use two aimed attacks together. | Guideline |
+| **X7.** Every shot can be dodged, and smashed or parried. Beams and floor hazards can only be dodged, so they get the longest warning. | Guideline |
+| **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
+| **X9.** A hit on a protected side still does half damage, so the fight never stalls. | Guideline |
+| **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
+
+## 7. Balance targets
+
+These are **guidelines**, measured with the clumsy test bot. The bot compares versions of the game. It does not
+predict how often a person wins, so Carlos's playtest always counts more.
+
+| Where | Bot clears, with the gear a player has by then |
+|---|---|
+| First stage of a world | about 90% |
+| Second stage | about 70% |
+| Third stage | about 55% |
+| Boss, with the gear a player has on arrival | about 50% |
+| Boss, with the world's own weapon | about 80% |
+
+- **T1.** Run at least 40 games with different seeds before and after a balance change. At 40 games, a gap of
+  less than about 20 points can be chance, so use 160 games for smaller changes.
+- **T2.** Write the gear, skills, items and number of games next to every result.
+- **T3.** Do not raise the Crusher's health. Carlos still found the fight hard.
+
+## 8. Screen, controls, art and sound
+
+| Rule | Status |
+|---|---|
+| **A1.** The screen is 640×360 and scales by whole numbers. | Decided |
+| **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, and the ball is 16×16. | Decided |
+| **A3.** Every menu and action works with a keyboard and with Xbox, PlayStation and Nintendo controllers. | Decided |
+| **A4.** Text on screen shows the button of the device in use. | Decided |
+| **A5.** Do not show an item, slot or counter before the player has had one. | Decided |
+| **A6.** The workshop shows the weapon in the robot's hands and how many hits it has left. | Decided |
+| **A7.** During play the eyes stay on the ball, so everything on screen must be readable at a glance. | Decided |
+| **A8.** Block, swing, parry, brick break, full special bar and lost ball each have their own sound. | Decided |
+
+## 9. Code
+
+These are **guidelines** that keep new content cheap to add. The game uses Godot 4.8 (**decided**).
+
+- **C1.** Read robot stats with `RobotParts.get_stat()`. It adds up gear and skills. A new stat needs an entry
+  in `BASE` in `scripts/robot_parts.gd`.
+- **C2.** Add content as data: gear in `PARTS`, skills in `TREE` (`skills.gd`), consumables in `ITEMS`
+  (`items.gd`), and brick types as a scene plus a letter in `BRICKS` (`level.gd`).
+- **C3.** Draw stages as text in the `layout` of their scene, one letter per brick.
+- **C4.** Keys and buttons go in `ACTIONS` in `scripts/controls.gd`. Text on screen names an action in braces,
+  such as `{launch_ball}`.
+- **C5.** Old saves must keep working. When a saved format or a list order changes, convert old saves and add
+  a check for it.
+- **C6.** Avoid editing `project.godot`. Carlos has a local change in it.
+- **C7.** Put values worth tuning in the Inspector or in a named constant, and describe them in
+  `ADJUSTABLE_PARAMETERS.md`.
+
+A new stage touches all of these today:
+
+- `scenes/levels/LevelN.tscn`
+- `STAGE_COUNT` and `BOSS_STAGE` in `game_manager.gd`, which allow only one boss
+- `CHESTS` in `inventory.gd`, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
+- `STAGE_INFO` in `level_select.gd`, and a button in `LevelSelect.tscn`
+- `_play_stage` in `tests/bot_test.gd`, which treats stage 4 as the boss
+
+## 10. How to work
+
+1. **Research first.** For a new system, look at how other games solve it, and say what was taken from them.
+   Carlos has asked for this on most features.
+2. **Start from `feature/first-steps`.** `main` is an empty project. Use one pull request for each change.
+   Claude may merge its own pull requests (**decided**).
+3. **Run the checks** from the `brickbreaker` folder, and add one for each new rule of play:
+   ```
+   godot --headless --import
+   godot --headless --fixed-fps 60 -s tests/bot_test.gd
+   ```
+4. **Measure the balance** when a change affects difficulty. The bot commands are in `ADJUSTABLE_PARAMETERS.md`.
+5. **Say what to playtest**, in one or two questions.
+6. **Keep this file true.** When Carlos decides something that changes a rule, update the rule and the decision
+   log in the same pull request.
+
+Before merging, check that the change:
+
+- [ ] supports a pillar and breaks none
+- [ ] breaks no decided rule, and explains any guideline it departs from
+- [ ] builds nothing from the planned list without Carlos's go
+- [ ] passes the automatic checks
+- [ ] updates `ADJUSTABLE_PARAMETERS.md`, and this file if a rule changed
+
+## Where the game does not follow the rules yet
+
+Fix these when work reaches them. Do not copy them into new content.
+
+| Today | Rule |
+|---|---|
+| The Crusher's boss part buys nothing | B5, G14 |
+| Red and purple bricks differ only by colour and brightness | B2 |
+| Stage 3's golden wall has no gap, and the bot clears it 17 times in 40 with the spiked bat and scrap plating. Stages 1 and 2 also have less than a 2-brick gap in their top rows | S4 |
+| The Crusher attacks without waiting for the ball, and uses one attack for the whole fight | X2, X3, X8 |
+| A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
+| With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
+
+## Planned, not approved
+
+The study proposes these. Carlos has not approved them one by one. Each needs a go before it is built.
+
+1. **Close World 1:** open stage 3's wall, give the Crusher a floor slam, and add a weapon that uses its part.
+2. **Make room for more worlds:** one list for all stage data.
+3. **World 2, stage 5:** the Cooling Plant, where a frosted brick cracks only from a swung ball.
+4. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
+5. **World 2's boss:** the Compressor, with three phases.
+6. **Quiet moments:** a magnet pulse to bend the ball, and stages with several waves.
+
+Worlds 3 to 5 (Greenhouse, Foundry, The Core) are ideas only.
+
+These parts of the design document are approved but not built, and the study's cycles leave them out: the
+slow-motion zone, the power launch, cosmetics, the map and checkpoints. Ask Carlos before scheduling them.
+
+## Open questions for Carlos
+
+Until Carlos answers, use the "until then" column.
+
+| Question | Why it is open | Until then |
+|---|---|---|
+| Should longer sessions add rows or waves? | The design document adds brick rows. The study adds waves, because taller walls leave less time to see the ball | Build neither |
+| Must every robot part have a downside? | The design document says yes. The focus visor, radar helm and Pierce core have none | Parts of the same tier must each be best at something different |
+| May a later boss rebuild bricks? | Carlos chose no for the Crusher. The study's idea for the last boss is one that rebuilds walls | No (B4) |
+| Which colour is World 2? | Carlos's notes start with blue, but World 1 was built in red. The study puts blue second | Do not draw World 2 art |
+| Should the game have touch controls? | Carlos has playtested on a tablet, and the game has only keyboard and controller controls | Not planned |
+
+## Decision log
+
+Newest first. Add a line when Carlos decides something that changes a rule.
+
+| Date | Decision |
+|---|---|
+| 2026-12-30 | Crafted weapons send the ball through red bricks. The hammer breaks purple in 1 hit and golden in 2 |
+| 2026-12-30 | A new game shows no item boxes |
+| 2026-12-30 | Replaying stages gives EXP, with a limit against farming. One skill point per level |
+| 2026-12-30 | The chest's items show only when it opens |
+| 2026-12-30 | Used consumables are gone, also after a loss |
+| 2026-12-30 | One weapon slot at first. More come from skills or gear |
+| 2026-12-30 | Xbox, PlayStation and Nintendo controllers are supported |
+| 2026-12-30 | Boss bricks do not come back. This replaces the design document's boss that rebuilds its cover |
+| 2026-12-30 | Coin blocks are placed from the start |
+| 2026-12-30 | Stages are narrower and faster |
+| 2026-12-29 | Boss attacks can be smashed or parried |
+| 2026-12-29 | Each brick drops only its own material |
+| 2026-12-29 | The ball hurts the robot's body. This replaces the design document's safe block |
+| 2026-12-29 | The robot is seen from the front, with its arms over its body |
+| 2026-12-28 | 640×360 screen, robot part slots, 16×16 ball, bosses of 128×128 or larger |
+| 2026-12-28 | Worlds are nodes on a map. This replaces the continuous map in `PROJECT_OVERVIEW.md` |
+| 2026-12-28 | The design document's original ideas are approved, and the game uses Godot 4.8 |
