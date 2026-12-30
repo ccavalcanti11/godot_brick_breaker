@@ -99,6 +99,7 @@ func _ready() -> void:
 		_landing_marker = LandingMarker.new()
 		add_child(_landing_marker)
 	_load_level(GameManager.current_level)
+	level.add_child(_sight) # Over the bricks that the shot goes through
 	_show_net()
 	_give_ball()
 
@@ -341,7 +342,7 @@ func _on_bomb_exploded(at: Vector2) -> void:
 
 func _show_blast(at: Vector2, radius: float, layer := 0) -> void:
 	_shake = maxf(_shake, 5.0)
-	_spawn_debris(at, Color("ffcc5c"), level)
+	_spawn_debris(at, Color("ffcc5c"))
 	var blast := Polygon2D.new()
 	var circle := PackedVector2Array()
 	for i in 20:
@@ -444,7 +445,6 @@ func _create_item_marks() -> void:
 	_sight = Line2D.new()
 	_sight.width = 2.0
 	_sight.default_color = Color(0.3, 0.94, 0.88, 0.55)
-	add_child(_sight)
 
 ## Loads the bat. The item is only used when a swing hits the ball, so losing the ball
 ## before that wastes nothing. The same key takes it out again.
@@ -505,7 +505,7 @@ func _show_cut(from: Vector2, to: Vector2, color: Color) -> void:
 	cut.points = [from, to + (to - from) * 0.4]
 	cut.width = 3.0
 	cut.default_color = color
-	add_child(cut)
+	level.add_child(cut) # Over the bricks
 	var tween := cut.create_tween()
 	tween.tween_property(cut, "modulate:a", 0.0, 0.25)
 	tween.tween_callback(cut.queue_free)
@@ -687,8 +687,8 @@ func _hitstop(seconds: float) -> void:
 	if state != State.ENDED:
 		player.set_physics_process(true)
 
-## The stage is drawn over anything added to this node. Debris that has to show over it needs the level as its parent.
-func _spawn_debris(at: Vector2, color: Color, parent: Node = self) -> void:
+## The stage is drawn over anything added to this node, so effects are added to the level instead.
+func _spawn_debris(at: Vector2, color: Color) -> void:
 	var debris := CPUParticles2D.new()
 	debris.position = at
 	debris.color = color
@@ -703,7 +703,7 @@ func _spawn_debris(at: Vector2, color: Color, parent: Node = self) -> void:
 	debris.scale_amount_min = 2.0
 	debris.scale_amount_max = 3.0
 	debris.finished.connect(debris.queue_free)
-	parent.add_child(debris)
+	level.add_child(debris)
 	debris.emitting = true
 
 ## The material counts at once. Its icon flies to the counter only for show.
