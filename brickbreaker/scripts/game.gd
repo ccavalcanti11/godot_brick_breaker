@@ -306,7 +306,7 @@ func _on_boss_slammed(at: Vector2) -> void:
 
 func _on_boss_blasted(at: Vector2, radius: float) -> void:
 	Sfx.play("explosion")
-	_show_blast(at, radius)
+	_show_blast(at, radius, 1) # In front of the boss
 	if radius > 50.0:
 		Sfx.play("slam", 0.0)
 		_shake = 12.0
@@ -339,7 +339,7 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 func _on_bomb_exploded(at: Vector2) -> void:
 	_show_blast(at, 44.0)
 
-func _show_blast(at: Vector2, radius: float) -> void:
+func _show_blast(at: Vector2, radius: float, layer := 0) -> void:
 	_shake = maxf(_shake, 5.0)
 	_spawn_debris(at, Color("ffcc5c"))
 	var blast := Polygon2D.new()
@@ -350,6 +350,7 @@ func _show_blast(at: Vector2, radius: float) -> void:
 	blast.color = Color(1.0, 0.75, 0.35, 0.8)
 	blast.position = at
 	blast.scale = Vector2.ONE * 0.2
+	blast.z_index = layer # The stage is drawn over anything on layer 0
 	add_child(blast)
 	var tween := blast.create_tween()
 	tween.tween_property(blast, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
