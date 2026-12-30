@@ -68,6 +68,7 @@ func _initialize() -> void:
 		await _check_materials()
 		await _check_crafting()
 		await _check_weapons()
+		await _check_brick_power()
 		_check_loadout()
 		await _check_slots()
 		await _check_swapping()
@@ -689,6 +690,63 @@ func _check_weapons() -> void:
 	await frames(2)
 	check(parts.equipped["weapon"] == 0 and game.player._hit_cooldown == 0.5, "a worn out weapon breaks and the bat takes over")
 	check(parts.is_owned("weapon", 3) and not parts.is_ready("weapon", 3), "a broken weapon is kept, to be repaired")
+	_equip()
+	Inventory.clear()
+
+## Sends a ball hit by a weapon up at one brick. Returns how many times it had to hit the brick to
+## break it, or 0 if it went straight through.
+func _count_hits(weapon: int, points: int, pierce := false) -> int:
+	_equip()
+	_give_item("weapon", weapon)
+	var game := await open_stage(2 if points == 150 else 3 if points == 500 else 1)
+	var player: Node2D = game.player
+	var ball := await place_ball(game, player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await frames(6) # Late enough not to be a parry
+	while player._time_in_reach.is_empty():
+		await physics_frame
+	await frames(5)
+	await tap("player_hit")
+	while game.swings == 0 or not ball.is_physics_processing():
+		await physics_frame
+	ball.piercing = pierce
+	var bricks: Array = game.level.get_node("Bricks").get_children()
+	var target: Node2D = bricks.filter(func(brick): return brick.points == points and brick.breakable)[0]
+	for brick in bricks: # The target is alone, except for one that keeps the stage going
+		if brick != target and brick != bricks[-1]:
+			brick.free()
+	var hits := 0
+	while is_instance_valid(target) and target.health > 0 and hits < 9:
+		ball.global_position = target.global_position + Vector2(0, 24)
+		ball._set_direction(Vector2.UP)
+		var health: int = target.health
+		while is_instance_valid(target) and target.health == health:
+			await physics_frame
+		hits += 1
+	return 0 if hits == 1 and ball.direction.y < 0.0 else hits
+
+func _check_brick_power() -> void:
+	# Hits for a red, purple and golden brick, a bomb and a coin block. 0 is straight through.
+	var expected := [[1, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 2, 3, 1, 1], [0, 1, 2, 1, 1]]
+	for weapon in 4:
+		var hits := []
+		for points in [100, 250, 500, 150, 200]:
+			hits.append(await _count_hits(weapon, points))
+		check(hits == expected[weapon], "%s: hits to break each brick %s" % [parts.PARTS["weapon"][weapon]["name"], hits])
+	var through := []
+	for points in [100, 250, 500, 150, 200]:
+		through.append(await _count_hits(0, points, true))
+	check(through == [0, 0, 0, 0, 0], "the Pierce special still goes through every brick, even with the starting bat")
+	_give_item("weapon", 3)
+	var game := await open_stage(1)
+	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	while game.swings == 0:
+		await physics_frame
+	parts.hold_weapon(-1)
+	check(game.main_ball.brick_power == 1, "the ball keeps the power of the weapon that hit it")
+	await frames(20)
+	await _strike_body(game)
+	check(game.main_ball.brick_power == 0, "and loses it when it strikes the robot's body")
 	_equip()
 	Inventory.clear()
 

@@ -24,6 +24,7 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `hearts` | 2 | Hits the robot's body can take before it loses a life |
 | `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
 | `boss_damage` | 1 | Multiplies that damage against the boss |
+| `brick_power` | 0 | After a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1 |
 | `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
 | `junk_damage` | 1 | Damage of boss junk sent back by a parry |
 | `radar` | false | Marks where the ball will land |
@@ -143,6 +144,16 @@ purple and brass from golden bricks. A `drop_chance` of 1 is always, 0.5 is half
 
 A bomb brick has `blast_damage` (2): what it deals to every brick around it. A coin block has
 `drop_count` (5): the gold it gives.
+
+`pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (red: 1). At 0 the ball
+always bounces. Hits to break each brick:
+
+| Weapon | Red | Purple | Golden |
+|---|---|---|---|
+| Starting bat | 1 | 2 | 3 |
+| Spiked bat, Long blade | goes through | 2 | 3 |
+| Heavy hammer | goes through | 1 | 2 |
+| Pierce special, with any weapon | goes through | goes through | goes through |
 
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
