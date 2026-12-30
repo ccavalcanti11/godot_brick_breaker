@@ -77,7 +77,6 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group("stage") # Losing the controller pauses it
-	Items.start_stage()
 	_create_item_marks()
 	GameManager.lives_updated.connect(ui.update_lives)
 	GameManager.score_updated.connect(ui.update_score)
@@ -101,7 +100,6 @@ func _ready() -> void:
 	_give_ball()
 
 func _exit_tree() -> void:
-	Items.finish_stage(false) # Gives back what was used, unless the stage was won
 	Skills.save_progress()
 	Inventory.save_progress() # Materials are kept however the stage ends
 
@@ -517,7 +515,6 @@ func _on_stage_won() -> void:
 		return
 	# The loot counts right away, so leaving early never loses it
 	chest_loot = Inventory.open_chest(GameManager.current_level)
-	Items.finish_stage(true)
 	chest_items = Items.open_chest(GameManager.current_level)
 	Inventory.save_progress()
 	loaded = {}
@@ -628,8 +625,6 @@ func _end_stage(won: bool) -> void:
 		Sfx.play("game_over", 0.0)
 	_clear_balls()
 	_cancel_special()
-	if not won:
-		Items.finish_stage(false)
 	loaded = {}
 	_show_loaded()
 	player.set_physics_process(false)
