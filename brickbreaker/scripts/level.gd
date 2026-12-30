@@ -13,7 +13,6 @@ signal last_bricks_reached
 const LEFT := 128.0 # Inner sides of the walls in LevelBoundaries.tscn
 const RIGHT := 512.0
 const WALL_GAP := 20.0 # A sliding row turns this far from a wall, so it never crushes the ball
-const BALL_CLEARANCE := 40.0 # A brick is never rebuilt on top of a ball
 
 const BRICKS := {
 	"B": preload("res://scenes/Brick.tscn"),
@@ -37,14 +36,12 @@ const BRICKS := {
 var bricks_left := 0
 var boss: Node2D
 
-var _broken: Array[Dictionary] = [] # Bricks the boss can rebuild
 var _sliding_rows: Array[Dictionary] = []
 
 func _ready() -> void:
 	boss = get_node_or_null("Boss")
 	if boss:
 		boss.defeated.connect(cleared.emit)
-		boss.rebuild.connect(_rebuild_bricks)
 	var rows := layout.strip_edges().split("\n")
 	for row in rows.size():
 		var line := rows[row].strip_edges()
@@ -83,8 +80,6 @@ func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 	if brick.breakable:
 		bricks_left += 1
 		brick.destroyed.connect(_on_brick_destroyed)
-		if brick.drop != "gold": # Rebuilt coin blocks would give endless gold
-			brick.destroyed.connect(func(_points, _at, _color, _drop, _count): _broken.append({"scene": scene, "at": at}))
 	if brick.blast_damage > 0:
 		brick.destroyed.connect(func(_points, place, _color, _drop, _count): _explode(place, brick.blast_damage))
 	return brick
@@ -143,18 +138,3 @@ func remove_bricks() -> void:
 		var tween := brick.create_tween()
 		tween.tween_property(brick, "modulate:a", 0.0, 0.3)
 		tween.tween_callback(brick.queue_free)
-
-## The boss puts some broken bricks back as cover.
-func _rebuild_bricks(count: int) -> void:
-	_broken.shuffle()
-	var balls := get_tree().get_nodes_in_group("ball")
-	for slot in _broken.duplicate():
-		if count == 0:
-			return
-		if balls.any(func(ball): return ball.global_position.distance_to(slot["at"]) < BALL_CLEARANCE):
-			continue
-		_broken.erase(slot)
-		count -= 1
-		var brick := _add_brick(slot["scene"], slot["at"])
-		brick.modulate = Color(3, 3, 3, 0)
-		create_tween().tween_property(brick, "modulate", Color.WHITE, 0.3)

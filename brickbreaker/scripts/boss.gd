@@ -1,10 +1,9 @@
 extends AnimatableBody2D
-## The Crusher. It slides along the top, drops junk aimed at the robot and rebuilds bricks as cover.
+## The Crusher. It slides along the top and drops junk aimed at the robot.
 ## It gets faster below half health.
 
 signal defeated
 signal health_changed(share: float) # From 1 to 0
-signal rebuild(count: int)
 
 const JunkScene = preload("res://scenes/BossJunk.tscn")
 const MOUTH := Vector2(0, 98)
@@ -14,10 +13,8 @@ const MOUTH := Vector2(0, 98)
 @export var travel := 128.0 # How far it goes to each side of the middle
 @export var attack_interval := 3.6 # Seconds
 @export var warning_time := 0.7 # Seconds its eyes glow before the junk falls
-@export var rebuild_interval := 8.0
-@export var rebuild_count := 2
 @export var hit_safe_time := 0.35 # Stops a ball trapped above the bricks from ending the fight
-@export var angry_factor := 1.5 # Moves and rebuilds this much faster below half health
+@export var angry_factor := 1.5 # Moves this much faster below half health
 @export var angry_attack_factor := 2.0 # Throws this much more often below half health
 
 var health := max_health
@@ -25,7 +22,6 @@ var active := false # Only acts while the ball is in play
 
 var _direction := 1.0
 var _attack_in := 0.0
-var _rebuild_in := 0.0
 var _safe_time_left := 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
@@ -34,7 +30,6 @@ var _safe_time_left := 0.0
 func _ready() -> void:
 	health = max_health
 	_attack_in = attack_interval
-	_rebuild_in = rebuild_interval
 
 func is_angry() -> bool:
 	return health * 2 <= max_health
@@ -79,10 +74,6 @@ func _physics_process(delta: float) -> void:
 	if _attack_in <= 0.0:
 		_attack_in = attack_interval
 		_drop_junk()
-	_rebuild_in -= delta
-	if _rebuild_in <= 0.0:
-		_rebuild_in = rebuild_interval
-		rebuild.emit(rebuild_count)
 
 func _drop_junk() -> void:
 	var robot: Node2D = get_tree().get_first_node_in_group("player")

@@ -633,8 +633,6 @@ func _check_boss() -> void:
 		brick.hit(9)
 	await frames(3)
 	check(game.state == 1, "breaking every brick does not end the boss fight")
-	game.level._rebuild_bricks(2)
-	check(game.level.bricks_left == 2, "the boss rebuilds bricks")
 	game.main_ball.global_position = Vector2(490, 200)
 	game.main_ball._set_direction(Vector2.UP)
 	boss._drop_junk()
@@ -642,6 +640,11 @@ func _check_boss() -> void:
 		game.main_ball.global_position = Vector2(490, 200)
 		await physics_frame
 	check(game.player.hearts == 1, "junk from the boss costs a heart")
+	for i in 600: # Ten seconds
+		game.main_ball.global_position = Vector2(490, 200)
+		game.player._safe_time_left = 1.0
+		await physics_frame
+	check(game.state == 1 and game.level.bricks_left == 0 and game.level.get_node("Bricks").get_child_count() == 0, "broken bricks stay broken in the boss fight")
 	boss._safe_time_left = 0.0
 	boss.hit(99)
 	check(Inventory.amount("boss_part") == 1, "beating the boss gives a boss part")
@@ -755,7 +758,6 @@ func _check_coins() -> void:
 		await frames(3)
 		check(Inventory.amounts == {"gold": 5} and game.found == {"gold": 5}, "a coin block gives 5 gold and nothing else")
 		check(game.level.bricks_left == left - 1, "a coin block counts as a brick")
-		check(game.level._broken.is_empty(), "the boss never rebuilds a coin block")
 		Inventory.clear()
 
 ## A simple bot with human-like limits: it aims for the ball, sometimes off by a bit,
