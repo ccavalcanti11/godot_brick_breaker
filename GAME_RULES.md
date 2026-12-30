@@ -1,11 +1,12 @@
 # Game rules: Robot Brick Breaker
 
 This is the source of truth for how the game is designed and built. Every change must follow it.
-It combines the [game design document][gdd], the [level, progression and boss study][study], and the
-decisions Carlos made while playing.
+It combines the [game design document][gdd], the [level, progression and boss study][study], the
+[art, animation and UI style guide][style], and the decisions Carlos made while playing.
 
 [gdd]: https://claude.ai/artifact/DTcR3xgf5yEDLSyrtrm8pj
 [study]: https://claude.ai/artifact/Sq3Q23UdPAuE3Ct9e9Ec5p
+[style]: https://claude.ai/artifact/DcyQg6jVeR9KgHRmbPvpd3
 
 ## How to use this file
 
@@ -21,7 +22,7 @@ When two sources disagree, the higher one wins:
 
 1. Carlos's latest decision
 2. This file
-3. The design document and the study, which explain the reasons behind the rules
+3. The design document, the study and the style guide, which explain the reasons behind the rules
 4. The older files in this repository: `PROJECT_OVERVIEW.md`, `MVP_DOCUMENT.md`, `PROJECT_TIMELINE.md`,
    `PROJECT_DOCUMENTATION.md` and `README.md`. They are history, and parts of them are out of date
 
@@ -79,6 +80,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B6.** A new brick changes what the player does. More health alone is not a new brick. | Guideline |
 | **B7.** Each world adds about two materials, two or three bricks and one boss part. | Guideline |
 | **B8.** The ball always goes through coin blocks, with every weapon and also the starting bat. | Decided |
+| **B9.** A brick shows what it drops. The brick, its broken pieces and the item share one shape and one set of colours. | Decided |
 
 ## 4. Stages
 
@@ -175,6 +177,89 @@ predict how often a person wins, so Carlos's playtest always counts more.
 | **A7.** During play the eyes stay on the ball, so everything on screen must be readable at a glance. | Decided |
 | **A8.** Block, swing, parry, brick break, full special bar and lost ball each have their own sound. | Decided |
 
+### Style
+
+The [style guide][style] explains these rules, with pictures, the palette as a file and the measurements behind
+them. In one sentence: bright, outlined machines on a dark workshop wall, where light means something.
+
+**Colour and drawing**
+
+| Rule | Status |
+|---|---|
+| **V1.** Objects, effects and menus use only the 42 colours of the palette. Each world may add up to 8 dark tints for its walls and scenery. | Decided |
+| **V2.** The ball stays red and has a pale gold rim outside its dark outline. Nothing else has that rim. | Decided |
+| **V3.** Scenery stays within 1.25 to 1 contrast of the wall behind it. | Guideline |
+| **V4.** The lightest edge of every brick, or the light on a dark one, has at least 3 to 1 contrast with the wall. | Guideline |
+| **V5.** A sprite uses 3 or 4 steps of one colour, plus the outline and one accent. Bosses may use three colour families. | Guideline |
+| **V6.** A colour keeps its meaning everywhere. See the list below. | Decided |
+| **V7.** One pixel in the drawing is one pixel on the 640×360 screen. Enlarge only by whole steps, and only portraits and loot. | Decided |
+| **V8.** Only flying pieces and small debris may turn. The robot, bricks and bosses use drawn poses. | Guideline |
+| **V9.** Light comes from the top left. | Decided |
+| **V10.** Shadows lean towards violet and lights towards pink or gold. | Guideline |
+| **V11.** Anything that moves or can be hit has a 1-pixel outline in `#0c0810`. Scenery has none. | Decided |
+| **V12.** Build with groups of pixels. A lone pixel is a rivet, a glint or a spark. | Guideline |
+| **V13.** Smooth curves by hand and only inside the sprite. Outer edges stay hard. | Guideline |
+| **V14.** Objects and effects never fade by turning see-through. They break up, shrink or change colour. | Decided |
+| **V15.** Filled in with black, each brick, item and enemy is still recognizable. | Guideline |
+
+What the colours mean (V6):
+
+- pale gold: the ball's rim, the core of fire, coins
+- gold: chosen, warning, parry, loot
+- orange: fire and Rage
+- red: the ball, hearts, danger
+- cyan: friendly energy, the robot's eyes, EXP
+- green: gained, ready
+- violet: crystal
+- steel: machines and text
+
+**Animation and effects**
+
+| Rule | Status |
+|---|---|
+| **V16.** A button press changes the picture in the next frame. | Guideline |
+| **V17.** Hold key poses and move quickly between them. | Guideline |
+| **V18.** The bat in play is the weapon's own drawing, with a trail in its material's colour. A parry trail is always gold. | Decided |
+| **V19.** Every attack has a warning, a strike and a recovery, and the part that hits is lit during the warning. | Guideline |
+| **V20.** Squash and stretch belong to the ball, loot and menus. Metal bends only at its joints. | Guideline |
+| **V21.** Effects are drawn pixel shapes with hard edges, from the palette. | Decided |
+| **V22.** Each material has its own three pieces of debris and its own way to fall. | Decided |
+| **V23.** The drawing order, back to front: scenery, bricks, smoke, fire, debris, boss attacks, robot, ball, text. Nothing covers the ball or an attack. | Decided |
+| **V24.** At most about 150 particles at once. This is an estimate to test on a tablet. | Guideline |
+| **V25.** One event shows one number. A bomb adds up its scores. | Guideline |
+| **V26.** Shake moves by whole pixels and ends within half a second. Only the strongest shake counts. | Guideline |
+| **V27.** No more than 3 flashes a second if they cover 20% of the screen or more. | Decided |
+| **V28.** Settings can turn off shake and flashes. | Decided |
+| **V47.** The robot has lit eyes that show its mood: calm, effort, hurt, worn out, Rage and win. | Decided |
+
+**Worlds**
+
+| Rule | Status |
+|---|---|
+| **V29.** Every stage is a room in a machine: wall plates behind, girders at the sides, a metal floor. | Decided |
+| **V30.** Each world has one tint for its walls, and two or three large scenery shapes that tell its story. | Decided |
+| **V31.** Older bricks keep their colours in a new world. | Decided |
+| **V32.** Scenery moves slowly and rarely, and stops during boss attacks. | Guideline |
+| **V33.** If two worlds look alike at thumbnail size, change the tint. | Guideline |
+
+**Menus, text and touch**
+
+| Rule | Status |
+|---|---|
+| **V34.** Hearts are the largest thing in the panels, and the score is the smallest. | Guideline |
+| **V35.** Every panel is the same plate: dark edge, metal frame, four bolts, dark screen. | Decided |
+| **V36.** A button has four looks: rest, chosen, pressed and not yet available. Chosen always has the gold frame. | Decided |
+| **V37.** Colour is never the only sign. | Decided |
+| **V38.** Silkscreen is for titles, numbers and labels of one to three words. Sentences use a second font with small letters. Pixelify Sans is the first one to try. | Decided |
+| **V39.** Sentences use letters about 10 pixels tall. Text has at least 4.5 to 1 contrast, or 3 to 1 when an option is not available. | Guideline |
+| **V40.** Instructions show the button's picture and one verb. Teach one thing at a time, when it is first needed. | Guideline |
+| **V41.** A menu answers within 2 frames and finishes moving within 10. | Guideline |
+| **V42.** Leave space for texts 30% longer than English, and use fonts with accents. | Guideline |
+| **V43.** With touch, moving is on the left and the swing on the right. The swing button is the largest, about 90 pixels. | Guideline |
+| **V44.** Other touch buttons are at least 48 pixels wide, with 8 between them. | Guideline |
+| **V45.** Fingers never cover the field. On long phones the screen gets wider and the field stays the same. | Guideline |
+| **V46.** Phones have a larger text setting. | Guideline |
+
 ## 9. Code
 
 These are **guidelines** that keep new content cheap to add. The game uses Godot 4.8 (**decided**).
@@ -220,6 +305,7 @@ Before merging, check that the change:
 
 - [ ] supports a pillar and breaks none
 - [ ] feels like part of the same world as the rest of the game (P5)
+- [ ] follows the style rules, when it changes something on screen
 - [ ] breaks no decided rule, and explains any guideline it departs from
 - [ ] builds nothing from the planned list without Carlos's go
 - [ ] passes the automatic checks
@@ -232,19 +318,24 @@ Fix these when work reaches them. Do not copy them into new content.
 | Today | Rule |
 |---|---|
 | Red and purple bricks differ only by colour and brightness | B2 |
+| The golden brick looks like a gold bar and drops brass. Gold comes from a green block | B9 |
+| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V47 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 
 ## Planned, not approved
 
-The study proposes these. Carlos has not approved them one by one. Each needs a go before it is built.
+The study and the style guide propose these. Carlos has not approved them one by one. Each needs a go before it
+is built.
 
 1. **Make room for more worlds:** one list for all stage data.
 2. **World 2, stage 5:** the Cooling Plant, where a frosted brick cracks only from a swung ball.
 3. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
 4. **World 2's boss:** the Compressor, with three phases.
 5. **Quiet moments:** a magnet pulse to bend the ball.
+6. **Bricks and materials that match:** new drawings, and the names, drops and prices that go with them. Carlos
+   asked for this rework. The proposal goes in the style guide, and building it waits for Carlos's go.
 
 World 2 will be blue (**decided**). The rest of the World 2 proposal still needs a go.
 
@@ -269,6 +360,8 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | A brick must reflect the item it drops (B9). The bricks and materials get a rework, after a study of games built on resources |
+| 2026-12-30 | The style guide is approved: its look, the lit eyes for the robot, the red ball with a pale gold rim, and a second font for sentences (V1 to V47) |
 | 2026-12-30 | The ball always goes through coin blocks, whatever weapon is equipped (B8) |
 | 2026-12-30 | A beaten boss explodes and leaves a chest of its own. The Crusher's balance is good with the hammer |
 | 2026-12-30 | Go for the study's first cycle, which finishes World 1: a gap in stage 3's wall, the Crusher's floor slam, and a weapon from its part |
