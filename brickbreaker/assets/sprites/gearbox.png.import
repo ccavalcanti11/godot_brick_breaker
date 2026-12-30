@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwsaa73mxyik5"
-path="res://.godot/imported/coin_brick.png-2eef2d6c83c5bff5621e2f445ff39586.ctex"
+uid="uid://347t38w32dkm"
+path="res://.godot/imported/gearbox.png-25acfbb4ef6326926ca62b2da238b34f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/coin_brick.png"
-dest_files=["res://.godot/imported/coin_brick.png-2eef2d6c83c5bff5621e2f445ff39586.ctex"]
+source_file="res://assets/sprites/gearbox.png"
+dest_files=["res://.godot/imported/gearbox.png-25acfbb4ef6326926ca62b2da238b34f.ctex"]
 
 [params]
 

@@ -6,7 +6,7 @@ signal finished
 
 const TRAIL := Color("b86a3c")
 const PARRY_TRAIL := Color("ffcc5c")
-const WEAPONS := [Color("e8b27a"), Color("e8b27a"), Color("a88cff"), Color("a8b2c6"), Color("b03060")] # Bat, spiked bat, blade, hammer, maul
+const WEAPONS := [Color("e8b27a"), Color("e8b27a"), Color("a88cff"), Color("d68e22"), Color("b03060")] # Bat, spiked bat, blade, hammer, maul
 const NAILS := Color("dfe7f2")
 const OUTLINE := Color("0c0810")
 const ARM := Color("73275c")

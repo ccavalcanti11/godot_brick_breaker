@@ -15,6 +15,13 @@ const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
+## How the pieces of each material fly: scrap drops, shards shoot out, gears spin and coins jump up
+const DEBRIS := {
+	"scrap": {"texture": preload("res://assets/sprites/debris_scrap.png"), "speed": 90.0, "spread": 150.0, "gravity": 480.0, "spin": 200.0, "time": 0.5},
+	"crystal": {"texture": preload("res://assets/sprites/debris_crystal.png"), "speed": 150.0, "spread": 180.0, "gravity": 200.0, "spin": 0.0, "time": 0.35},
+	"brass": {"texture": preload("res://assets/sprites/debris_brass.png"), "speed": 110.0, "spread": 120.0, "gravity": 380.0, "spin": 720.0, "time": 0.6},
+	"gold": {"texture": preload("res://assets/sprites/debris_gold.png"), "speed": 140.0, "spread": 35.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
+}
 const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 
 # Special bar, from 0 to 1
@@ -338,7 +345,10 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 	GameManager.add_score(points)
 	_gain_xp(points)
 	_shake = maxf(_shake, 1.0)
-	_spawn_debris(at, color)
+	if DEBRIS.has(drop):
+		_spawn_pieces(at, drop)
+	else:
+		_spawn_debris(at, color)
 	_last_points = points
 	if level.blasting:
 		_blast_points += points
@@ -725,6 +735,35 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	debris.finished.connect(debris.queue_free)
 	level.add_child(debris)
 	debris.emitting = true
+
+## A brick breaks into pieces of its material, and each material falls in its own way.
+func _spawn_pieces(at: Vector2, material: String) -> void:
+	var style: Dictionary = DEBRIS[material]
+	var pieces := CPUParticles2D.new()
+	pieces.position = at
+	pieces.texture = style["texture"]
+	var frames := CanvasItemMaterial.new()
+	frames.particles_animation = true
+	frames.particles_anim_h_frames = 3
+	frames.particles_anim_v_frames = 1
+	pieces.material = frames
+	pieces.anim_offset_max = 1.0 # Each piece is one of the three drawings
+	pieces.one_shot = true
+	pieces.explosiveness = 1.0
+	pieces.amount = 8
+	pieces.lifetime = style["time"]
+	pieces.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	pieces.emission_rect_extents = Vector2(12, 4)
+	pieces.direction = Vector2.UP
+	pieces.spread = style["spread"]
+	pieces.gravity = Vector2(0, style["gravity"])
+	pieces.initial_velocity_min = style["speed"] * 0.4
+	pieces.initial_velocity_max = style["speed"]
+	pieces.angular_velocity_min = -style["spin"]
+	pieces.angular_velocity_max = style["spin"]
+	pieces.finished.connect(pieces.queue_free)
+	level.add_child(pieces)
+	pieces.emitting = true
 
 ## The material counts at once. Its icon flies to the counter only for show.
 func _pick_up(material: String, at: Vector2, count := 1) -> void:

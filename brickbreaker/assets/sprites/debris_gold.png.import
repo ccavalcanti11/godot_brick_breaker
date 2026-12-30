@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://h4puwpmph8dn"
-path="res://.godot/imported/brick-1.png-0b335f051a508c7e78ff40f7d702e92d.ctex"
+uid="uid://byjtsmbx5qist"
+path="res://.godot/imported/debris_gold.png-23edc0b90faaa92e056165e8f9281f10.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/brick-1.png"
-dest_files=["res://.godot/imported/brick-1.png-0b335f051a508c7e78ff40f7d702e92d.ctex"]
+source_file="res://assets/sprites/debris_gold.png"
+dest_files=["res://.godot/imported/debris_gold.png-23edc0b90faaa92e056165e8f9281f10.ctex"]
 
 [params]
 

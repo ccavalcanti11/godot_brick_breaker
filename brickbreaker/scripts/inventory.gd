@@ -6,7 +6,7 @@ const SAVE_PATH := "user://progress.cfg"
 
 ## In the order of the frames in materials.png
 const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part"]
-const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Boss part"}
+const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw"}
 
 ## What the treasure chest of each stage holds, every time the stage is cleared
 const CHESTS := {
@@ -57,7 +57,7 @@ static func save_progress() -> void:
 	if not saving_enabled:
 		return
 	var file := ConfigFile.new()
-	file.set_value("progress", "version", 2)
+	file.set_value("progress", "version", 3)
 	file.set_value("progress", "amounts", amounts)
 	file.set_value("progress", "crafted", crafted)
 	file.set_value("progress", "stages_cleared", stages_cleared)
@@ -69,7 +69,12 @@ static func load_progress() -> void:
 		amounts = file.get_value("progress", "amounts", {})
 		crafted = file.get_value("progress", "crafted", {})
 		stages_cleared = file.get_value("progress", "stages_cleared", 0)
-		if not file.has_section_key("progress", "version"): # The spiked bat took the hammer's place
-			if crafted.has("weapon/1"):
-				crafted["weapon/3"] = crafted["weapon/1"]
-				crafted.erase("weapon/1")
+		_convert(file.get_value("progress", "version", 1))
+
+## Brings what an older save holds up to date.
+static func _convert(version: int) -> void:
+	if version < 2 and crafted.has("weapon/1"): # The spiked bat took the hammer's place
+		crafted["weapon/3"] = crafted["weapon/1"]
+		crafted.erase("weapon/1")
+	if version < 3 and amounts.has("brass"): # Gearboxes always give brass now, so brass prices went up by about 1.6
+		amounts["brass"] = ceili(amounts["brass"] * 8 / 5.0)

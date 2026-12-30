@@ -1,7 +1,7 @@
 extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
-##   B = basic   P = purple   A = armoured   X = bomb   C = coin   S = solid   . = empty
+##   B = scrap bale   P = crystal cluster   A = gearbox   X = bomb   C = coin   S = solid   . = empty
 ## A row that starts with ~ slides from side to side.
 
 ## `drop` is the material the brick gave, or empty if it gave none
@@ -45,6 +45,9 @@ func _ready() -> void:
 	if boss:
 		boss.defeated.connect(cleared.emit)
 	var rows := layout.strip_edges().split("\n")
+	var drawings := {} # Which drawing each brick got, by its place: a letter and a number
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(layout) # A stage always looks the same
 	for row in rows.size():
 		var line := rows[row].strip_edges()
 		var slides := line.begins_with("~")
@@ -55,6 +58,12 @@ func _ready() -> void:
 			var at := Vector2(x, top + row * cell_size.y)
 			if BRICKS.has(line[column]):
 				var brick := _add_brick(BRICKS[line[column]], at)
+				var options := range(brick.count_drawings()).filter(func(index): # Not the drawing of the brick to the left or above
+					var drawing := [line[column], index]
+					return drawings.get(Vector2i(column - 1, row)) != drawing and drawings.get(Vector2i(column, row - 1)) != drawing)
+				var chosen: int = options[rng.randi() % options.size()] if options else 0
+				brick.set_drawing(chosen)
+				drawings[Vector2i(column, row)] = [line[column], chosen]
 				if slides:
 					sliding.append(brick)
 		if slides:

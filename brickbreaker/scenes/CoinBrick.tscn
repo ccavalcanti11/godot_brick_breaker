@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://ghvtia7gs8k3" path="res://scripts/brick.gd" id="1_brick"]
-[ext_resource type="Texture2D" path="res://assets/sprites/coin_brick.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/coin_stack.png" id="2_tex"]
 [ext_resource type="Texture2D" uid="uid://cx2i5ht2qwjs0" path="res://assets/sprites/brick_cracks.png" id="3_cracks"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_brick"]
@@ -16,7 +16,6 @@ pierce_power = 0
 drop = "gold"
 drop_count = 5
 break_sound = "coin"
-debris_color = Color(0.38, 0.9, 0.67, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_brick")
@@ -24,6 +23,7 @@ shape = SubResource("RectangleShape2D_brick")
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_tex")
 hframes = 3
+vframes = 2
 
 [node name="Cracks" type="Sprite2D" parent="."]
 visible = false

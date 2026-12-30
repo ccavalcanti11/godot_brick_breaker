@@ -21,6 +21,7 @@ shape = SubResource("RectangleShape2D_brick")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture = ExtResource("2_tex")
+vframes = 2
 
 
 [node name="Cracks" type="Sprite2D" parent="."]
