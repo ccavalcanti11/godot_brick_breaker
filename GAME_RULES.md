@@ -271,6 +271,7 @@ breaks up into streaks.
 |---|---|
 | **V29.** Every stage is a room in a machine: wall plates behind, girders at the sides, a metal floor. | Decided |
 | **V30.** Each world has one tint for its walls, and two or three large scenery shapes that tell its story. | Decided |
+| **V58.** Nothing in the scenery can be taken for a brick. It has no solid blocks of about a brick's size, and no rows of them. | Decided |
 | **V31.** Older bricks keep their colours in a new world. | Decided |
 | **V32.** Scenery moves slowly and rarely, and stops during boss attacks. | Guideline |
 | **V33.** If two worlds look alike at thumbnail size, change the tint. | Guideline |
@@ -351,7 +352,7 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V57 |
+| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V58 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
@@ -393,6 +394,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The scenery must not look like something the ball can hit, so the clamps on the Cooling Plant's pipes are gone (V58) |
 | 2026-12-31 | Go for the two items made from ice: the Heated bat and the Thermal ball |
 | 2026-12-31 | Go for World 2's first stage, stage 5, where frost cracks only from a ball that was swung at (B13) |
 | 2026-12-31 | To avoid visual noise, a skill's mark vanishes 1 second after the skill is ready, until it is used again (K3) |
