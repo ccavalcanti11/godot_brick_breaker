@@ -260,6 +260,7 @@ What the colours mean (V6):
 | **V27.** No more than 3 flashes a second if they cover 20% of the screen or more. | Decided |
 | **V28.** Settings can turn off shake and flashes. | Decided |
 | **V47.** The robot has lit eyes that show its mood: calm, effort, hurt, worn out, Rage and win. | Decided |
+| **V59.** Effort is a swing or a dash, hurt is a lost heart or a lost life, and worn out is the last heart. Every head has a dark screen for the eyes, and no armour covers it. | Guideline |
 
 **Skills**
 
@@ -398,7 +399,7 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V58 |
+| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V59 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |

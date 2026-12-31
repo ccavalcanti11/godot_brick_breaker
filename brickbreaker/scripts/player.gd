@@ -34,7 +34,11 @@ signal broke_down # The last heart is gone
 @export var rage_grow_time := 0.2
 @export var rage_shrink_time := 0.5 # The arms shrink over the last moments of Rage
 
+# Eyes
+@export var effort_face_time := 0.25 # Seconds the effort shows after a swing or dash, since the arms cover the face during a swing
+@export var hurt_face_time := 0.6 # Seconds the eyes stay crossed after a hit or a lost life
 
+const RobotVisual := preload("res://scripts/robot_visual.gd")
 const TRAIL_SHADER := preload("res://scripts/dash_trail.gdshader")
 const TRAIL_LOOKS := [[Color("4cc9f0"), 3], [Color("0b7a9c"), 2], [Color("0b7a9c"), 1]] # Colour, and rows kept of every 4
 const TRAIL_LOOK_TIME := 0.06 # Seconds each look shows
@@ -45,6 +49,7 @@ const BODY_HEIGHT := 52.0
 var aim := 1.0 # -1 is up-left, 1 is up-right
 var raging := false
 var free_swings := false # Hitting the treasure chest does not wear the weapon
+var won := false # The stage is cleared, so the robot is happy
 var _still := true # Not moving, so the swing aims by where the ball meets the bat
 var can_swing := false # Off while the ball waits to be launched
 var max_speed: float = RobotParts.get_stat("max_speed")
@@ -63,6 +68,8 @@ var _hit_boost: float = RobotParts.get_stat("swing_boost")
 var _hit_cooldown: float
 var _reach: float
 var _safe_time_left := 0.0
+var _hurt_face_left := 0.0
+var _effort_face_left := 0.0
 var _parry_window: float = RobotParts.get_stat("parry_window")
 
 var _can_dash: bool = RobotParts.get_stat("dash") > 0
@@ -144,12 +151,17 @@ func take_hit() -> bool:
 		coat_cracked.emit()
 		return false
 	hearts -= 1
+	show_hurt()
 	_safe_time_left = RobotParts.get_stat("safe_time")
 	Sfx.play("robot_hit")
 	hearts_changed.emit(hearts)
 	if hearts == 0:
 		broke_down.emit()
 	return true
+
+## Crosses the eyes for a moment. Losing the ball hurts too.
+func show_hurt() -> void:
+	_hurt_face_left = hurt_face_time
 
 ## A repair item. Returns false if there is nothing to repair.
 func repair(count: int, safe_seconds := 0.0) -> bool:
@@ -182,8 +194,9 @@ func set_raging(active: bool, duration := 0.0) -> void:
 	else:
 		_arm_tween.tween_property(self, "_arm_scale", 1.0, 0.1)
 	_set_size(rage_scale if active else 1.0)
-	_visual.modulate = Color(1.6, 0.8, 0.6) if active else Color.WHITE
-	_swing_effect.arm_tint = _visual.modulate
+	var tint := Color(1.6, 0.8, 0.6) if active else Color.WHITE
+	_visual.set_tint(tint)
+	_swing_effect.arm_tint = tint
 
 func _set_size(size: float) -> void:
 	_size = size
@@ -201,6 +214,25 @@ func _update_reach() -> void:
 	_weapon_hitbox.shape.size = area
 	_weapon_area.position.y = -39.0 * _size - area.y / 2.0
 	_visual.set_arm_scale(_arm_scale / _size)
+
+func _process(delta: float) -> void:
+	_hurt_face_left = maxf(0.0, _hurt_face_left - delta)
+	_effort_face_left = maxf(0.0, _effort_face_left - delta)
+	if _swing_effect.is_playing() or (_dash_time_left > 0.0 and is_physics_processing()): # The end of a stage can stop a dash halfway
+		_effort_face_left = effort_face_time
+	_visual.mood = _get_mood()
+
+## What the eyes show. The first one that fits wins, so short moments come before lasting ones.
+func _get_mood() -> int:
+	if raging:
+		return RobotVisual.Mood.RAGE
+	if _hurt_face_left > 0.0:
+		return RobotVisual.Mood.HURT
+	if _effort_face_left > 0.0:
+		return RobotVisual.Mood.EFFORT
+	if won:
+		return RobotVisual.Mood.WIN
+	return RobotVisual.Mood.WORN_OUT if hearts <= 1 or GameManager.current_lives == 0 else RobotVisual.Mood.CALM
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_axis("move_left", "move_right")
