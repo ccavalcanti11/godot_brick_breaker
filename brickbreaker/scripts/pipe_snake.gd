@@ -12,6 +12,7 @@ signal frost_cracked(points: int, at: Vector2)
 signal frost_melted(points: int, at: Vector2, delay: float)
 signal frost_held(at: Vector2)
 signal plate_held(at: Vector2)
+signal plate_cracked(at: Vector2)
 signal refrozen(at: Vector2)
 signal said(text: String, at: Vector2)
 
@@ -33,6 +34,7 @@ const ICE_DROP := Vector2(0, 8) # Its icicles hang this far below a piece
 const BODY_STEP := 34.0 # From one piece to the next. The rubber between them is under the next one.
 const HIDDEN_FRONT := 13.0 # Its nose is just behind the mouth of the pipe
 const PLATE_PHASE := 1
+const PLATE_POWER := 2 # The brick_power that cracks a plate
 const FREEZER_PHASE := 2
 const FREEZER_PLACE := 2 # Pieces behind the head
 const PHASE_TEXTS := ["", "STEEL BELLY! HIT IT FROM ABOVE", "ICE AND STEEL! HIT IT FROM ABOVE"]
@@ -51,10 +53,10 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var last_icicle_interval := 2.8 # In the last phase
 @export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
 @export var breath_interval := 3.4 # Seconds from one breath to the next
-@export var plate_share := 0.5 # Share of the damage that gets through a plate
+@export var plate_hits := 2 # Hits from below until a plate falls off, only with a weapon as heavy as the Crusher maul
 @export var ice_layers := 2 # Hits from below until the ice there is gone, in the last phase
 @export var freezer_health := 2 # Hits from the ball
-@export var freeze_interval := 6.0
+@export var freeze_interval := 3.0
 @export var freeze_warning := 1.0
 
 var pieces: Array[StaticBody2D] = [] # The head first
@@ -190,9 +192,14 @@ func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 			_take_frost(piece, false)
 			if not special:
 				return true # Frost takes the whole hit
-	if piece.plated and from_below and ball.brick_power < 2 and not special:
-		damage = maxi(1, floori(damage * plate_share)) # Never nothing, so the fight cannot stall (rule X9)
-		plate_held.emit(at)
+	if piece.plated and from_below and not special:
+		if ball.brick_power < PLATE_POWER:
+			Sfx.play("clank")
+			plate_held.emit(at)
+			return false
+		_hit_plate(piece)
+		if piece.plated:
+			return true # The hit that takes the plate off also hurts
 	if piece.kind == "freezer" and _pause_left <= 0.0 and _safe_time_left <= 0.0:
 		_freezer_hits += 1
 	var before := phase
@@ -203,6 +210,14 @@ func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 			_break_freezer(piece)
 		_lose_pieces()
 	return hurt
+
+## The plate cracks, and then it falls off for the rest of the fight and leaves the piece bare below.
+func _hit_plate(piece: Node2D) -> void:
+	piece.plate_damage += 1
+	piece.plated = piece.plate_damage < plate_hits
+	piece.flash = 0.12
+	Sfx.play("crack" if piece.plated else "explosion")
+	plate_cracked.emit(piece.get_middle() + Vector2(0, 14))
 
 ## What heat or a special ball does to the frost and the ice of a piece. A Thermal ball melts the whole snake bare.
 func _melt_or_break(piece: Node2D, ball: Node2D) -> void:
@@ -266,13 +281,16 @@ func _on_phase_started() -> void:
 	for piece in pieces:
 		if phase == PLATE_PHASE:
 			_take_frost(piece, false)
-			piece.plated = piece.kind == "pipe"
+			_put_plate_on(piece)
 	if phase == FREEZER_PHASE:
 		pieces[FREEZER_PLACE].kind = "freezer"
-		pieces[FREEZER_PLACE].plated = false
 		_freeze_in = freeze_interval
 		for piece in pieces:
+			_put_plate_on(piece)
 			_cover_in_ice(piece)
+
+func _put_plate_on(piece: Node2D) -> void:
+	piece.plated = piece.kind == "pipe" and piece.plate_damage < plate_hits
 
 # --- Its freezer ---
 
@@ -374,7 +392,7 @@ func _get_body_frame(piece: Node2D) -> int:
 		"tail": return 13 if piece.frosted else 12
 		"freezer": return 11 if piece.frosted else (10 if piece.glowing else 9)
 	if piece.plated:
-		return piece.drawing + (14 if piece.frosted else 6)
+		return piece.drawing + (14 if piece.frosted else 6) + (6 if piece.plate_damage > 0 and piece.frosted else (11 if piece.plate_damage > 0 else 0))
 	return piece.drawing + (3 if piece.frosted else 0)
 
 # --- The end ---
