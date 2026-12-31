@@ -95,7 +95,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
-| **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. | Guideline |
+| **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
 | **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a blast. From below the ball bounces off, unless the weapon also goes through crystal. Pierce and the sniper ball go through. | Guideline |
 | **B18.** A freezer takes 2 hits and gives 3 ice. Every 6 seconds it glows for 1 second, and then puts the frost back on the scrap and crystal bricks that touch it. It never brings back a brick, and its frost gives no points. | Guideline |
 
@@ -455,6 +455,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The Heated bat itself gives off steam, and more when it hits the ball, so it looks heated (B16) |
 | 2026-12-31 | The robot's crest takes the armour's colour, instead of a V-shaped plate on the forehead (D4). Go for the new robot and its armour |
 | 2026-12-31 | Armour changes the body a little, has one idea behind its bonus and stays robotic, like the armours of Mega Man X and Zero (D1 to D4). A first version was too much like fantasy and too noisy |
 | 2026-12-31 | The robot looks less like a toy, with a head after Carlos's sketch |

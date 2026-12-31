@@ -1464,6 +1464,8 @@ func _check_ice_gear() -> void:
 		await tap("player_hit")
 		while game.swings == 0 or not ball.is_physics_processing():
 			await physics_frame
+		var steam: Node2D = game.player.get_node("BatSteam")
+		check(steam.hot and steam._steam.emitting and steam._glow_left > 0.0 and steam.get_child_count() == 2, "the Heated bat steams, and bursts and glows when it hits the ball")
 		var bricks: Array = game.level.get_node("Bricks").get_children()
 		var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == drop)[0]
 		for brick in bricks:
@@ -1483,6 +1485,7 @@ func _check_ice_gear() -> void:
 
 	var game := await open_stage(5)
 	var ball := await _shoot(game)
+	check(not game.player.get_node("BatSteam").hot and game.player.get_node("BatSteam").get_child_count() == 1, "other bats give off no steam")
 	check(ball.item["id"] == "thermal" and Items.amount("thermal") == 0 and ball._sprite.texture.region.position.x == 72.0, "the Thermal ball has its own drawing")
 	var bricks: Array = game.level.get_node("Bricks").get_children()
 	var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
