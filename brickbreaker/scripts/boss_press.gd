@@ -19,7 +19,7 @@ const STRIPE := 8.0
 @export var warning_time := 1.1 # Seconds the stripes show before the jaw falls
 @export var drop_speed := 650.0
 @export var rest_time := 0.3 # Seconds it stays on the floor
-@export var rise_speed := 300.0
+@export var rise_speed := 600.0
 @export var knocked_speed := 700.0 # Speed of going back up after a swing
 
 var direction := Vector2.DOWN # A parry needs something that falls

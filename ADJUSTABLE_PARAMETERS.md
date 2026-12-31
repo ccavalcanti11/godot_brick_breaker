@@ -226,7 +226,7 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
 | `phase_speeds` | 1, 1.7, 2.2 | Multiply its speed in each phase |
 | `angry_attack_factor` | 2 | Throws this much more often in the last phase |
-| `slam_interval` | 0.8 | Seconds from the end of a slam to the next warning, in the second phase |
+| `slam_interval` | 0.6 | Seconds from the end of a slam to the next warning, in the second phase |
 | `angry_slam_delay` | 1.2 | Seconds from the junk to the next slam's warning, in the last phase |
 | `open_damage` | 2 | Multiplies the ball's damage while the jaw is out |
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
@@ -249,7 +249,7 @@ The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS
 | 25% to 0% | Two pieces of junk and a slam, in turns, and it moves fastest |
 
 `scenes/BossPress.tscn` is the falling jaw: `warning_time` (1.1 seconds of stripes), `drop_speed` (650), `rest_time`
-(0.3 seconds on the floor), `rise_speed` (300) and `knocked_speed` (700, after a swing hits it). A swing knocks the
+(0.3 seconds on the floor), `rise_speed` (600) and `knocked_speed` (700, after a swing hits it). A swing knocks the
 jaw back up, and a parry also deals `junk_damage` to the boss.
 
 Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is the fight without phases:
@@ -262,8 +262,8 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 | Heavy hammer, brass plating | 35 of 40 | 34 of 40 |
 | Crusher maul, brass plating | | 29 of 40 |
 
-With the faster last two phases, at 160 fights each: heavy hammer and brass plating 127 (132 before), spiked bat and
-scrap plating 62 (58 before).
+With the faster last two phases, at 160 fights each: heavy hammer and brass plating 129 (132 before), spiked bat and
+scrap plating 60 (58 before).
 
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).
