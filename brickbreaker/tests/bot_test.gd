@@ -177,11 +177,14 @@ func send_action(action: String) -> void:
 		await process_frame
 		await process_frame
 
-func open_stage(number: int) -> Node:
+## The buttons do nothing during a boss's warning, so most checks skip it
+func open_stage(number: int, skip_warning := true) -> Node:
 	_release_all()
 	gm.reset_game()
 	gm.load_level(number)
 	await frames(5)
+	if skip_warning:
+		current_scene.ui.warning.stop()
 	return current_scene
 
 ## Puts the ball in play at a chosen place and direction
@@ -1129,9 +1132,17 @@ func _check_unlocking() -> void:
 ## Rules X15 and X16: an alarm comes first, and the boss hides until the launch
 func _check_boss_entrance() -> void:
 	for number in gm.BOSS_STAGES:
-		var game := await open_stage(number)
+		var game := await open_stage(number, false)
 		var boss: Node2D = game.level.boss
 		var warning: Control = game.ui.warning
+		var place: float = game.player.position.x
+		_carry("thermal", 1)
+		for action in ["launch_ball", "player_hit", "use_ball", "weapon_next", "special_attack"]:
+			await tap(action)
+		Input.action_press("move_right")
+		await frames(10)
+		Input.action_release("move_right")
+		check(warning.visible and game.state == 0 and not game.main_ball.launched and game.loaded.is_empty() and game.player.position.x == place, "no button cuts the warning short or does anything during it")
 		check(warning.visible and not game.ui.prompt_label.visible, "stage %d starts with a warning and nothing else to read" % number)
 		await create_timer(warning.flashes * warning.flash_time + 0.1).timeout
 		check(not warning.visible and game.ui.prompt_label.visible, "then it says how to launch")
@@ -1153,11 +1164,11 @@ func _check_boss_entrance() -> void:
 		game._lose_life()
 		await frames(5)
 		check(boss.has_arrived() and not warning.visible and game.state == 0, "after a lost ball it stays")
-	var again := await open_stage(4)
-	await tap("launch_ball")
-	check(not again.ui.warning.visible and again.state == 1, "launching ends the warning early")
+	Items.clear()
+	_equip()
 	for number in [1, 5]:
-		var plain := await open_stage(number)
+		var plain := await open_stage(number, false)
+		check(not plain.player.locked, "stage %d can be played at once" % number)
 		check(not plain.ui.warning.visible, "stage %d has no warning" % number)
 
 func _check_boss() -> void:

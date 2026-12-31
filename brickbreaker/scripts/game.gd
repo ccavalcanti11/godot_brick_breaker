@@ -138,6 +138,8 @@ func _ready() -> void:
 	level.add_child(_sight) # Over the bricks that the shot goes through
 	_show_net()
 	if level.boss:
+		player.locked = true # The alarm always plays to its end. Only pausing still works.
+		ui.warning.finished.connect(func(): player.locked = false)
 		ui.warning.start(level.stage_name)
 	_give_ball()
 
@@ -208,6 +210,8 @@ func _physics_process(delta: float) -> void:
 		level.boss.active = state == State.PLAYING and not _boss_frozen
 	if is_instance_valid(main_ball) and not main_ball.launched:
 		main_ball.global_position = player.get_ball_rest_position()
+	if player.locked:
+		return
 	if (state == State.READY or state == State.PLAYING) and not chest:
 		if Input.is_action_just_pressed("use_ball"):
 			_load_ball()
@@ -345,9 +349,8 @@ func _on_weapon_swapped() -> void:
 	_swap_popup = _spawn_popup(player.global_position + Vector2(0, -70), RobotParts.get_part("weapon")["name"], Color("dfe7f2"), 0.7)
 	ui.update_weapon()
 
-## The first launch wakes the boss up. It also ends a warning that is still on, so a new try never has to wait.
+## The first launch wakes the boss up.
 func _call_boss() -> void:
-	ui.warning.stop()
 	ui.fill_boss_health()
 	Sfx.play("rage", 0.0)
 	_shake = maxf(_shake, 5.0)

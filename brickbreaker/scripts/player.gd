@@ -52,6 +52,7 @@ var raging := false
 var free_swings := false # Hitting the treasure chest does not wear the weapon
 var won := false # The stage is cleared, so the robot is happy
 var _still := true # Not moving, so the swing aims by where the ball meets the bat
+var locked := false # During the warning before a boss, when no button does anything
 var can_swing := false # Off while the ball waits to be launched
 var max_speed: float = RobotParts.get_stat("max_speed")
 
@@ -237,7 +238,7 @@ func _get_mood() -> int:
 	return RobotVisual.Mood.WORN_OUT if hearts <= 1 or GameManager.current_lives == 0 else RobotVisual.Mood.CALM
 
 func _physics_process(delta: float) -> void:
-	var input := Input.get_axis("move_left", "move_right")
+	var input := 0.0 if locked else Input.get_axis("move_left", "move_right")
 	var rate := _acceleration if input != 0.0 else deceleration
 	velocity = Vector2(move_toward(velocity.x, input * max_speed, rate * grip * delta), 0.0)
 	grip = 1.0
