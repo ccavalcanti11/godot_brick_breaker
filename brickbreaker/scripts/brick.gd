@@ -6,6 +6,7 @@ signal frost_cracked(points: int, at: Vector2) # Broken off by a hit
 signal frost_melted(points: int, at: Vector2, delay: float) # Taken off by heat
 signal frost_held(at: Vector2) # A ball that was not swung at bounced off
 signal plate_held(at: Vector2) # A ball bounced off the steel plate below
+signal plate_cracked(at: Vector2) # A heavy weapon broke it, so its next hit goes through
 
 const FROST_POINTS := 50
 
@@ -27,6 +28,7 @@ const FROST_POINTS := 50
 
 ## The same drawings without the steel plate. A brick with this picture has a plate below, and only breaks from above or the side.
 @export var bare_texture: Texture2D
+@export var cracked_texture: Texture2D # With a broken plate
 ## A freezer puts frost back on the bricks around it, once in this many seconds. At 0 it is no freezer.
 @export var freeze_interval := 0.0
 @export var charged_texture: Texture2D # Shown just before it does
@@ -34,6 +36,7 @@ const FROST_POINTS := 50
 var frosted := false # A layer of frost takes the next hit, and only a swung ball or a blast cracks it
 
 var plated := false
+var plate_cracked_open := false
 var _bare_texture: Texture2D
 var _frost_points := FROST_POINTS
 
@@ -59,7 +62,10 @@ func set_drawing(index: int) -> void:
 func is_shielded(normal: Vector2) -> bool:
 	return plated and normal.y > 0.7
 
-func can_be_pierced(power: int) -> bool:
+## `normal` points from the brick to the ball. A whole plate stops even the heaviest weapon once.
+func can_be_pierced(power: int, normal := Vector2.ZERO) -> bool:
+	if is_shielded(normal) and not plate_cracked_open:
+		return false
 	return breakable and not frosted and pierce_power >= 0 and power >= pierce_power
 
 ## Covers the brick with frost. The level does this for a small letter in its layout.
@@ -111,11 +117,18 @@ func resist() -> void:
 	Sfx.play("frost_block")
 	frost_held.emit(global_position)
 
-## The plate takes a ball from below without a scratch.
-func deflect() -> void:
-	Sfx.play("clank")
+## The plate takes a ball from below. Only a weapon with enough `brick_power` cracks it. Returns true if it did.
+func deflect(power := 0) -> bool:
 	_flash()
-	plate_held.emit(global_position)
+	if plate_cracked_open or power < pierce_power:
+		Sfx.play("clank")
+		plate_held.emit(global_position)
+		return false
+	plate_cracked_open = true
+	_sprite.texture = cracked_texture
+	Sfx.play("crack")
+	plate_cracked.emit(global_position + Vector2(0, 8))
+	return true
 
 ## Breaks the brick at once, with its frost.
 func smash() -> void:

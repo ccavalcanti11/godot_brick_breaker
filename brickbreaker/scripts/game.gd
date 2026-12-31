@@ -155,6 +155,7 @@ func _load_level(level_number: int) -> void:
 	level.frost_melted.connect(_on_frost_melted)
 	level.frost_held.connect(_on_frost_held)
 	level.plate_held.connect(_on_plate_held)
+	level.plate_cracked.connect(_on_plate_cracked)
 	level.refrozen.connect(_on_refrozen)
 	level.cleared.connect(_on_stage_won)
 	level.exploded.connect(_on_bomb_exploded)

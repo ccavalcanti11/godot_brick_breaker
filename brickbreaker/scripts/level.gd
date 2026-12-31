@@ -12,6 +12,7 @@ signal frost_cracked(points: int, at: Vector2)
 signal frost_melted(points: int, at: Vector2, delay: float)
 signal frost_held(at: Vector2) # A ball that was not swung at bounced off frost
 signal plate_held(at: Vector2) # A ball bounced off a steel plate
+signal plate_cracked(at: Vector2)
 signal refrozen(at: Vector2) # A freezer put the frost back on this brick
 signal cleared
 signal exploded(at: Vector2)
@@ -138,6 +139,7 @@ func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 		brick.frost_melted.connect(frost_melted.emit)
 		brick.frost_held.connect(frost_held.emit)
 		brick.plate_held.connect(plate_held.emit)
+		brick.plate_cracked.connect(plate_cracked.emit)
 	if brick.freeze_interval > 0.0:
 		_freezers[brick] = brick.freeze_interval
 	if brick.blast_damage > 0:

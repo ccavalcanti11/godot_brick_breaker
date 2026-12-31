@@ -169,7 +169,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		return
 	if is_sniper():
 		end_special()
-	elif body.has_method("can_be_pierced") and body.can_be_pierced(brick_power):
+	elif body.has_method("can_be_pierced") and body.can_be_pierced(brick_power, collision.get_normal()):
 		add_collision_exception_with(body)
 		_idle_bounces = 0
 		body.hit(body.health) # The extra damage of a parry waits for a brick that stops the ball
@@ -181,7 +181,8 @@ func _bounce(collision: KinematicCollision2D) -> void:
 	if body.get("frosted") and not swung:
 		body.resist() # It counts as a bounce without progress
 	elif body.has_method("is_shielded") and body.is_shielded(collision.get_normal()):
-		body.deflect()
+		if body.deflect(brick_power):
+			_idle_bounces = 0
 		_strike_special(body) # A blast still reaches around the plate
 	elif body.has_method("hit"):
 		if body.breakable:
