@@ -84,7 +84,7 @@ const PARTS := {
 			"cost": {"boss_part": 1, "scrap": 25, "brass": 7, "gold": 40}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
 		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below\n+ Goes through scrap and ice bricks\n+ Hits the Pipe Snake x6, others x3",
 			"stats": {"home": 2, "boss_damage": 6, "away_damage": 3, "brick_power": 1, "melts_frost": true}, "uses": 50,
-			"cost": {"ice": 45, "crystal": 10, "gold": 40}, "repair": {"ice": 12, "gold": 10}},
+			"cost": {"ice": 45, "copper": 10, "gold": 40}, "repair": {"ice": 12, "gold": 10}},
 	],
 	"armour": [
 		{"name": "None", "info": "No protection, but 2 hearts", "stats": {}},

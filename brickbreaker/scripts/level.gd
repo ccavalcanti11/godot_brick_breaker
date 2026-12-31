@@ -2,8 +2,8 @@ extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
 ##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   I = ice
-##   K = cobalt, plated below   Z = freezer   . = empty
-## A small letter is the same brick under frost, such as b for frosted scrap.
+##   U = copper   K = cobalt, plated below   Z = freezer   . = empty
+## A small letter is the same brick under frost, such as u for frosted copper.
 ## A row that starts with ~ slides from side to side.
 ## A stage with `blueprints` uses `layout` only the first time. After that level_maker.gd makes a new one for each run.
 
@@ -32,6 +32,7 @@ const BRICKS := {
 	"C": preload("res://scenes/CoinBrick.tscn"),
 	"S": preload("res://scenes/SolidBrick.tscn"),
 	"I": preload("res://scenes/IceBrick.tscn"),
+	"U": preload("res://scenes/CopperBrick.tscn"),
 	"K": preload("res://scenes/CobaltBrick.tscn"),
 	"Z": preload("res://scenes/FreezerBrick.tscn"),
 }
@@ -39,8 +40,13 @@ const BRICKS := {
 @export var stage_name := ""
 @export_multiline var layout := ""
 @export_multiline var blueprints: PackedStringArray = [] # Shapes drawn by hand, with marks to fill
-@export var recipe := {} # How many bricks of each letter go into the marks, such as {"P": 8, "X": 3, "C": 4}
-@export var common := "B" # The brick that fills the rest
+@export var recipe := {} # How many bombs and coins go into the marks, such as {"X": 3, "C": 4}
+@export var common := "B" # The common ore of the world, which fills the rest
+@export var medium := "" # The medium ore
+@export var medium_count := Vector2i.ZERO # Fewest and most of it in a run. Use even numbers, for mirrored blueprints
+@export var rare := "" # The rare ore, which is not in every run
+@export var rare_count := Vector2i.ZERO # Fewest and most of it in a run that has it, in even numbers
+@export_range(0.0, 1.0) var rare_chance := 0.0 # Chance of a run with it. It grows after each run without
 @export var cell_size := Vector2(32, 16)
 @export var top := 56.0
 @export var max_ball_speed := 440.0 # Lower where the bricks are close to the robot

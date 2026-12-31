@@ -45,7 +45,7 @@ carried one takes over. A swap waits for the swing to end, and does not shorten 
 ### The first items
 
 Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and brass from stage 3.
-One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each item that needs brass costs 32.
+The first pass of stage 3 gives 11 brass: 8 gearboxes and 3 in the chest. Later ones give 3 from the chest and 6 to 8 more in 7 of 10 runs. One of each item that needs brass costs 32.
 
 | After | Items | What they are for |
 |---|---|---|
@@ -53,8 +53,8 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (x6 to every boss, goes through a boss's frost and breaks its thick ice in one hit with `smashes_ice`), Brass plating (4 hearts), cores | The strongest gear |
 | The Crusher | Crusher maul (x4 to every boss, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
-| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop shows them as locked until then |
-| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop shows it as locked until then |
+| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | About two passes pay for the bat, since one gives about 25 ice and 10 copper. The workshop shows them as locked until then |
+| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | The first pass gives 9 cobalt, and it costs 8. The workshop shows it as locked until then |
 | The Pipe Snake | Freeze core (slows the ball and stops a boss for 3 seconds) | One win gives the valve it needs. It also costs 8 cobalt and 60 gold |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
@@ -211,6 +211,7 @@ Lives per stage and the number of stages are constants in `scripts/game_manager.
 Each brick type has its own `health`, `points`, `breakable`, `debris_color` and `drop`.
 `drop` is the only material the brick can give, and it always gives it: scrap from scrap bales (`Brick`), crystal
 from crystal clusters (`PurpleBrick`), brass from gearboxes (`ArmouredBrick`) and gold from coin stacks (`CoinBrick`).
+In World 2, ice comes from `IceBrick`, copper from `CopperBrick` and cobalt from `CobaltBrick`.
 
 A brick breaks into pieces of its material. `DEBRIS` in `scripts/game.gd` sets how they fly: `speed`, `spread`
 (degrees around straight up), `gravity`, `spin` and `time`. `debris_color` is for bricks that give no material.
@@ -224,7 +225,7 @@ A bomb brick has `blast_damage` (2): what it deals to every brick around it. A c
 `pierce_power` is the `brick_power` a weapon needs to send the ball through the brick (scrap bale: 1, crystal cluster: 2).
 At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the default) no weapon is enough. Hits to break each brick:
 
-| Weapon | Coin stack | Scrap bale | Crystal cluster | Gearbox |
+| Weapon | Coin stack | Scrap bale, ice | Crystal cluster, copper pipes | Gearbox |
 |---|---|---|---|---|
 | Starting bat | goes through | 1 | 2 | 3 |
 | Spiked bat, Long blade | goes through | goes through | 2 | 3 |
@@ -245,7 +246,7 @@ Ice bricks (`IceBrick`) give ice, and act like scrap bales: 1 hit, or straight t
 Frost is a layer on a brick, not a brick of its own. A small letter in a stage's `layout` puts it there. It takes one
 whole hit from a ball the bat has hit, a blast or a Rage ball, and gives `FROST_POINTS` (50, in `scripts/brick.gd`).
 Any other ball bounces off. The last bricks of a stage lose their frost. A brick type can be frosted once its scene has
-a `frost_texture`, with the same number of drawings as its own picture. Scrap bales and crystal clusters have one.
+a `frost_texture`, with the same number of drawings as its own picture. Only copper pipes have one, and `FROSTY` in `level_maker.gd` lists them.
 
 A cold hit breaks frost into shards with a small shake. Heat melts it: a heat wave bends the picture, and drops and
 steam come off the brick. These values change only the look, and are on the Game node in the Inspector:
@@ -377,8 +378,8 @@ Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without ski
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
 `B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `I` ice,
-`K` plated cobalt, `Z` freezer, `.` empty.
-A small letter is the same brick under frost: `b` or `p`.
+`U` copper pipes, `K` plated cobalt, `Z` freezer, `.` empty.
+A small letter is the same brick under frost: `u`.
 A row that starts with `~` slides from side to side. A full row is 12 letters wide.
 `Level4.tscn` and `Level8.tscn` are the boss stages: a stage with a `Boss` node ends when the boss is beaten.
 
@@ -423,13 +424,27 @@ The first try of a stage uses `layout`. From the second try on, the bricks are s
 
 | Parameter | What it does |
 |---|---|
-| `blueprints` | Shapes drawn by hand. `#` is wall, `f` is wall under frost, `?` is a spot for a bomb or a coin |
-| `recipe` | How many bricks of each letter go into the marks. The same in every run, so the loot stays the same |
-| `common` | The brick that fills the rest: scrap in stages 1 and 2, crystal in 3, ice in 5 to 7 |
+| `blueprints` | Shapes drawn by hand. `#` is wall, `f` is wall under frost, `?` is a spot for a bomb or a coin, `=` is a place for the rare ore |
+| `recipe` | How many bombs and coins go into the marks. The same in every run |
+| `common` | The common ore, which fills the rest: scrap in World 1 and ice in World 2 |
+| `medium`, `medium_count` | The medium ore, and the fewest and most of it in a run. A run with rare ore has less: half as many as the rare bricks come off the most |
+| `rare`, `rare_count` | The rare ore, and the fewest and most of it in a run that has it |
+| `rare_chance` | Chance of a run with rare ore. It is multiplied by 2 after one run without, by 3 after two, and so on. 0.2 means 2 in 5 runs, 0.4 means 3 in 5, and 0.6 means 7 in 10 |
+
+Use even counts, because a mirrored blueprint places ore in pairs. The amounts are chosen in `roll_ores` in `scripts/inventory.gd`:
+
+| Stage | Medium | Rare | `rare_chance` |
+|---|---|---|---|
+| 1 | 4 to 8 | 4 | 0.2 |
+| 2 | 6 to 10 | 4 | 0.4 |
+| 3 | 12 to 16 | 6 to 8 | 0.6 |
+| 5 | 8 to 10 | 2 to 4 | 0.2 |
+| 6 | 8 to 12 | 4 to 6 | 1 |
+| 7 | 8 to 10 | 2 to 4 | 0.6 |
 
 | Constant in `level_maker.gd` | Default | What it does |
 |---|---|---|
-| `HITS_SPREAD` | 0.15 | How far the hits a layout needs may be from those of the first layout |
+| `HITS_SPREAD` | 0.2 | How far the hits a layout needs may be from those of the first layout |
 | `LEAST_CHANGE` | 0.25 | Share of the cells that must differ from each of the last two layouts |
 | `TRIES` | 50 | Layouts to try before the game falls back to the first layout |
 
@@ -469,7 +484,7 @@ A font is only sharp at its own size: Silkscreen at 8, 16, 24 or 32, and Jersey 
 |---|---|
 | `info` in `robot_parts.gd` and `items.gd` | One effect on each line, at most 3 lines. `+ ` or `- ` in front colours it. The check `menu_texts` says if a line is too long |
 | `SLOTS`, `COMPARED` in `robot_screen.gd` | Places of the slots, and the bars that compare gear, with what a full bar is worth |
-| `STAGE_INFO`, `FINDS`, `WORLDS` in `level_select.gd` | The text, the materials and the title of each stage and world |
+| `STAGE_INFO`, `BOSS_FINDS`, `WORLDS` in `level_select.gd` | The text, the materials and the title of each stage and world |
 | `COLORS` in `skill_screen.gd` | The colour of each branch of skills |
 | `FLASH_LEFT` in `settings.gd` | How much of a flash stays when flashes are off (0.25) |
 

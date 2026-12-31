@@ -37,28 +37,29 @@ Two warnings from people who build generators:
 1. **Pick a blueprint** of this stage, but not the one from last time.
 2. **Keep the fixed bricks**: solids, plates, freezers and sliding rows stay where they were drawn.
 3. **Place the targets**: bombs and coins go to spots marked `?`.
-4. **Grow the ore**: crystal and other ore spreads from a starting brick to its neighbours, as a vein. In a mirrored
+4. **Grow the ore**: the rare ore first fills the places marked `=`. The rest of it and the medium ore spread from a starting brick to its neighbours, as a vein. In a mirrored
    blueprint both halves match.
 5. **Fill the rest** with the stage's most common brick. A lopsided blueprint may be flipped left to right.
 6. **Check it** (L10). If a check fails, start again. This takes about 1 millisecond for each try.
 
 The first try of a stage uses its fixed `layout` instead (L8). A stage that was cleared before this was built changes at once.
 
-The bricks to place come from the stage's **recipe**, a fixed count of each one. It works like shuffling a deck of cards:
-the order changes, but the deck does not.
+Bombs and coins come from the stage's **recipe**, a fixed count of each. The amounts of medium and rare ore are drawn for each run, inside
+the stage's ranges (L3). They are drawn once and kept until the launch, so leaving the stage does not draw them again (L13).
 
 ## Drawing a blueprint
 
-A blueprint is text, like today's layouts, with three more marks:
+A blueprint is text, like today's layouts, with four more marks:
 
 | Mark | Meaning |
 |---|---|
 | `#` | Wall. Filled from the recipe |
-| `f` | Wall under frost (World 2). Only takes bricks that can be frosted |
+| `f` | Wall under frost (World 2). Only takes copper, so a stage needs at least as much copper as it has of these |
+| `=` | A place for the rare ore. If a run has less of it, the common ore fills the rest |
 | `?` | Target spot, for a bomb or a coin. If left over, it becomes wall when two drawn bricks are beside it, and empty when it stands alone |
 | Any brick letter, `.` and `~` | The same as in a layout: always that brick, an empty cell, a sliding row |
 
-Example: two of the five blueprints of stage 2, with the recipe 8 crystal, 3 bombs and 4 coins, and scrap for the rest.
+Example: two of the five blueprints of stage 2, with 3 bombs, 4 coins, 6 to 10 crystal and sometimes 4 brass, and scrap for the rest.
 
 ```
 Two heaps        Landslide
@@ -72,22 +73,22 @@ Two heaps        Landslide
 S..?....?..S     S....?..?..S
 ```
 
-One of stage 6, with 6 crystal, 2 scrap and 4 coins, and ice for the rest. The cobalt is drawn, because the way round it is
-the lesson.
+One of stage 6, with 4 coins, 8 to 12 copper and 4 to 6 cobalt, and ice for the rest. The places for cobalt are drawn, because the
+way round it is the lesson.
 
 ```
-####......?.
-KKKK..##....
-?.....KK..##
-f#f.......KK
-.....??.f#f.
+####..##..?.
+====..##....
+?##...==..##
+f#f.......==
+##...??.f#f.
 ```
 
 Tips:
 
 - Leave spots for a few more targets than the recipe has. For bombs, count only spots with at least 3 bricks around them.
-- Keep the number of bricks close to the stage's other blueprints, or the 15% limit on hits will refuse most layouts.
-- `_check_blueprints` in the automatic checks makes 40 layouts of every stage and says what is wrong with them.
+- Keep the number of bricks close to the stage's other blueprints, or the 20% limit on hits will refuse most layouts.
+- `_check_blueprints` in the automatic checks makes 60 layouts of every stage and says what is wrong with them.
 
 Questions to ask about each new blueprint:
 
@@ -97,6 +98,24 @@ Questions to ask about each new blueprint:
 - Does it still teach the stage's lesson?
 
 ## What the test bot found
+
+### After each world got its own ores (2026-12-31)
+
+Same bot and gear. 160 games on new layouts, before and after the change:
+
+| Stage | Before | After | Each blueprint, 80 games |
+|---|---|---|---|
+| 1 | 87% | 88% | not changed |
+| 2 | 89% | 83% | not changed |
+| 3 | 64% | 78% | 61, 74, 81, 81, 76 |
+| 5 | 82% | 79% | 86, 82, 78, 84, 72 |
+| 6 | 71% | 75% | 80, 85, 80, 80, 69 |
+| 7 | 70% | 67% | 59, 79, 68, 66, 84 |
+
+- Stage 3 is easier because a crafted weapon goes through scrap, and it had none before. More bricks and one bomb less make up for a part of that.
+- With the Heated bat and Scrap plating, 80 games: stage 5 86%, stage 6 80%, stage 7 88%.
+
+### Before that, with fixed amounts of ore
 
 Clears of the clumsy bot with the Spiked bat, Scrap plating, no skills and no items. 80 games for each number.
 

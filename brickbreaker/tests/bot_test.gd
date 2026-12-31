@@ -58,6 +58,7 @@ func _initialize() -> void:
 				LevelMaker.varied = true
 				LevelMaker.only = int(arg.get_slice("=", 1)) if "=" in arg else -1
 				Inventory.layouts[int(args[1])] = [] # Not the first try any more
+				Inventory.stages_cleared = 8 # So every rare ore can appear
 			elif arg.begins_with("items="):
 				for item in arg.trim_prefix("items=").split(",", false):
 					_carry(item.get_slice(":", 0), int(item.get_slice(":", 1)) if ":" in item else 1)
@@ -126,6 +127,7 @@ func _initialize() -> void:
 		await _check_boss_manners()
 		await _check_valve()
 		_check_blueprints()
+		await _check_ore_luck()
 		await _check_varied_layouts()
 		await _check_sliding_row()
 		await _check_last_bricks()
@@ -553,6 +555,7 @@ func _check_menu_texts() -> void:
 func _check_stage_finds() -> void:
 	var stages: GDScript = load("res://scripts/level_select.gd")
 	for stage in range(1, gm.STAGE_COUNT + 1):
+		Inventory.stages_cleared = maxi(stage - 1, Inventory.WORLD_2_STAGE if stage >= Inventory.WORLD_2_STAGE else 2) # So the rare ore can appear
 		var level: Node = load("res://scenes/levels/Level%d.tscn" % stage).instantiate()
 		var finds := {}
 		for letter in level.BRICKS:
@@ -560,14 +563,25 @@ func _check_stage_finds() -> void:
 			if letter in level.layout.to_upper() and brick.drop != "":
 				finds[brick.drop] = true
 			brick.free()
+		if level.blueprints:
+			for letter in [level.common, level.medium, level.rare]:
+				var brick: Node = level.BRICKS[letter].instantiate()
+				check(brick.drop == Inventory.get_ores(stage)[[level.common, level.medium, level.rare].find(letter)], "%s of stage %d is an ore of its world" % [brick.drop, stage])
+				finds[brick.drop] = true
+				brick.free()
 		level.free()
 		for material in Inventory.CHESTS[stage]:
 			finds[material] = true
 		finds.erase("gold")
+		for material in Inventory.ORES[0 if stage >= Inventory.WORLD_2_STAGE else 1]:
+			check(not finds.has(material), "stage %d gives no %s, which is from the other world" % [stage, material])
 		if stage in gm.BOSS_STAGES: # Only what is special about them, since their bricks are of every kind
-			check(stages.FINDS[stage].all(func(material): return finds.has(material)), "boss stage %d gives %s" % [stage, stages.FINDS[stage]])
+			check(stages.get_finds(stage).all(func(material): return finds.has(material)), "boss stage %d gives %s" % [stage, stages.get_finds(stage)])
 		else:
-			check(stages.FINDS[stage].size() == finds.size() and stages.FINDS[stage].all(func(material): return finds.has(material)), "stage %d gives %s" % [stage, finds.keys()])
+			check(stages.get_finds(stage).size() == finds.size() and stages.get_finds(stage).all(func(material): return finds.has(material)), "stage %d gives %s" % [stage, finds.keys()])
+	Inventory.stages_cleared = 0
+	check(stages.get_finds(1) == ["scrap", "crystal"], "stage 1 keeps quiet about brass before stage 3 is open")
+	Inventory.clear()
 
 func _check_settings() -> void:
 	Settings.clear()
@@ -915,7 +929,7 @@ func _check_materials() -> void:
 	await launch()
 	await tap("player_hit")
 	check(game.state == 4, "the ball can be launched again at the chest")
-	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "crystal clusters give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
+	check(game.found["crystal"] == count[250] and game.found["scrap"] == count[100], "crystal clusters give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
 	check(game.found.get("brass", 0) == count[500], "every gearbox gives brass (%d of %d)" % [game.found.get("brass", 0), count[500]])
 	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50 + 5 * count[200], "the chest adds gold and material")
 	Inventory.clear()
@@ -951,12 +965,17 @@ func _check_blueprints() -> void:
 		var made := []
 		var unfair := []
 		var used := {}
-		for i in 40:
-			var next := LevelMaker.make(level, made.slice(-2), rng)
+		for i in 60:
+			var ores := Inventory.pick_ores(level, i % 2 == 0 or level.rare_chance == 1.0, rng)
+			var next := LevelMaker.make(level, made.slice(-2), rng, ores)
 			if next.is_empty():
 				unfair.append("none made")
 				continue
-			unfair.append_array(LevelMaker.find_problems(next["layout"], level))
+			unfair.append_array(LevelMaker.find_problems(next["layout"], level, level.recipe.merged(ores)))
+			var bricks := LevelMaker.read(next["layout"]).values().map(func(letter): return letter.to_upper())
+			var tiers := [level.common, level.medium, level.rare].map(func(letter): return bricks.count(letter))
+			if tiers[0] <= tiers[1] or tiers[1] < tiers[2]:
+				unfair.append("tiers %s" % [tiers])
 			if made and next["blueprint"] == made[-1]["blueprint"]:
 				unfair.append("blueprint %d twice" % next["blueprint"])
 			for old in made.slice(-2):
@@ -964,15 +983,67 @@ func _check_blueprints() -> void:
 					unfair.append("too similar")
 			made.append(next)
 			used[next["blueprint"]] = true
-		check(unfair.is_empty(), "40 new layouts of stage %d are fair and different %s" % [stage, unfair])
+		check(unfair.is_empty(), "60 new layouts of stage %d are fair and different %s" % [stage, unfair])
 		check(used.size() == level.blueprints.size() and used.size() >= 3, "and use all of its %d blueprints" % level.blueprints.size())
 		level.free()
 	var level: Node2D = load("res://scenes/levels/Level2.tscn").instantiate()
-	level.recipe = {}
-	check("no way up" in LevelMaker.find_problems("BBBBBBBBBBBB", level), "a full row leaves no way up")
-	check(not "no way up" in LevelMaker.find_problems("BBBBBCCBBBBB", level), "but the ball goes through coins")
-	check("a brick is closed in" in LevelMaker.find_problems("SB..........\nBS..........\nS...........", level), "solids can close in a brick")
+	check("no way up" in LevelMaker.find_problems("BBBBBBBBBBBB", level, {}), "a full row leaves no way up")
+	check(not "no way up" in LevelMaker.find_problems("BBBBBCCBBBBB", level, {}), "but the ball goes through coins")
+	check("a brick is closed in" in LevelMaker.find_problems("SB..........\nBS..........\nS...........", level, {}), "solids can close in a brick")
 	level.free()
+
+## Rare ore is not in every run, and nobody can roll it by leaving the stage or stay without it for long (rules L3 and L13).
+func _check_ore_luck() -> void:
+	Inventory.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for stage in [1, 2, 3, 5, 6, 7]:
+		var level: Node2D = load("res://scenes/levels/Level%d.tscn" % stage).instantiate()
+		Inventory.stages_cleared = 8
+		var with_rare := 0
+		var streak := 0
+		var longest := 0
+		var amounts := {}
+		for i in 1000:
+			var ores := Inventory.roll_ores(stage, level, rng)
+			amounts[ores] = true
+			streak = 0 if ores.has(level.rare) else streak + 1
+			longest = maxi(longest, streak)
+			with_rare += int(ores.has(level.rare))
+			Inventory.use_ores(stage, level.rare, false)
+			Inventory.use_ores(stage, level.rare, true)
+		print("     stage %d has %s in %d of 1000 runs, longest wait %d" % [stage, level.rare, with_rare, longest])
+		check(longest == ceili(1.0 / level.rare_chance - 0.001) - 1 and amounts.size() >= 3, "the rare ore of stage %d never stays away longer than it should, and amounts change (%d)" % [stage, longest])
+		Inventory.clear()
+		level.free()
+	var level: Node2D = load("res://scenes/levels/Level2.tscn").instantiate()
+	Inventory.stages_cleared = 1
+	Inventory.dry_runs[2] = 9
+	check(not Inventory.roll_ores(2, level, rng).has("A"), "no brass in stage 2 before stage 3 is open")
+	Inventory.stages_cleared = 2
+	Inventory.use_ores(2, "A", true)
+	Inventory.dry_runs[2] = 0
+	Inventory.next_ores[2] = {"P": 8}
+	Inventory.use_ores(2, "A", false)
+	check(Inventory.roll_ores(2, level, rng) == {"P": 8}, "leaving a stage without brass does not roll again")
+	Inventory.next_ores[2] = {"P": 6, "A": 4}
+	Inventory.use_ores(2, "A", false)
+	check(not Inventory.next_ores.has(2), "brass that was launched at is used up")
+	level.free()
+	LevelMaker.varied = true
+	Inventory.clear()
+	Inventory.stages_cleared = 8
+	Inventory.next_ores[2] = {"P": 6, "A": 4}
+	var game := await open_stage(2)
+	check(_find_bricks(game, 500).size() == 4 and _find_bricks(game, 250).size() == 6, "the game builds what was rolled")
+	Inventory.next_ores[2] = {"P": 10}
+	game = await open_stage(2)
+	await launch()
+	check(Inventory.next_ores.has(2) and Inventory.dry_runs.is_empty(), "a run without brass counts once it is over")
+	game._end_stage(false)
+	check(not Inventory.next_ores.has(2) and Inventory.dry_runs[2] == 1, "also when it is lost")
+	LevelMaker.varied = false
+	Inventory.clear()
 
 ## A stage teaches its lesson with one layout, and changes from the second try on (rules L7, L8 and L12).
 func _check_varied_layouts() -> void:
@@ -1042,6 +1113,12 @@ func _check_brick_identity() -> void:
 		var texture: Texture2D = game.DEBRIS[brick.drop]["texture"]
 		brick.hit(9)
 		check(game.level.get_children().any(func(node): return node is CPUParticles2D and node.texture == texture), "and breaks into pieces of it")
+	game = await open_stage(5)
+	for look in ["_sprite", "_bare_texture"]:
+		var copper: Node = _find_bricks(game, 250).filter(func(brick): return brick.frosted == (look == "_bare_texture"))[0]
+		var item := MaterialBar.icon("copper")
+		var colors := _get_colors((copper._bare_texture if copper.frosted else copper._sprite.texture).get_image())
+		check(copper.drop == "copper" and _get_colors(item.atlas.get_image().get_region(item.region)).all(func(color): return color in colors), "copper pipes have every colour of copper")
 	_equip()
 	Inventory.clear()
 
@@ -1826,7 +1903,7 @@ func _check_bombs() -> void:
 	await frames(20)
 	check(not is_instance_valid(pair[1]) or pair[1].is_queued_for_deletion(), "a bomb sets off the bomb next to it")
 	check(game.level.bricks_left <= before - 4, "bombs break the bricks around them (%d)" % (before - game.level.bricks_left))
-	check(game.found.get("crystal", 0) > 0, "bricks broken by a bomb still give their material")
+	check(game.found.get("scrap", 0) + game.found.get("crystal", 0) > 0, "bricks broken by a bomb still give their material")
 	bombs.filter(func(bomb): return is_instance_valid(bomb) and bomb.position.y < 80.0)[0].hit()
 	await frames(20)
 	check(_find_bricks(game, 500).any(func(brick): return brick.health == 1), "a bomb leaves a golden brick next to it nearly broken")
@@ -1865,11 +1942,11 @@ func _check_frost() -> void:
 		await tap("player_hit")
 		while game.swings == 0 or not ball.is_physics_processing():
 			await physics_frame
-		var target: Node2D = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+		var target: Node2D = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted and brick.position.y == 120.0)[0]
 		ball.global_position = target.global_position + Vector2(0, 24)
 		ball._set_direction(Vector2.UP)
 		await frames(8)
-		check(is_instance_valid(target) and not target.frosted and target.health == 1 and ball.direction.y > 0.0, "%s: frost stops the ball once" % parts.PARTS["weapon"][weapon]["name"])
+		check(is_instance_valid(target) and not target.frosted and target.health == 2 and ball.direction.y > 0.0, "%s: frost stops the ball once" % parts.PARTS["weapon"][weapon]["name"])
 	_equip()
 	game = await open_stage(5)
 	ball = await place_ball(game, Vector2(320, 200), Vector2.UP)
@@ -1883,7 +1960,7 @@ func _check_frost() -> void:
 	game.main_ball.launched = false
 	var brick: Node2D = game.level.get_node("Bricks").get_children().filter(func(each): return each.frosted)[-1]
 	game.level.blast(brick.global_position, 10.0, 2)
-	check(not brick.frosted and brick.health == 1, "a blast cracks the frost first")
+	check(not brick.frosted and brick.health == 2, "a blast cracks the frost first")
 	game._throw_rage_ball()
 	check(game.ball_container.get_child(-1).swung, "Rage balls crack frost too")
 	var all: Array = game.level.get_node("Bricks").get_children()
@@ -1933,47 +2010,42 @@ func _check_ice_gear() -> void:
 	Items.clear()
 	gm.open_workshop("ball/thermal")
 	await frames(5)
-	check(current_scene.details["note"] == "Find ice in stage 5" and not current_scene.get_node("UpgradeButton").visible, "the workshop says where to find ice, and keeps its skill for later")
+	check(current_scene.details["note"] == "Find copper in stage 5" and not current_scene.get_node("UpgradeButton").visible, "the workshop says where to find its rarest ore, and keeps its skill for later")
 	Inventory.stages_cleared = 4
-	Inventory.amounts = {"ice": 51, "crystal": 10, "scrap": 4, "gold": 44}
+	Inventory.amounts = {"ice": 51, "copper": 12, "gold": 44}
 	Items.select("ball", 3)
 	check(parts.craft("weapon", 5) and Items.craft(Items.get_selected("ball")) and Inventory.amounts.values().all(func(left): return left == 0), "ice pays for both %s" % Inventory.amounts)
 
-	for drop in ["scrap", "crystal"]:
-		var game := await open_stage(5)
-		var ball := await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
-		await frames(6) # Late enough not to be a parry
-		while game.player._time_in_reach.is_empty():
-			await physics_frame
-		await frames(5)
-		await tap("player_hit")
-		while game.swings == 0 or not ball.is_physics_processing():
-			await physics_frame
-		var steam: Node2D = game.player.get_node("BatSteam")
-		check(steam.hot and steam._steam.emitting and steam._glow_left > 0.0 and steam.get_child_count() == 2, "the Heated bat steams, and bursts and glows when it hits the ball")
-		var bricks: Array = game.level.get_node("Bricks").get_children()
-		var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == drop)[0]
-		for brick in bricks:
-			if brick != target and brick.position.x == target.position.x:
-				brick.free()
-		var score: int = gm.current_score
-		ball.global_position = target.global_position + Vector2(0, 24)
-		ball._set_direction(Vector2.UP)
-		await frames(8)
-		check(game.level.get_children().any(func(node): return node.get_script() == game.HeatWave)
-				and game.level.get_children().any(func(node): return node is CPUParticles2D and node.texture == game.FROST_BITS["steam"]["texture"]), "melting frost sends out a heat wave and steams")
-		if drop == "scrap":
-			check(not is_instance_valid(target) and ball.direction.y < 0.0 and gm.current_score == score + 150, "the Heated bat sends the ball through frosted scrap (%d)" % (gm.current_score - score))
-		else:
-			check(not target.frosted and target.health == 1 and ball.direction.y > 0.0, "and melts frosted crystal and cracks it in one hit")
+	var game := await open_stage(5)
+	var ball := await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await frames(6) # Late enough not to be a parry
+	while game.player._time_in_reach.is_empty():
+		await physics_frame
+	await frames(5)
+	await tap("player_hit")
+	while game.swings == 0 or not ball.is_physics_processing():
+		await physics_frame
+	var steam: Node2D = game.player.get_node("BatSteam")
+	check(steam.hot and steam._steam.emitting and steam._glow_left > 0.0 and steam.get_child_count() == 2, "the Heated bat steams, and bursts and glows when it hits the ball")
+	var bricks: Array = game.level.get_node("Bricks").get_children()
+	var target: Node2D = bricks.filter(func(brick): return brick.frosted)[0]
+	for brick in bricks:
+		if brick != target and brick.position.x == target.position.x:
+			brick.free()
+	ball.global_position = target.global_position + Vector2(0, 24)
+	ball._set_direction(Vector2.UP)
+	await frames(8)
+	check(game.level.get_children().any(func(node): return node.get_script() == game.HeatWave)
+			and game.level.get_children().any(func(node): return node is CPUParticles2D and node.texture == game.FROST_BITS["steam"]["texture"]), "melting frost sends out a heat wave and steams")
+	check(not target.frosted and target.health == 1 and ball.direction.y > 0.0, "the Heated bat melts frosted copper and cracks it in one hit")
 	_equip()
 
-	var game := await open_stage(5)
-	var ball := await _shoot(game)
+	game = await open_stage(5)
+	ball = await _shoot(game)
 	check(not game.player.get_node("BatSteam").hot and game.player.get_node("BatSteam").get_child_count() == 1, "other bats give off no steam")
 	check(ball.item["id"] == "thermal" and Items.amount("thermal") == 0 and ball._sprite.texture.region.position.x == 72.0, "the Thermal ball has its own drawing")
-	var bricks: Array = game.level.get_node("Bricks").get_children()
-	var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+	bricks = game.level.get_node("Bricks").get_children()
+	target = bricks.filter(func(brick): return brick.frosted and brick.position.y == 120.0)[0]
 	var near: Array = bricks.filter(func(brick): return brick.frosted and brick.position.distance_to(target.position) <= 80.0)
 	var before: int = game.level.bricks_left
 	ball.global_position = target.global_position + Vector2(0, 24)
@@ -1988,7 +2060,7 @@ func _check_ice_gear() -> void:
 	game = await open_stage(5)
 	ball = await _shoot(game)
 	bricks = game.level.get_node("Bricks").get_children()
-	target = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+	target = bricks.filter(func(brick): return brick.frosted and brick.position.y == 120.0)[0]
 	near = bricks.filter(func(brick): return brick.frosted and brick.position.distance_to(target.position) <= 80.0)
 	before = game.level.bricks_left
 	ball.global_position = target.global_position + Vector2(0, 24)
@@ -2019,10 +2091,10 @@ func _check_plates() -> void:
 		await physics_frame
 	check(not game.found.has("cobalt") and game._plate_explained, "the first launch meets a steel plate, and a hint says where to hit")
 	var plates := func(stage: Node) -> Array: return stage.level.get_node("Bricks").get_children().filter(func(brick): return brick.plated)
-	check(plates.call(game).size() == 8, "stage 6 has 8 plated bricks (%d)" % plates.call(game).size())
+	check(plates.call(game).size() == 6, "stage 6 has 6 plated bricks (%d)" % plates.call(game).size())
 	var brick: Node2D = plates.call(game)[2] # At the edge of a door
 	await _send_ball(game, brick, Vector2(24, 0))
-	check(not is_instance_valid(brick) and game.found.get("cobalt", 0) == 1, "a hit from the side breaks it and gives cobalt")
+	check(not is_instance_valid(brick) and game.found.get("cobalt", 0) >= 1, "a hit from the side breaks it and gives cobalt")
 	brick = plates.call(game)[2]
 	for each in game.level.get_node("Bricks").get_children():
 		if each.position.x == brick.position.x and each.position.y < brick.position.y:

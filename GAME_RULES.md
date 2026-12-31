@@ -54,8 +54,8 @@ the player sees, does and fears new in each world. [Section 9](#9-designing-a-ne
 To follow P5, check each new design against these **guidelines**:
 
 - It fits the setting: a robot built from salvaged parts, in a world of machines and materials.
-- It builds on what the player already knows. A new world adds its rule to the old ones and reuses earlier
-  bricks, instead of replacing them.
+- It builds on what the player already knows. A new world adds its rule to the old ones and reuses
+  bombs, coins and solid bricks. Its ores are its own (B19).
 - It connects to another part of the game. For example, a boss shows its world's materials and rules, and its
   part makes gear that helps in the next world.
 - It looks and sounds like the rest: the same pixel grid, art style, screen layout and kind of sounds. A new
@@ -93,18 +93,20 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B4.** The Crusher's bricks stay broken. Later bosses may rebuild bricks to make the fight harder. | Decided |
 | **B5.** Every material has a use in the workshop when it is added. | Guideline |
 | **B6.** A new brick changes what the player does. More health alone is not a new brick. | Guideline |
-| **B7.** Each world adds about two materials, two or three bricks and one boss part. | Guideline |
+| **B7.** Each world has three ores of its own (B19), two or three new bricks and one boss part. | Guideline |
 | **B8.** The ball always goes through coin blocks, with every weapon and also the starting bat. | Decided |
 | **B9.** A brick shows what it drops. The brick, its broken pieces and the item share one shape and one set of colours. | Decided |
 | **B10.** Every brick is a piece of a dirty factory wall: rows of real bricks with dark mortar, chips and soot, and its material stuck in the wall. A black edge runs all the way round, exactly where the ball bounces. | Decided |
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
-| **B12.** What a brick shows always drops. A rare material comes from fewer bricks and higher prices, not from luck. | Decided |
+| **B12.** What a brick shows always drops. How many bricks of each ore a run has does change (B19, L3). | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. | Guideline |
-| **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
+| **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. Copper takes 2 hits, and it is the only brick that frost holds on. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
 | **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a bomb. From below the ball bounces off. The Crusher maul and the explosive ball crack the plate. A cracked plate stops nothing, so the next hit breaks the brick, with any weapon. An upgraded explosive ball breaks it in one explosion. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul and the crack and upgrade of the explosive ball are Decided |
-| **B18.** A freezer takes 2 hits and gives 3 ice. Every 6 seconds it glows for 1 second, and then puts the frost back on the scrap and crystal bricks that touch it. It never brings back a brick, and its frost gives no points. | Guideline |
+| **B18.** A freezer takes 2 hits and gives 3 ice. Every 6 seconds it glows for 1 second, and then puts the frost back on the copper bricks that touch it. It never brings back a brick, and its frost gives no points. | Guideline |
+| **B19.** Every world has a common, a medium and a rare ore of its own, and they never show up in another world. World 1 has scrap, crystal and brass, and World 2 has ice, copper and cobalt. Gold is money, so it is everywhere. | Decided |
+| **B20.** The rare ore is not in every run. It also appears in the earlier stages of its world, but only once the stage that teaches it is open. | Decided, but waiting for its stage is a Guideline |
 
 ## 4. Stages
 
@@ -130,22 +132,34 @@ every new stage. [`LEVEL_GENERATION.md`](LEVEL_GENERATION.md) has the research b
 examples and the bot's results.
 
 - A **blueprint** is a stage's shape, drawn by hand, with marked places to fill.
-- A **recipe** is the stage's fixed count of each brick.
+- A **recipe** is the stage's fixed count of bombs and coins, and the range for its medium and its rare ore.
 
 | Rule | Status |
 |---|---|
 | **L1.** The bricks of a stage are placed at random in each run, but only inside a pattern drawn by hand. | Decided |
 | **L2.** Every stage has at least 3 blueprints. They differ in shape and in the ball's route, not only in their bricks, and their shapes belong to the stage's world (P6). | Decided |
-| **L3.** The recipe is shuffled and never rolled. Every run of a stage has the same number of each ore, bomb and coin, so luck never changes the loot (B12). Only the common brick may vary, and the hits needed stay within 15% of the stage's normal. | Decided |
+| **L3.** How much of each ore a run has changes, in the order of its value: in every run there is more common than medium ore, and at least as much medium as rare. Bombs and coins keep a fixed number. The hits needed stay within 20% of the stage's normal. The shares are in the table below. | Decided, but the numbers are a Guideline |
 | **L4.** Ore lies in veins of at least 2 bricks. In a mirrored blueprint both halves match, except around a leftover bomb or coin. A lopsided one may be flipped. Where frost already splits the ore, single bricks are fine. | Decided |
 | **L5.** Bombs and coins only go to spots marked in the blueprint, and there are more spots than targets. | Decided |
-| **L6.** The bricks that teach the stage's lesson are drawn in the blueprint and do not move: solids, plates, freezers, sliding rows, and which places have frost. S2 and S3 still apply. | Decided |
+| **L6.** The bricks that teach the stage's lesson are drawn in the blueprint and do not move: solids, plates, freezers, sliding rows, and which places have frost. Only the number of plates changes, since they are the rare cobalt: the places for them are drawn, and the rest of those places get ice. S2 and S3 still apply. | Decided |
 | **L7.** The layout is chosen before the launch and stays the same until the stage is won or lost, also after a lost ball. The next attempt gets a new one. | Decided |
 | **L8.** The first attempt at a stage always uses one fixed layout, made to teach its lesson. | Decided |
 | **L9.** A stage never uses the same blueprint twice in a row, and at least 25% of its cells differ from each of its last two layouts. | Decided |
 | **L10.** Every layout is checked before it is shown: the recipe (L3) and the veins (L4) are right, the ball has a way up (S4), solids and height are within limits (S6, S8), every brick can be broken, each bomb touches at least 3 breakable bricks, and one chain of blasts reaches at most a third of the stage. If a check fails, it is made again. After 50 tries the game uses the fixed layout of L8. | Decided |
 | **L11.** The bot plays each blueprint 80 times. Together they meet the stage's balance target, and none is more than 20 points away from the others' average. | Decided |
 | **L12.** Boss stages keep a fixed layout. When longer sessions are built (S9), each wave is a blueprint of its stage with its own recipe. | Decided |
+| **L13.** Each run without rare ore makes the next one more likely to have it. Leaving a stage never rolls again: a run without rare ore stays until it is won or lost. | Guideline |
+
+The share of each ore, on average over many runs. Deeper stages of a world are richer:
+
+| Stage | Common | Medium | Rare | Runs with the rare ore |
+|---|---|---|---|---|
+| 1 | 82% | 14% | 4% | 2 in 5, after 4 without it at most |
+| 2 | 75% | 19% | 6% | 3 in 5, after 2 without it at most |
+| 3 | 50% | 35% | 15% | 7 in 10, never 2 without it in a row |
+| 5 | 69% | 27% | 4% | 2 in 5, after 4 without it at most |
+| 6 | 53% | 30% | 17% | All, because plates are its lesson |
+| 7 | 60% | 32% | 8% | 7 in 10, never 2 without it in a row |
 
 ## 5. Progression
 
@@ -173,7 +187,7 @@ examples and the bot's results.
 | **G11.** Cosmetics never change stats or the hitbox. | Decided |
 | **G18.** A robot part does not need a downside. Balance comes from sets: wearing matching parts together gives a bonus. Sets are not designed or built yet. | Decided |
 | **G12.** New power is wider, not only bigger. Avoid an endless climb of damage multipliers. | Guideline |
-| **G13.** Each new recipe also uses an older material or gold, so earlier stages keep their value. | Guideline |
+| **G13.** Gear is made only from the ores of its own world, its boss part and gold, so the player gathers in the world whose gear they want. | Decided |
 | **G14.** Bricks pay for stats. Boss parts pay for something the robot could not do before. | Guideline |
 | **G15.** No item is a locked door. A skilled player can pass every stage without it. | Guideline |
 | **G16.** A worn-out weapon is kept, and repairing it costs less than a new one. | Guideline |
@@ -334,6 +348,7 @@ What the colours mean (V6):
 - cyan: friendly energy, the robot's eyes, EXP
 - green: gained, ready
 - violet: crystal
+- copper pipes on green walls: copper
 - steel: machines and text
 
 **Animation and effects**
@@ -484,7 +499,7 @@ noticing, it does not belong to this one yet. Change what it does first, and how
 **4. The blueprints.** Draw at least 3 for each stage (L2), and put pictures of a few finished
 layouts in the pull request.
 
-Older bricks may come back in a new world (P5), but the new world's own bricks and rule lead every one of its stages.
+Bombs, coins and solid bricks may come back in a new world (P5). The ores never do (B19).
 
 ## 10. Code
 
@@ -508,10 +523,10 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
 
 A new stage touches all of these today:
 
-- `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its `common` brick
+- `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its three ores: `common`, `medium` and `rare`
 - `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
-- `CHESTS` in `inventory.gd`, and `FOUND_IN` there for a new material, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
-- `STAGE_INFO` and `FINDS` in `level_select.gd`, and `WORLDS` there for a new world
+- `CHESTS` in `inventory.gd`, and `ORES` and `FOUND_IN` there for a new world's ores, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
+- `STAGE_INFO` and, for a boss, `BOSS_FINDS` in `level_select.gd`, and `WORLDS` there for a new world
 - `_play_stage` in `tests/bot_test.gd`, when a boss has attacks the bot has to dodge
 - for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
 
@@ -590,6 +605,8 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 | Date | Decision |
 |---|---|
 | 2026-12-31 | The launch button is gone. Holding the hit button fills a strength bar, and letting go at the right moment gives more power and speed, on every hit and also the launch (R3, R11 to R14) |
+| 2026-12-31 | Every ore changes in number from run to run, in the order of its value: common stays the most common, then medium, then rare. This replaces the fixed loot of L3 and B12 |
+| 2026-12-31 | Each world has its own common, medium and rare ore, and rare ore is not in every run, so stages are worth playing again (B19, B20). Gear of a world is made from that world's ores (G13). Scrap and crystal left World 2, and copper took their place |
 | 2026-12-31 | Go for the new menus: one base with three tabs, a workshop of cards, a new stage and results screen, settings and large text (U1 to U18) |
 | 2026-12-31 | Special balls start weaker, and their full strength is part of the skill tree (G21). The explosive ball cracks cobalt, and breaks it in one explosion once upgraded (B17) |
 | 2026-12-31 | A new material tells the player which weapon it unlocks, because the way weapons are unlocked was confusing (G19) |

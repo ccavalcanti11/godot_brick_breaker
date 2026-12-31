@@ -46,7 +46,7 @@ const ITEMS := {
 			"hits": 1, "melt_radius": 34.0, "boss_damage": 4,
 			"upgrade": {"info": "Melts frost far around the first hit\nBest for frozen walls\nHits a boss for 6 more",
 				"melt_radius": 80.0, "melts_boss": true, "boss_damage": 6},
-			"cost": {"ice": 6, "scrap": 4, "gold": 4}},
+			"cost": {"ice": 6, "copper": 2, "gold": 4}},
 	],
 	"repair": [
 		{"id": "patch", "name": "Patch kit", "frame": 3, "carry": 2, "color": "ff7a7a",
