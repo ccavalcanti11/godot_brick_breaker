@@ -30,6 +30,11 @@ static func amount(material: String) -> int:
 static func known_materials() -> Array:
 	return MATERIALS.filter(func(material): return material != "ice" or amount("ice") > 0 or is_unlocked(WORLD_2_STAGE))
 
+## Gear made from a material the player has not heard of yet stays hidden.
+static func knows(cost: Dictionary) -> bool:
+	var known := known_materials()
+	return cost.keys().all(func(material): return material in known)
+
 static func add(material: String, count: int) -> void:
 	amounts[material] = amount(material) + count
 

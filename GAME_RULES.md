@@ -86,7 +86,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and a stage always looks the same. | Decided |
 | **B12.** What a brick shows always drops. A rare material comes from fewer bricks and higher prices, not from luck. | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
-| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. | Guideline |
+| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
 
 ## 4. Stages
@@ -354,7 +354,6 @@ Fix these when work reaches them. Do not copy them into new content.
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V57 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
-| Ice has no use in the workshop yet. Its gear waits for Carlos's go | B5 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 
@@ -364,14 +363,13 @@ The study and the style guide propose these. Carlos has not approved them one by
 is built.
 
 1. **Make room for more worlds:** one list for all stage data.
-2. **What ice makes:** the study proposes a Heated bat, which cracks frost and hurts the brick below in one hit, and a
-   Thermal ball, which melts all frost around its first hit.
-3. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
-4. **World 2's boss:** the Compressor, with three phases.
-5. **Quiet moments:** a magnet pulse to bend the ball.
+2. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
+3. **World 2's boss:** the Compressor, with three phases.
+4. **Quiet moments:** a magnet pulse to bend the ball.
 
 World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Stage 5, with ice and frosted
-bricks, is in the game. The drawings of the cobalt and freezer bricks are in the [style guide][style], not in the
+bricks, the Heated bat and the Thermal ball are in the game. The Heated bat still needs its bonus against World 2's
+boss when that boss exists (G10). The drawings of the cobalt and freezer bricks are in the [style guide][style], not in the
 game. How those two behave, the other stages, the prices and the boss still need a go.
 
 Worlds 3 to 5 (Greenhouse, Foundry, The Core) are ideas only.
@@ -395,6 +393,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Go for the two items made from ice: the Heated bat and the Thermal ball |
 | 2026-12-31 | Go for World 2's first stage, stage 5, where frost cracks only from a ball that was swung at (B13) |
 | 2026-12-31 | To avoid visual noise, a skill's mark vanishes 1 second after the skill is ready, until it is used again (K3) |
 | 2026-12-31 | World 1's gear and coin bricks follow the same pattern as scrap and crystal: the material is set in the wall (V57) |

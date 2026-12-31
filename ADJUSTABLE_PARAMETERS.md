@@ -25,6 +25,7 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
 | `boss_damage` | 1 | Multiplies that damage against the boss |
 | `brick_power` | 0 | After a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1, and the Crusher maul has 2 |
+| `melts_frost` | false | After a swing, the ball takes frost off and still hits the brick below. Only the Heated bat has it |
 | `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
 | `junk_damage` | 1 | Damage of boss junk sent back by a parry |
 | `radar` | false | Marks where the ball will land |
@@ -48,6 +49,7 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 | The Crusher | Crusher maul (boss x4, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
+| Stage 5 | Heated bat (boss x3, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
 
@@ -85,9 +87,10 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 | `carry` | Most the player can own, and so the most in one stage (3 balls, 2 patch kits, 1 overhaul kit) |
 | `cost` | Materials for one |
 | `hits` | How many hits the ball stays special (saw: 4) |
-| `boss_damage` | Added to a hit on the boss: explosive 6, saw 2 for each hit, sniper 10 |
+| `boss_damage` | Added to a hit on the boss: explosive 6, saw 2 for each hit, sniper 10, thermal 6 |
 | `blast_damage` / `blast_radius` | Explosive ball: 2 damage to every brick with its middle within 52 pixels |
 | `saw_damage` | Damage to the bricks touching the one the saw hits |
+| `melt_radius` | Thermal ball: takes the frost off every brick with its middle within 80 pixels |
 | `hearts` / `safe_time` | Hearts a repair gives back, and seconds when nothing can hurt the robot after it |
 
 `GIFTS` are the items in each stage's chest. `sniper_speed` (2.2) in `scenes/Ball.tscn` multiplies the speed of a sniper shot.
@@ -166,6 +169,7 @@ At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the def
 | Starting bat | goes through | 1 | 2 | 3 |
 | Spiked bat, Long blade | goes through | goes through | 2 | 3 |
 | Heavy hammer | goes through | goes through | 1 | 2 |
+| Heated bat | goes through | goes through | 2 | 3 |
 | Crusher maul | goes through | goes through | goes through | 3 |
 | Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
@@ -246,6 +250,9 @@ plays it with `play 5 <seed> <weapon> <armour> clumsy`, 40 games each:
 | Spiked bat, scrap plating | 25 of 40 | 32 s |
 | The same, with the Safety net and Spare heart skills | 38 of 40 | 32 s |
 | Heavy hammer, brass plating | 38 of 40 | 26 s |
+
+With scrap plating and no skills, 80 games each: spiked bat 60, the same with 3 Thermal balls 70, Heated bat 77. Against
+the Crusher the Heated bat wins as often as the spiked bat (24 of 78 and 24 of 80).
 
 The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 

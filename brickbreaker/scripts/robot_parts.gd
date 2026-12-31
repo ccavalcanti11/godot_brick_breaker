@@ -34,6 +34,7 @@ const BASE := {
 	"weapon_damage": 1, # Damage of the ball after a swing
 	"boss_damage": 1, # Multiplier against the boss after a swing
 	"brick_power": 0, # After a swing, the ball goes through bricks that need this much power or less (see brick.gd)
+	"melts_frost": false, # After a swing, the ball cracks frost and still hits the brick below
 	"weapon_reach": 1.0, # Multiplies swing_reach
 	"weapon_cooldown": 1.0, # Multiplies swing_cooldown
 	"safe_time": 1.0, # Seconds after a hit when nothing can hurt the robot
@@ -70,6 +71,9 @@ const PARTS := {
 		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 damage to the boss  - Slow after a miss",
 			"stats": {"boss_damage": 4, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"boss_part": 1, "scrap": 25, "brass": 7, "gold": 40}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
+		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below at once\n+ Through scrap and ice   + x3 boss damage",
+			"stats": {"boss_damage": 3, "brick_power": 1, "melts_frost": true}, "uses": 50,
+			"cost": {"ice": 45, "crystal": 10, "gold": 40}, "repair": {"ice": 12, "gold": 10}},
 	],
 	"armour": [
 		{"name": "None", "info": "2 hearts", "stats": {}},
@@ -223,6 +227,8 @@ func get_choices(place: int) -> Array[String]:
 	for kind in range(1, PARTS["weapon"].size()):
 		for key in get_copies(kind) + [get_new_copy(kind)]:
 			var elsewhere := loadout.find(key)
+			if key != "" and not Inventory.crafted.has(key) and not Inventory.knows(get_key_cost(key)):
+				continue
 			if key != "" and (elsewhere == -1 or elsewhere == place or elsewhere >= get_slot_count()):
 				keys.append(key)
 	return keys

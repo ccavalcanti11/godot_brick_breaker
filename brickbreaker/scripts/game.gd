@@ -11,6 +11,7 @@ const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
 const Blast = preload("res://scripts/blast.gd")
+const HeatRing = preload("res://scripts/heat_ring.gd")
 const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
@@ -536,6 +537,16 @@ func _on_special_struck(target: Node2D, ball: Node2D) -> void:
 			if target != level.boss:
 				_start_blast_score(target.health <= 0)
 				level.blast(target.global_position, item["blast_radius"], item["blast_damage"])
+		"thermal":
+			Sfx.play("special_ready", 0.0)
+			_shake = maxf(_shake, 3.0)
+			var ring := HeatRing.new()
+			ring.position = ball.global_position if target == level.boss else target.global_position
+			level.add_child(ring) # Over the bricks, but under the ball
+			ring.start(item["melt_radius"])
+			if target != level.boss:
+				_start_blast_score(false)
+				level.melt(target.global_position, item["melt_radius"])
 		"saw":
 			Sfx.play("saw")
 			_shake = maxf(_shake, 2.0)
