@@ -11,7 +11,7 @@ const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
 const Blast = preload("res://scripts/blast.gd")
-const HeatRing = preload("res://scripts/heat_ring.gd")
+const HeatWave = preload("res://scripts/heat_wave.gd")
 const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
@@ -23,6 +23,13 @@ const DEBRIS := {
 	"brass": {"texture": preload("res://assets/sprites/debris_brass.png"), "speed": 110.0, "spread": 120.0, "gravity": 380.0, "spin": 720.0, "time": 0.6},
 	"ice": {"texture": preload("res://assets/sprites/debris_ice.png"), "speed": 140.0, "spread": 180.0, "gravity": 420.0, "spin": 0.0, "time": 0.4},
 	"gold": {"texture": preload("res://assets/sprites/debris_gold.png"), "speed": 140.0, "spread": 35.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
+}
+
+## Frost flies off in pieces when a hit breaks it. When heat melts it, it drips down and steams.
+const FROST_BITS := {
+	"shards": {"texture": preload("res://assets/sprites/frost_shards.png"), "amount": 10, "speed": 170.0, "spread": 180.0, "gravity": 420.0, "spin": 240.0, "time": 0.55},
+	"drops": {"texture": preload("res://assets/sprites/frost_drops.png"), "amount": 6, "speed": 30.0, "spread": 60.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
+	"steam": {"texture": preload("res://assets/sprites/steam.png"), "amount": 5, "speed": 45.0, "spread": 25.0, "gravity": -50.0, "spin": 0.0, "time": 0.6, "shrinks": true},
 }
 const FROST_COLOR := Color("dcfaff")
 const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
@@ -40,6 +47,11 @@ const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 
 # Impact feel
 @export var shake_decay := 15.0
+
+# Heat waves
+@export var bat_wave_reach := 30.0 # The Heated bat's wave is only for show. The Thermal ball's reaches as far as it melts.
+@export var bat_wave_time := 0.25
+@export var thermal_wave_time := 0.35
 
 # Treasure chest
 @export var banner_time := 1.8 # Seconds the "stage clear" message shows before the chest drops in
@@ -128,6 +140,7 @@ func _load_level(level_number: int) -> void:
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
 	level.frost_cracked.connect(_on_frost_cracked)
+	level.frost_melted.connect(_on_frost_melted)
 	level.frost_held.connect(_on_frost_held)
 	level.cleared.connect(_on_stage_won)
 	level.exploded.connect(_on_bomb_exploded)
@@ -352,7 +365,7 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 	_gain_xp(points)
 	_shake = maxf(_shake, 1.0)
 	if DEBRIS.has(drop):
-		_spawn_pieces(at, drop)
+		_spawn_pieces(at, DEBRIS[drop])
 	else:
 		_spawn_debris(at, color)
 	_last_points = points
@@ -364,9 +377,29 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 		_pick_up(drop, at, count)
 
 func _on_frost_cracked(points: int, at: Vector2) -> void:
+	_spawn_pieces(at, FROST_BITS["shards"])
+	_shake = maxf(_shake, 2.0)
+	_score_frost(points, at)
+
+## The Heated bat sends out a wave of its own for each brick. A Thermal ball has one wave for all of them.
+func _on_frost_melted(points: int, at: Vector2, delay: float) -> void:
+	if not level.blasting:
+		_show_heat_wave(at, bat_wave_reach, bat_wave_time)
+	_score_frost(points, at)
+	if delay > 0.0:
+		await get_tree().create_timer(delay, false, true).timeout
+	Sfx.play("frost_melt")
+	_spawn_pieces(at, FROST_BITS["drops"])
+	_spawn_pieces(at, FROST_BITS["steam"])
+
+func _show_heat_wave(at: Vector2, reach: float, seconds: float) -> void:
+	var wave := HeatWave.new()
+	level.add_child(wave) # Over the bricks, but under the ball
+	wave.start(at, reach, seconds)
+
+func _score_frost(points: int, at: Vector2) -> void:
 	GameManager.add_score(points)
 	_gain_xp(points)
-	_spawn_debris(at, FROST_COLOR)
 	if level.blasting:
 		_blast_points += points
 	else:
@@ -540,13 +573,10 @@ func _on_special_struck(target: Node2D, ball: Node2D) -> void:
 		"thermal":
 			Sfx.play("special_ready", 0.0)
 			_shake = maxf(_shake, 3.0)
-			var ring := HeatRing.new()
-			ring.position = ball.global_position if target == level.boss else target.global_position
-			level.add_child(ring) # Over the bricks, but under the ball
-			ring.start(item["melt_radius"])
+			_show_heat_wave(ball.global_position if target == level.boss else target.global_position, item["melt_radius"], thermal_wave_time)
 			if target != level.boss:
 				_start_blast_score(false)
-				level.melt(target.global_position, item["melt_radius"])
+				level.melt(target.global_position, item["melt_radius"], thermal_wave_time)
 		"saw":
 			Sfx.play("saw")
 			_shake = maxf(_shake, 2.0)
@@ -767,8 +797,7 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	debris.emitting = true
 
 ## A brick breaks into pieces of its material, and each material falls in its own way.
-func _spawn_pieces(at: Vector2, material: String) -> void:
-	var style: Dictionary = DEBRIS[material]
+func _spawn_pieces(at: Vector2, style: Dictionary) -> void:
 	var pieces := CPUParticles2D.new()
 	pieces.position = at
 	pieces.texture = style["texture"]
@@ -780,7 +809,11 @@ func _spawn_pieces(at: Vector2, material: String) -> void:
 	pieces.anim_offset_max = 1.0 # Each piece is one of the three drawings
 	pieces.one_shot = true
 	pieces.explosiveness = 1.0
-	pieces.amount = 8
+	pieces.amount = style.get("amount", 8)
+	if style.get("shrinks", false): # Nothing fades by turning see-through
+		pieces.scale_amount_curve = Curve.new()
+		pieces.scale_amount_curve.add_point(Vector2(0.3, 1.0))
+		pieces.scale_amount_curve.add_point(Vector2(1.0, 0.0))
 	pieces.lifetime = style["time"]
 	pieces.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	pieces.emission_rect_extents = Vector2(12, 4)

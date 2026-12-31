@@ -8,6 +8,7 @@ extends Node2D
 ## `drop` is the material the brick gave, or empty if it gave none
 signal brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int)
 signal frost_cracked(points: int, at: Vector2)
+signal frost_melted(points: int, at: Vector2, delay: float)
 signal frost_held(at: Vector2) # A ball that was not swung at bounced off frost
 signal cleared
 signal exploded(at: Vector2)
@@ -99,6 +100,7 @@ func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 		bricks_left += 1
 		brick.destroyed.connect(_on_brick_destroyed)
 		brick.frost_cracked.connect(frost_cracked.emit)
+		brick.frost_melted.connect(frost_melted.emit)
 		brick.frost_held.connect(frost_held.emit)
 	if brick.blast_damage > 0:
 		brick.destroyed.connect(func(_points, place, _color, _drop, _count): _explode(place, brick.blast_damage))
@@ -125,11 +127,13 @@ func _blast_bricks(at: Vector2, damage: int, reaches: Callable) -> void:
 	blast_over.emit(at)
 
 ## A thermal ball takes the frost off every brick whose middle is inside a circle. It breaks nothing.
-func melt(at: Vector2, radius: float) -> void:
+## `seconds` is how long the heat wave takes to reach the edge of the circle.
+func melt(at: Vector2, radius: float, seconds: float) -> void:
 	blasting = true # So one number adds up all the frost
 	for brick in $Bricks.get_children():
-		if brick.frosted and brick.global_position.distance_to(at) <= radius:
-			brick.crack_frost()
+		var distance: float = brick.global_position.distance_to(at)
+		if brick.frosted and distance <= radius:
+			brick.melt_frost(distance / radius * seconds)
 	blasting = false
 	blast_over.emit(at)
 

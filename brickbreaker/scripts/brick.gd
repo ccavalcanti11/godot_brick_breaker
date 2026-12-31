@@ -2,7 +2,8 @@ extends StaticBody2D
 ## One script for every brick type. Each brick scene sets its own values.
 
 signal destroyed(points: int, at: Vector2, color: Color, drop: String, count: int)
-signal frost_cracked(points: int, at: Vector2)
+signal frost_cracked(points: int, at: Vector2) # Broken off by a hit
+signal frost_melted(points: int, at: Vector2, delay: float) # Taken off by heat
 signal frost_held(at: Vector2) # A ball that was not swung at bounced off
 
 const FROST_POINTS := 50
@@ -52,6 +53,15 @@ func freeze() -> void:
 	frosted = true
 	_bare_texture = _sprite.texture
 	_sprite.texture = frost_texture
+
+## Heat takes the frost off. It counts at once, but shows only when the heat wave gets here.
+func melt_frost(delay := 0.0) -> void:
+	frosted = false
+	frost_melted.emit(FROST_POINTS, global_position, delay)
+	var tween := create_tween()
+	tween.tween_interval(maxf(delay, 0.001))
+	tween.tween_callback(func(): _sprite.texture = _bare_texture)
+	tween.tween_property(_sprite, "modulate", Color.WHITE, 0.3).from(Color(2.4, 1.4, 0.7))
 
 ## Takes the frost off without a hit.
 func melt() -> void:
