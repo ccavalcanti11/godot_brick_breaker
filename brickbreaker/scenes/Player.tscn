@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://bx2ymykibm6eo" path="res://scripts/swing_effect.gd" id="3_swing"]
 [ext_resource type="Script" uid="uid://4ru7akm8fg71" path="res://scripts/special_bar.gd" id="4_bar"]
 [ext_resource type="Script" path="res://scripts/dash_mark.gd" id="5_dash"]
+[ext_resource type="Script" path="res://scripts/bat_steam.gd" id="6_steam"]
 [ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
@@ -29,6 +30,9 @@ holds_weapon = true
 
 [node name="SwingEffect" type="Node2D" parent="."]
 script = ExtResource("3_swing")
+
+[node name="BatSteam" type="Node2D" parent="."]
+script = ExtResource("6_steam")
 
 [node name="SpecialBar" type="Node2D" parent="."]
 position = Vector2(0, 8)

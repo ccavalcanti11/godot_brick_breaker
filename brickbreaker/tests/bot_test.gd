@@ -67,7 +67,7 @@ func _initialize() -> void:
 		await _check_chest_aim()
 		await _check_hearts()
 		await _check_eyes()
-		_check_eye_spots()
+		_check_robot_sheets()
 		await _check_materials()
 		_check_old_brass()
 		await _check_brick_identity()
@@ -635,29 +635,26 @@ func _check_eyes() -> void:
 	Inventory.clear() # The won stage gave its chest
 	Items.clear()
 
-## Every head has a dark screen behind every pair of eyes, and no armour covers it
-func _check_eye_spots() -> void:
+## Nothing is drawn over the eyes (rule V59), and every armour has its own row in the robot's sheets
+func _check_robot_sheets() -> void:
 	var visual: Node2D = load("res://scenes/RobotVisual.tscn").instantiate()
-	var spots: Array = visual.EYE_SPOTS
-	check(spots.size() == parts.PARTS["head"].size(), "every head has a place for the eyes")
-	var sheets := {}
-	for part in ["Head", "Armour", "Head/Eyes"]:
-		sheets[part] = visual.get_node(part).texture.get_image()
-	var corner: Vector2 = visual.get_node("Head").offset - Vector2(32, 32)
-	var wrong := []
-	for head in spots.size():
-		for x in sheets["Head/Eyes"].get_width():
-			for y in sheets["Head/Eyes"].get_height():
-				if sheets["Head/Eyes"].get_pixel(x, y).a == 0.0:
-					continue
-				var at := Vector2i(spots[head] - corner) + Vector2i(x % 11, y)
-				var screen: Color = sheets["Head"].get_pixel(at.x + head * 64, at.y)
-				if screen.a == 0.0 or screen.get_luminance() > 0.2:
-					wrong.append("head %d" % head)
-				for armour in sheets["Armour"].get_width() / 64:
-					if sheets["Armour"].get_pixel(at.x + armour * 64, at.y).a > 0.0:
-						wrong.append("armour %d" % armour)
-	check(wrong.is_empty(), "the eyes are always on a dark screen that nothing covers %s" % [wrong])
+	var head: Sprite2D = visual.get_node("Head")
+	var eyes: Sprite2D = head.get_node("Eyes")
+	check(visual.get_child(-1) == head and head.get_child(-1) == eyes, "the eyes are drawn over the head and the armour")
+	var picture := eyes.texture.get_image()
+	var bare := 0 # Lit pixels without the dark outline that sets them off from the face
+	for x in picture.get_width():
+		for y in picture.get_height():
+			if picture.get_pixel(x, y).get_luminance() > 0.2:
+				for side in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var at: Vector2i = Vector2i(x, y) + side
+					if not Rect2i(Vector2i.ZERO, picture.get_size()).has_point(at) or picture.get_pixelv(at).a == 0.0:
+						bare += 1
+	check(bare == 0, "and have a dark outline all the way round")
+	for slot in ["head", "core", "legs"]:
+		var sheet: Sprite2D = visual.get_node(slot.capitalize())
+		check(sheet.vframes == parts.PARTS["armour"].size() + 1 and sheet.hframes == parts.PARTS[slot].size() \
+				and sheet.texture.get_size() == Vector2(64 * sheet.hframes, 64 * sheet.vframes), "every %s fits every armour" % slot)
 	visual.free()
 
 func _check_materials() -> void:
@@ -1511,6 +1508,8 @@ func _check_ice_gear() -> void:
 		await tap("player_hit")
 		while game.swings == 0 or not ball.is_physics_processing():
 			await physics_frame
+		var steam: Node2D = game.player.get_node("BatSteam")
+		check(steam.hot and steam._steam.emitting and steam._glow_left > 0.0 and steam.get_child_count() == 2, "the Heated bat steams, and bursts and glows when it hits the ball")
 		var bricks: Array = game.level.get_node("Bricks").get_children()
 		var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == drop)[0]
 		for brick in bricks:
@@ -1530,6 +1529,7 @@ func _check_ice_gear() -> void:
 
 	var game := await open_stage(5)
 	var ball := await _shoot(game)
+	check(not game.player.get_node("BatSteam").hot and game.player.get_node("BatSteam").get_child_count() == 1, "other bats give off no steam")
 	check(ball.item["id"] == "thermal" and Items.amount("thermal") == 0 and ball._sprite.texture.region.position.x == 72.0, "the Thermal ball has its own drawing")
 	var bricks: Array = game.level.get_node("Bricks").get_children()
 	var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
@@ -1638,17 +1638,17 @@ func _check_cobalt_plating() -> void:
 	_give_item("armour", 3)
 	var game := await open_stage(6)
 	var player: Node2D = game.player
-	var armour: Sprite2D = player.get_node("RobotVisual/Armour")
+	var armour: Sprite2D = player.get_node("RobotVisual/Core")
 	await tap("launch_ball")
-	check(player.hearts == 4 and armour.frame == 3, "the cobalt plating wears a coat of frost")
+	check(player.hearts == 4 and armour.frame_coords.y == 3, "the cobalt plating wears a coat of frost")
 	player.take_hit()
-	check(player.hearts == 4 and armour.frame == 4 and not player.take_hit(), "which takes the first hit")
+	check(player.hearts == 4 and armour.frame_coords.y == 4 and not player.take_hit(), "which takes the first hit")
 	player._safe_time_left = 0.0
 	player.take_hit()
 	check(player.hearts == 3, "but not the second")
 	game._lose_life()
 	await frames(3)
-	check(player.hearts == 4 and player.frost_coat and armour.frame == 3, "a new life brings it back")
+	check(player.hearts == 4 and player.frost_coat and armour.frame_coords.y == 3, "a new life brings it back")
 	Inventory.stages_cleared = 0
 	_equip()
 	parts.equip("armour", 0)

@@ -204,6 +204,16 @@ steam come off the brick. These values change only the look, and are on the Game
 
 The number of shards, drops and steam puffs is in `FROST_BITS`, in `scripts/game.gd`.
 
+The Heated bat itself also steams. It only changes the look, for any weapon with `melts_frost`. The values are on the
+`BatSteam` node in `scenes/Player.tscn`:
+
+| Name | Now | What it does |
+|---|---|---|
+| `puffs`, `puff_time` | 10, 0.8 | Puffs in the air at the same time, and the seconds each one lasts |
+| `burst_puffs`, `parry_puffs`, `burst_time` | 12, 18, 0.5 | The burst when the bat hits the ball or a boss attack |
+| `glow_time` | 0.35 | Seconds the bat's head stays hot after a hit |
+| `pulse_time` | 0.5 | Seconds between two changes of the heating wire at rest |
+
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
 ## The Crusher: `scenes/Boss.tscn`

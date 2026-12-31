@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://k7wpokdp3717"
-path="res://.godot/imported/robot_armour.png-5550a8d64b49bb69679e61ea923da47a.ctex"
+uid="uid://bt2nqtdn2vpkq"
+path="res://.godot/imported/bat_steam.png-5519e44a8a1591fed7fc3575b37659e1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/robot_armour.png"
-dest_files=["res://.godot/imported/robot_armour.png-5550a8d64b49bb69679e61ea923da47a.ctex"]
+source_file="res://assets/sprites/bat_steam.png"
+dest_files=["res://.godot/imported/bat_steam.png-5519e44a8a1591fed7fc3575b37659e1.ctex"]
 
 [params]
 
