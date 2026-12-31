@@ -7,46 +7,51 @@
 [node name="Level7" type="Node2D"]
 script = ExtResource("1_level")
 stage_name = "Freezer room"
-layout = "PKKI....IKKP
-pZpI....IpZp
-bXpI....IpXb
+layout = "IKKII..IIKKI
+uZuI....IuZu
+uXuI....IuXu
 ............
-~bPXPb
+~uIXIu
 ............
 S..C....C..S"
-blueprints = PackedStringArray("#KK?....?KK#
+blueprints = PackedStringArray("#==?#..#?==#
 fZf#....#fZf
 f?f#....#f?f
 ..?......?..
-~f#?#f
+~##?##
 ............
-S..?....?..S", "..?KK##KK?..
+S..?....?..S", "..?==##==?..
 ..#fZffZf#..
 ..#f?ff?f#..
 ............
-~f#?#f
-..?......?..
-S..?....?..S", "#KK?........
-fZf#....#KK?
+~##?##
+..?..##..?..
+S..?....?..S", "#==?....##..
+fZf#....#==?
 f?f#....fZf#
 ..?.....f?f#
 ............
-~f#?#f
-S..?....?..S", "?###....###?
-KfZf....fZfK
-K?ff....ff?K
+~##?##
+S..?....?..S", "?####..####?
+=fZf....fZf=
+=?ff....ff?=
 ..?......?..
 ............
-~f#?#f
+~##?##
 S..?....?..S", "##..#??#..##
-KK..fZZf..KK
+==..fZZf..==
 ....ffff....
 ....f??f....
-..?......?..
+..?.#..#.?..
 ............
-~f#?#f
+~##?##
 S..?....?..S")
-recipe = {"P": 10, "X": 3, "C": 2, "B": 4}
+recipe = {"X": 3, "C": 2}
+medium = "U"
+medium_count = Vector2i(8, 10)
+rare = "K"
+rare_count = Vector2i(2, 4)
+rare_chance = 0.6
 common = "I"
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]

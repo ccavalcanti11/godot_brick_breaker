@@ -50,7 +50,12 @@ S..?....?..S", "...######...
 ..#?#..#?#..
 ~##?##
 S?........?S")
-recipe = {"P": 8, "X": 3, "C": 4}
+recipe = {"X": 3, "C": 4}
+medium = "P"
+medium_count = Vector2i(6, 10)
+rare = "A"
+rare_count = Vector2i(4, 4)
+rare_chance = 0.4
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 
