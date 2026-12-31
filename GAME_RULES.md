@@ -208,7 +208,7 @@ them. In one sentence: bright, outlined machines on a dark workshop wall, where 
 | **V48.** At least one piece inside a brick has the shape of the item it drops. | Guideline |
 | **V55.** Inside a brick, mortar is a dark tint of the brick's colour and never black. One lit line on top and one dark line at the foot hold the block together, so a full wall still shows where each block ends. | Guideline |
 | **V56.** The wall tells the type before the material does: small red bricks for scrap, large violet stone for crystal, bolted brown blocks for brass, small gold bricks for coins, dark blocks with worn warning paint for bombs, riveted steel for solid. | Guideline |
-| **V57.** In the bricks of World 2 and every later world, the material grows out of the wall and never looks like a picture placed on top. The style guide shows how to draw it. The freezer is the exception: it is a machine set in the wall. | Decided |
+| **V57.** In World 1's scrap, crystal, gear and coin bricks, and in the bricks of World 2 and every later world, the material grows out of the wall and never looks like a picture placed on top. The style guide shows how to draw it. The freezer is the exception: it is a machine set in the wall. | Decided |
 | **V49.** Two materials never share both a shape and a colour. Brass is always a gear and gold is always a coin. | Guideline |
 | **V51.** A brick that gives nothing shows nothing to collect. | Guideline |
 | **V52.** A steel plate on one side of a brick means that side is protected. | Guideline |
@@ -390,6 +390,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | World 1's gear and coin bricks follow the same pattern as scrap and crystal: the material is set in the wall (V57) |
 | 2026-12-31 | The dash shows when it is ready, with a mark close to the robot. The look of skills becomes a set of proposed rules (K1 to K8) |
 | 2026-12-30 | Materials grow out of the wall in World 2 and every later world (V57). World 1's scrap and crystal bricks are redrawn the same way, and the freezer keeps its window with ice cubes for its industrial feeling |
 | 2026-12-30 | World 2's bricks are drawn in the same style as World 1's, as frosty blue factory walls. This is a go for the drawings only |
