@@ -77,6 +77,7 @@ var _time_in_reach := {} # Seconds each ball or piece of junk has been inside th
 @onready var _weapon_hitbox: CollisionShape2D = $WeaponArea/CollisionShape2D
 @onready var _visual: Node2D = $RobotVisual
 @onready var _swing_effect: Node2D = $SwingEffect
+@onready var _dash_mark: Node2D = $DashMark
 
 func _ready() -> void:
 	_body.shape = CapsuleShape2D.new()
@@ -84,6 +85,7 @@ func _ready() -> void:
 	_swing_effect.finished.connect(func(): _visual.show_arms(true))
 	_equip_weapon()
 	_set_size(1.0)
+	_dash_mark.visible = _can_dash
 
 func _equip_weapon() -> void:
 	_hit_cooldown = RobotParts.get_stat("swing_cooldown") * RobotParts.get_stat("weapon_cooldown")
@@ -170,6 +172,7 @@ func _set_size(size: float) -> void:
 	_body.shape.height = BODY_HEIGHT * size
 	_body.position.y = -BODY_HEIGHT * size / 2.0
 	_swing_effect.position.y = -BODY_HEIGHT * 0.7 * size
+	_dash_mark.robot_scale = size
 	create_tween().tween_property(_visual, "scale", Vector2.ONE * size, 0.15)
 	_update_reach()
 
@@ -213,6 +216,7 @@ func _dash(input: float, delta: float) -> void:
 		_dash_wait = dash_delay
 		_dash_direction = signf(input)
 		Sfx.play("swing")
+	_dash_mark.value = 1.0 - _dash_wait / dash_delay
 	if _dash_time_left <= 0.0:
 		return
 	_dash_time_left -= delta

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://bbvu2vpkufkoq" path="res://scenes/RobotVisual.tscn" id="2_visual"]
 [ext_resource type="Script" uid="uid://bx2ymykibm6eo" path="res://scripts/swing_effect.gd" id="3_swing"]
 [ext_resource type="Script" uid="uid://4ru7akm8fg71" path="res://scripts/special_bar.gd" id="4_bar"]
+[ext_resource type="Script" path="res://scripts/dash_mark.gd" id="5_dash"]
 [ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
 
 [node name="Player" type="CharacterBody2D" groups=["player"]]
@@ -19,6 +20,9 @@ collision_layer = 0
 collision_mask = 24
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WeaponArea"]
+
+[node name="DashMark" type="Node2D" parent="."]
+script = ExtResource("5_dash")
 
 [node name="RobotVisual" parent="." instance=ExtResource("2_visual")]
 holds_weapon = true

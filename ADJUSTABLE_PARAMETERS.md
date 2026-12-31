@@ -96,6 +96,8 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 | Parameter | Default | What it does |
 |---|---|---|
 | `deceleration` | 2100 | How fast the robot stops |
+| `dash_speed` / `dash_time` | 2.4 / 0.14 | Dash: multiplies the top speed, for this many seconds |
+| `dash_delay` | 1.2 | Seconds before the next dash. The arrows at the robot's feet follow it |
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
 | `hit_recovery` | 0.4 | Share of the delay between swings left after a swing hits the ball or junk. A miss costs all of it |
