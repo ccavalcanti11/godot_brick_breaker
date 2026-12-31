@@ -165,7 +165,7 @@ redesigned stage.
 | **X14.** Compare a new boss with every earlier one on the points of the boss table in section 9. It must differ on at least four, and always on shape and on how it is hurt. | Guideline |
 | **X11.** A beaten boss explodes, and its chest looks different from a stage's chest. | Decided |
 | **X15.** A boss hides until the first launch of the stage. Before that only a part of it shows, such as its head or its jaw, and then it bursts into the room before the ball can reach it. How it hides and comes in belongs to the boss (X12). | Decided |
-| **X16.** A boss stage starts with an alarm: a flashing WARNING with the boss's name, a siren and red lights on the walls. Launching ends it early, and it does not come back after a lost ball. | Decided |
+| **X16.** A boss stage starts with an alarm: a flashing WARNING with the boss's name, a siren and red lights on the walls. It always plays to its end, and until then no button does anything except pause. It does not come back after a lost ball. | Decided |
 
 ## 7. Balance targets
 
@@ -459,6 +459,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 | Date | Decision |
 |---|---|
 | 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |
+| 2026-12-31 | No button cuts the boss's WARNING short (X16) |
 | 2026-12-31 | The Pipe Snake's last phase is a bit harder: steel belly, thick ice below that takes several hits, and frost on top. From above a hit still does full damage |
 | 2026-12-31 | A boss hides until the ball is launched, and a flashing WARNING comes before it, after Mega Man Zero (X15, X16) |
 | 2026-12-31 | The Heated bat itself gives off steam, and more when it hits the ball, so it looks heated (B16) |
