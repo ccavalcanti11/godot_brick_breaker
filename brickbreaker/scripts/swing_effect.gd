@@ -119,12 +119,17 @@ func _draw() -> void:
 	# The tip follows the edge of the hit area, so a larger drawing does not promise more reach
 	var tip := _point(head, TIP)
 	var along := tip.normalized()
+	# The arm on the far side of the weapon holds the end of the handle
+	var far_hand: Vector2 = tip - along * GRIPS[_weapon][0] * _arm_scale
+	var near_hand: Vector2 = tip - along * GRIPS[_weapon][1] * _arm_scale
+	# Both arms are behind the weapon, and only the fists close over its handle
+	_draw_arm(-_side, far_hand)
+	_draw_arm(_side, near_hand)
 	draw_set_transform(tip.round(), along.angle() + PI / 2.0, Vector2(_side, 1.0) * _arm_scale)
 	draw_texture_rect_region(WeaponSheet, Rect2(Vector2(-FRAME.x / 2.0, 0.0), FRAME), Rect2(Vector2(FRAME.x * _weapon, 0.0), FRAME))
 	draw_set_transform(Vector2.ZERO)
-	# The arm on the far side of the weapon holds the end of the handle
-	_draw_arm(-_side, tip - along * GRIPS[_weapon][0] * _arm_scale)
-	_draw_arm(_side, tip - along * GRIPS[_weapon][1] * _arm_scale)
+	_draw_fist(far_hand)
+	_draw_fist(near_hand)
 
 func _draw_arm(side: float, hand: Vector2) -> void:
 	var shoulder := Vector2(SHOULDER.x * side, SHOULDER.y) * _robot_scale - position
@@ -133,6 +138,8 @@ func _draw_arm(side: float, hand: Vector2) -> void:
 	draw_polyline(arm, OUTLINE, 5.0 * _arm_scale + 2.0)
 	draw_line(shoulder, elbow, JOINT * arm_tint, 3.0 * _arm_scale)
 	draw_line(elbow, hand, FOREARM * arm_tint, 5.0 * _arm_scale)
+
+func _draw_fist(hand: Vector2) -> void:
 	var size := Vector2.ONE * roundf(5.0 * _arm_scale)
 	draw_rect(Rect2(hand - size / 2.0, size).grow(1.0), OUTLINE)
 	draw_rect(Rect2(hand - size / 2.0, size), HANDS[RobotParts.equipped["arms"]] * arm_tint)

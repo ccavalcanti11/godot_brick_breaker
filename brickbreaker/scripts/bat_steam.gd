@@ -32,7 +32,7 @@ var _glow := ShaderMaterial.new()
 var _glow_left := 0.0
 var _time := 0.0
 
-@onready var _weapon: Node2D = $"../RobotVisual/Arms/Weapon"
+@onready var _weapon: Node2D = $"../RobotVisual/Held/Weapon"
 @onready var _swing: Node2D = $"../SwingEffect"
 
 func _ready() -> void:

@@ -7,6 +7,7 @@ enum Mood { CALM, EFFORT, HURT, WORN_OUT, RAGE, WIN } # The frames of robot_eyes
 
 const SHOULDER := Vector2(17, -26)
 const HAND := Vector2(3, 13) # From the shoulder
+const FIST := Rect2(32, 47, 32, 17) # The right hand in the arms sheet, drawn again over the weapon's handle
 const COBALT_PLATING := 3 # Its place in RobotParts.PARTS
 const BOB_TIME := 0.33 # Seconds per idle step
 
@@ -37,8 +38,11 @@ func refresh(parts: Dictionary = RobotParts.equipped) -> void:
 		armour += 1
 	for slot in ["legs", "core", "head"]:
 		_layers[slot].frame_coords.y = armour
-	$Arms/Weapon.visible = holds_weapon
-	$Arms/Weapon.frame = parts["weapon"]
+	# The weapon is in front of the arm and the armour, and only the fist closes over its handle
+	$Held/Weapon.visible = holds_weapon
+	$Held/Weapon.frame = parts["weapon"]
+	$Held/Fist.visible = holds_weapon
+	$Held/Fist.region_rect = Rect2(FIST.position + Vector2(64 * parts["arms"], 0), FIST.size)
 	# The arms sheet has a left and a right half for each part
 	$Arms/Left.frame = parts["arms"] * 2
 	$Arms/Right.frame = parts["arms"] * 2 + 1
@@ -51,8 +55,9 @@ func set_frost_coat(whole: bool) -> void:
 func set_arm_scale(size: float) -> void:
 	$Arms/Left.scale = Vector2.ONE * size
 	$Arms/Right.scale = Vector2.ONE * size
-	$Arms/Weapon.scale = Vector2.ONE * size
-	$Arms/Weapon.position = SHOULDER + HAND * size
+	$Held/Fist.scale = Vector2.ONE * size
+	$Held/Weapon.scale = Vector2.ONE * size
+	$Held/Weapon.position = SHOULDER + HAND * size
 
 ## Colours the robot, but not its eyes. They are lights, and their colour shows the mood.
 func set_tint(tint: Color) -> void:
@@ -61,10 +66,12 @@ func set_tint(tint: Color) -> void:
 
 func show_arms(shown: bool) -> void:
 	$Arms.visible = shown
+	$Held.visible = shown
 
 func _process(delta: float) -> void:
 	_time += delta
 	var down := int(_time / BOB_TIME) % 2
 	$Head.position.y = down * 2
 	$Arms.position.y = down
+	$Held.position.y = down
 	$Core.position.y = down

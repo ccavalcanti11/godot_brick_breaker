@@ -667,6 +667,9 @@ func _check_robot_sheets() -> void:
 	var head: Sprite2D = visual.get_node("Head")
 	var eyes: Sprite2D = head.get_node("Eyes")
 	check(visual.get_child(-1) == head and head.get_child(-1) == eyes, "the eyes are drawn over the head and the armour")
+	var held: Node2D = visual.get_node("Held")
+	check(held.get_index() > visual.get_node("Arms").get_index() and held.get_index() > visual.get_node("Core").get_index() \
+			and held.get_node("Weapon").get_index() < held.get_node("Fist").get_index(), "the weapon is in front of the arm and the armour, and the fist closes over it")
 	var picture := eyes.texture.get_image()
 	var bare := 0 # Lit pixels without the dark outline that sets them off from the face
 	for x in picture.get_width():
@@ -817,7 +820,7 @@ func _check_crafting() -> void:
 	Inventory.clear()
 	gm.open_workshop()
 	await frames(5)
-	var held: Sprite2D = current_scene.get_node("RobotVisual/Arms/Weapon")
+	var held: Sprite2D = current_scene.get_node("RobotVisual/Held/Weapon")
 	var durability: Label = current_scene.get_node("Durability")
 	check(durability.text == "Durability: never breaks", "the workshop says the bat never breaks")
 	check(held.visible and held.frame == 0, "the robot in the workshop holds its weapon")
@@ -1008,7 +1011,7 @@ func _check_swapping() -> void:
 	check(parts.in_hand == 0 and parts.get_held() == "weapon/1", "a stage starts with the first weapon")
 	await tap("weapon_next")
 	await frames(1)
-	var held: Sprite2D = player.get_node("RobotVisual/Arms/Weapon")
+	var held: Sprite2D = player.get_node("RobotVisual/Held/Weapon")
 	check(held.is_visible_in_tree() and held.frame == 1, "the robot holds its weapon in a stage")
 	check(parts.get_held() == "weapon/1/2", "next goes to the second weapon")
 	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
