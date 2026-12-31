@@ -50,6 +50,8 @@ func _draw() -> void:
 	if is_open:
 		draw_rect(Rect2(1, 1, size.x - 2, 3), Kit.GOLD)
 	if count > 0:
-		Kit.write(self, Vector2(5, 10), "x%d" % count)
+		var text := "x%d" % count
+		draw_rect(Rect2(2, 4, Kit.get_width(text) + 5.0, 13), Kit.EDGE) # The picture can be as light as the letters
+		Kit.write(self, Vector2(5, 10), text)
 	if is_new:
 		Kit.draw_tag(self, Vector2(size.x + 3.0, -3.0) if tag_outside else Vector2(size.x - 1.0, 1.0), "NEW")
