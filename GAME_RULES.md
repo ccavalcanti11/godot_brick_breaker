@@ -375,7 +375,7 @@ both tables before drawing or building anything for a new world, and put them in
 | Point | The Crusher | The Pipe Snake |
 |---|---|---|
 | Shape, filled in with black | A tall block with a wide jaw | A long chain of pipes with a head, on two rows |
-| How it moves | Side to side, and stops to slam | One way only: into the wall, and out of it on the other row |
+| How it moves | Side to side, faster in each phase, and stops to slam | One way only: into the wall, and out of it on the other row |
 | How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, unless the Crusher maul breaks the steel below. At the end it wears frost, steel and thick ice below at once, until its freezer breaks |
 | How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
@@ -487,6 +487,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The Crusher moves faster and slams its jaw more often in its second and third phases |
 | 2026-12-31 | The Pipe Snake moves faster in its second and third phases |
 | 2026-12-31 | The rules for layouts that change each run are approved (L2 to L12), with a go to build them. Coins move between marked spots, which replaces the fixed coins of 2026-12-30 (B3) |
 | 2026-12-31 | A ball stuck between the ceiling and the Pipe Snake must not eat its health with one swing (X17) |

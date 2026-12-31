@@ -224,9 +224,10 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `speed` / `travel` | 45 / 128 | How fast and how far it slides |
 | `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
 | `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
-| `angry_factor` | 1.5 | Moves this much faster in the last phase |
+| `phase_speeds` | 1, 1.7, 2.2 | Multiply its speed in each phase |
 | `angry_attack_factor` | 2 | Throws this much more often in the last phase |
-| `slam_interval` | 1.5 | Seconds from the end of a slam to the next warning |
+| `slam_interval` | 0.8 | Seconds from the end of a slam to the next warning, in the second phase |
+| `angry_slam_delay` | 1.2 | Seconds from the junk to the next slam's warning, in the last phase |
 | `open_damage` | 2 | Multiplies the ball's damage while the jaw is out |
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
 | `death_blasts` | 5 | Small blasts before it bursts into pieces |
@@ -245,7 +246,7 @@ The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS
 |---|---|
 | 100% to 60% | One piece of junk, aimed at the robot |
 | 60% to 25% | The slam: hazard stripes mark the floor below the boss, then its jaw falls there |
-| 25% to 0% | Two pieces of junk, and everything is faster |
+| 25% to 0% | Two pieces of junk and a slam, in turns, and it moves fastest |
 
 `scenes/BossPress.tscn` is the falling jaw: `warning_time` (1.1 seconds of stripes), `drop_speed` (650), `rest_time`
 (0.3 seconds on the floor), `rise_speed` (300) and `knocked_speed` (700, after a swing hits it). A swing knocks the
@@ -260,6 +261,9 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 | Long blade, scrap plating | 24 of 40 | 26 of 40 |
 | Heavy hammer, brass plating | 35 of 40 | 34 of 40 |
 | Crusher maul, brass plating | | 29 of 40 |
+
+With the faster last two phases, at 160 fights each: heavy hammer and brass plating 127 (132 before), spiked bat and
+scrap plating 62 (58 before).
 
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).

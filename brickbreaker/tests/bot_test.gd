@@ -93,6 +93,7 @@ func _initialize() -> void:
 		await _check_boss()
 		await _check_boss_phases()
 		await _check_slam()
+		await _check_crusher_pace()
 		await _check_defence()
 		await _check_radar()
 		await _check_bombs()
@@ -1352,6 +1353,42 @@ func _start_slam() -> Node:
 	while game.level.boss._press.state == 0:
 		await physics_frame
 	return game
+
+## Which attacks the Crusher starts in 20 seconds of a phase, and how fast it moves between them
+func _watch_crusher(phase: int) -> Dictionary:
+	var game := await open_stage(4)
+	await _hold_ball(game)
+	var boss: Node2D = game.level.boss
+	boss.phase = phase
+	boss._on_phase_started()
+	var attacks := ""
+	var was_open := false
+	var fastest := 0.0
+	var known := {}
+	var last: float = boss.position.x
+	for i in 60 * 20:
+		game.player.hearts = 2
+		await physics_frame
+		fastest = maxf(fastest, absf(boss.position.x - last) * 60.0)
+		last = boss.position.x
+		if boss.is_open() and not was_open:
+			attacks += "S"
+		was_open = boss.is_open()
+		var thrown := false
+		for junk in get_nodes_in_group("junk"):
+			if not known.has(junk.get_instance_id()) and junk != boss._press:
+				thrown = true
+			known[junk.get_instance_id()] = true
+		attacks += "J" if thrown else ""
+	return {"attacks": attacks, "speed": fastest}
+
+func _check_crusher_pace() -> void:
+	var seen := []
+	for phase in 3:
+		seen.append(await _watch_crusher(phase))
+	check(seen[1]["speed"] > seen[0]["speed"] * 1.5 and seen[2]["speed"] > seen[1]["speed"] * 1.2, "the Crusher gets faster in each phase %s" % [seen])
+	check("S" not in seen[0]["attacks"] and "J" not in seen[1]["attacks"] and seen[1]["attacks"].length() >= 6, "it slams at least every 3.3 seconds in the second phase")
+	check(seen[2]["attacks"].begins_with("JSJSJS"), "and takes turns between junk and slams in the last one")
 
 func _check_slam() -> void:
 	var game := await open_stage(4)

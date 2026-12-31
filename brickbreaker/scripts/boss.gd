@@ -4,7 +4,7 @@ extends "res://scripts/boss_base.gd"
 ##   1. It throws junk aimed at the robot.
 ##   2. It stops and slams its jaw into the floor below it (see boss_press.gd). Until the jaw is
 ##      back, the ball hurts it twice as much.
-##   3. It throws two pieces of junk at once, and moves and throws faster.
+##   3. It takes turns: two pieces of junk at once, and then a slam. It moves fastest here.
 ## Attacks wait when they would land together with the ball.
 
 signal slammed(at: Vector2)
@@ -27,9 +27,10 @@ const NO_JAW_FRAME := 2 # In the sprite, while the jaw is out
 @export var travel := 128.0 # How far it goes to each side of the middle
 @export var attack_interval := 3.6 # Seconds
 @export var warning_time := 0.7 # Seconds its eyes glow before the junk falls
-@export var angry_factor := 1.5 # Moves this much faster in the last phase
+@export var phase_speeds: Array[float] = [1.0, 1.7, 2.2] # Multiply its speed in each phase
 @export var angry_attack_factor := 2.0 # Throws this much more often in the last phase
-@export var slam_interval := 1.5 # Seconds from the end of a slam to the next warning
+@export var angry_slam_delay := 1.2 # Seconds from the junk to the next slam's warning, in the last phase
+@export var slam_interval := 0.8 # Seconds from the end of a slam to the next warning
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
 @export var hidden_part := 74.0 # Pixels of it above the ceiling before the launch
 @export var lurk_speed := 32.0 # How fast its jaw sinks into view during the warning
@@ -38,6 +39,7 @@ const NO_JAW_FRAME := 2 # In the sprite, while the jaw is out
 
 var _direction := 1.0
 var _attack_in := 0.0
+var _slams_next := false # In the last phase, junk and slams take turns
 var _above := 0.0 # Pixels of it that are still above the ceiling
 var _drop_speed := 0.0
 var _press: Area2D # The jaw while it slams
@@ -97,7 +99,8 @@ func _show_hit() -> void:
 	create_tween().tween_property(_sprite, "modulate", _color(), 0.2)
 
 func _on_phase_started() -> void:
-	_attack_in = slam_interval if phase == SLAM_PHASE else attack_interval / 2.0
+	_attack_in = slam_interval if phase == SLAM_PHASE else attack_interval / angry_attack_factor
+	_slams_next = phase == SLAM_PHASE
 	var start := _sprite.position
 	var tween := create_tween()
 	for i in 10:
@@ -121,26 +124,23 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_open():
 		return # It stands still while its jaw is out
-	var attack_rate := 1.0
-	if is_angry():
-		attack_rate = angry_attack_factor / angry_factor
-		delta *= angry_factor
-	position.x += _direction * speed * delta
+	position.x += _direction * speed * phase_speeds[phase] * delta
 	if absf(position.x - _middle) >= travel:
 		position.x = _middle + _direction * travel
 		_direction = -_direction
 
-	_attack_in -= delta * attack_rate
-	if phase == SLAM_PHASE:
+	_attack_in -= delta
+	if _slams_next:
 		_sprite.frame = 0
 		if _attack_in <= 0.0:
-			_attack_in = slam_interval
+			_slams_next = phase == SLAM_PHASE
+			_attack_in = slam_interval if _slams_next else attack_interval / angry_attack_factor
 			_slam()
 		return
-	var warning := warning_time * (angry_attack_factor if is_angry() else 1.0) # The warning stays as long
-	_sprite.frame = 1 if _attack_in < warning else 0
+	_sprite.frame = 1 if _attack_in < warning_time else 0
 	if _attack_in <= 0.0 and not is_ball_due(_get_junk_time()):
-		_attack_in = attack_interval
+		_slams_next = is_angry()
+		_attack_in = angry_slam_delay if _slams_next else attack_interval
 		_drop_junk()
 
 func _get_junk_time() -> float:
