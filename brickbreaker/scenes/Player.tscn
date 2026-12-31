@@ -21,6 +21,7 @@ collision_mask = 24
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WeaponArea"]
 
 [node name="RobotVisual" parent="." instance=ExtResource("2_visual")]
+holds_weapon = true
 
 [node name="SwingEffect" type="Node2D" parent="."]
 script = ExtResource("3_swing")
