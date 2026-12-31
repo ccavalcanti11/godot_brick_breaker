@@ -97,6 +97,7 @@ func _initialize() -> void:
 		await _check_chest_aim()
 		await _check_hearts()
 		await _check_eyes()
+		await _check_facing()
 		_check_robot_sheets()
 		await _check_materials()
 		_check_old_brass()
@@ -1042,6 +1043,39 @@ func _check_eyes() -> void:
 	check(game.player.get_node("RobotVisual/Head/Eyes").frame == mood.WORN_OUT, "a lost game leaves the robot worn out")
 	Inventory.clear() # The won stage gave its chest
 	Items.clear()
+
+## The robot faces the way it moves, and its bat stays in the same hand (rule R15)
+func _check_facing() -> void:
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	var visual: Node2D = player.get_node("RobotVisual")
+	var body := ["Back", "Legs", "Core", "Head"].map(func(part): return visual.get_node(part))
+	var faces := func(side: float) -> bool: return body.all(func(part): return part.flip_h == (side > 0.0))
+	var hands := ["Arms/Left", "Arms/Right", "Held/Weapon", "Held/Fist"].map(func(part): return visual.get_node(part))
+	var places := hands.map(func(part): return part.position)
+	check(faces.call(player.aim), "the robot starts facing the side it aims at")
+	await _hold_ball(game)
+	while player._swing_effect.is_playing(): # The launch is a swing too
+		await physics_frame
+	for side in [-1.0, 1.0, -1.0]:
+		var move := "move_right" if side > 0.0 else "move_left"
+		Input.action_press(move)
+		await frames(3)
+		check(faces.call(side), "the robot turns to side %d when it moves there" % side)
+		Input.action_release(move)
+		await frames(40)
+		check(faces.call(side), "and still faces it after it stops")
+		check(hands.map(func(part): return part.position) == places and hands.all(func(part): return not part.flip_h), "the bat stays in the same hand")
+	await tap("player_hit")
+	check(player._swing_effect.is_playing(), "a swing to the left has started")
+	Input.action_press("move_right")
+	await frames(3)
+	check(player._swing_effect.is_playing() and faces.call(-1.0), "the robot does not turn during a swing")
+	while player._swing_effect.is_playing():
+		await physics_frame
+	await frames(2)
+	check(faces.call(1.0), "and turns when the swing ends")
+	Input.action_release("move_right")
 
 ## Nothing is drawn over the eyes (rule V59), and every armour has its own row in the robot's sheets
 func _check_robot_sheets() -> void:
