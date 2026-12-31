@@ -14,6 +14,8 @@ const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
 const Blast = preload("res://scripts/blast.gd")
+const Hype = preload("res://scripts/hype.gd")
+const HypeFlame = preload("res://scripts/hype_flame.gd")
 const HeatWave = preload("res://scripts/heat_wave.gd")
 const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
@@ -36,6 +38,10 @@ const FROST_BITS := {
 	"drops": {"texture": preload("res://assets/sprites/frost_drops.png"), "amount": 6, "speed": 30.0, "spread": 60.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
 	"steam": {"texture": preload("res://assets/sprites/steam.png"), "amount": 5, "speed": 45.0, "spread": 25.0, "gravity": -50.0, "spin": 0.0, "time": 0.6, "shrinks": true},
 }
+const SMOKE := {"texture": preload("res://assets/sprites/smoke.png"), "amount": 7, "speed": 45.0, "spread": 60.0, "gravity": -60.0, "spin": 0.0, "time": 0.6, "shrinks": true}
+const HYPE_TEXTS := ["", "HYPE x1.25", "HYPE x1.5", "ON FIRE! x2"] # With the multipliers of hype.gd
+const HYPE_TEXT_GAP := 42.0 # From the middle of the robot to the text
+const HYPE_COLORS := [Color.WHITE, Color("ff7828"), Color("ff7828"), Color("ffcc5c")]
 const FROST_COLOR := Color("dcfaff")
 const ROOM_SIDES := Color("14233c") # The edge of cooling_plant.png
 const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
@@ -84,14 +90,17 @@ var found := {} # Materials picked up in this stage
 var chest: StaticBody2D # Appears when the stage is won
 var chest_loot := {}
 var chest_items: Array[Dictionary] = []
+var hype := Hype.new() # The streak of good hits
 var loaded := {} # The special ball the next swing will make, or empty
 
 var _charge := 0.0
+var _flame: Node2D # Behind the ball while there is hype
 var _nets_left: int = RobotParts.get_stat("safety_nets")
 var _net: ColorRect # The glowing line below the robot while a net is left
 var _level_at_start := Skills.level()
 var _xp_gained := 0
 var _last_hearts := 0
+var _ball_touches := false # The ball is hurting the body right now
 var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
 var _frost_explained := false # The hint shows once in a stage
@@ -108,6 +117,7 @@ var _pierce_timer: Tween
 var _landing_marker: Node2D # Only with a radar
 var _loaded_icon: Sprite2D # Floats next to the robot while a special ball is loaded
 var _swap_popup: Label
+var _hype_popup: Label
 var _sight: Line2D # Where a sniper shot will go
 
 @onready var player = $Player
@@ -148,6 +158,9 @@ func _ready() -> void:
 		_landing_marker = LandingMarker.new()
 		add_child(_landing_marker)
 	_load_level(GameManager.current_level)
+	_flame = HypeFlame.new()
+	level.add_child(_flame) # Over the bricks, but under the ball
+	hype.changed.connect(_on_hype_changed)
 	level.add_child(_sight) # Over the bricks that the shot goes through
 	_show_net()
 	if level.boss:
@@ -241,6 +254,7 @@ func _give_ball() -> void:
 	main_ball.blocked.connect(_on_ball_blocked)
 	main_ball.special_struck.connect(_on_special_struck.bind(main_ball))
 	ball_container.add_child(main_ball)
+	_flame.ball = main_ball
 	state = State.READY
 	_life_lost = false
 	player.can_swing = false
@@ -323,8 +337,11 @@ func _on_ball_blocked() -> void:
 	if state != State.PLAYING:
 		return
 	blocks += 1
+	_cool_hype()
 	_add_charge(block_charge)
+	_ball_touches = true # The touch has already cost its level, so the lost heart costs no other
 	player.take_hit() # The body is not a paddle: only the bat is safe
+	_ball_touches = false
 
 func _on_weapon_hit(ball: Node2D, parried: bool, powered: bool) -> void:
 	if ball != main_ball: # Rage balls give no charge, or Rage would refill itself
@@ -341,6 +358,8 @@ func _on_weapon_hit(ball: Node2D, parried: bool, powered: bool) -> void:
 			_fire_special(ball)
 		swings += 1
 		parries += int(parried)
+		hype.add_hit(parried or powered)
+		ball.burning = hype.level == Hype.Level.FIRE
 		_add_charge(parry_charge if parried else swing_charge)
 	if parried:
 		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
@@ -372,6 +391,7 @@ func _on_ball_lost(ball: Node2D) -> void:
 ## The Safety net skill throws the ball back up instead of losing it.
 func _use_net() -> void:
 	_nets_left -= 1
+	_cool_hype()
 	_show_net()
 	main_ball.turn_to(Vector2(main_ball.direction.x, -absf(main_ball.direction.y)))
 	_shake = 4.0
@@ -400,6 +420,8 @@ func _gain_xp(amount: int) -> void:
 func _on_hearts_changed(hearts: int) -> void:
 	if level.boss and hearts < _last_hearts:
 		level.boss.keep_calm(level.boss.hurt_calm)
+	if hearts < _last_hearts and hearts > 0 and not _ball_touches:
+		_cool_hype() # A boss attack
 	_last_hearts = hearts
 	ui.update_hearts(hearts, player.max_hearts)
 	if hearts < player.max_hearts:
@@ -466,6 +488,7 @@ func _lose_life() -> void:
 	player.delay_launch()
 	player.show_hurt()
 	_clear_balls()
+	hype.clear()
 	if level.boss:
 		level.boss.clear_junk()
 	_cancel_special()
@@ -477,8 +500,8 @@ func _lose_life() -> void:
 		_end_stage(false)
 
 func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int) -> void:
-	GameManager.add_score(points)
 	_gain_xp(points)
+	points = _score(points)
 	_shake = maxf(_shake, 1.0)
 	if DEBRIS.has(drop):
 		_spawn_pieces(at, DEBRIS[drop])
@@ -491,6 +514,12 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 		_points_popup = _spawn_popup(at, str(points), Color.WHITE)
 	if drop != "":
 		_pick_up(drop, at, count)
+
+## Hype raises the score, but never the experience. Returns the points it became.
+func _score(points: int) -> int:
+	points = roundi(points * hype.get_multiplier())
+	GameManager.add_score(points)
+	return points
 
 func _on_frost_cracked(points: int, at: Vector2) -> void:
 	_spawn_pieces(at, FROST_BITS["shards"])
@@ -516,8 +545,8 @@ func _show_heat_wave(at: Vector2, reach: float, seconds: float) -> void:
 func _score_frost(points: int, at: Vector2) -> void:
 	if points == 0:
 		return # Frost from a freezer
-	GameManager.add_score(points)
 	_gain_xp(points)
+	points = _score(points)
 	if level.blasting:
 		_blast_points += points
 	else:
@@ -581,12 +610,38 @@ func _clear_balls() -> void:
 	for ball in ball_container.get_children():
 		ball.queue_free()
 
+# --- Hype ---
+
+func _on_hype_changed(new_level: int, before: int) -> void:
+	_flame.level = new_level
+	special_bar.hype = new_level
+	player.hit_pitch = hype.get_pitch()
+	if new_level > before:
+		Sfx.play("hype_fire" if new_level == Hype.Level.FIRE else "hype_up", 0.0)
+		_show_hype_text(HYPE_TEXTS[new_level], HYPE_COLORS[new_level])
+
+## Beside the robot, since the space above it belongs to the ball. On the left, or on the right near the left wall.
+func _show_hype_text(text: String, color: Color) -> void:
+	if is_instance_valid(_hype_popup): # Two quick levels would write over each other
+		_hype_popup.queue_free()
+	_hype_popup = _spawn_popup(player.global_position + Vector2(0, -14), text, color, 1.0)
+	var away := HYPE_TEXT_GAP + _hype_popup.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _hype_popup.get_theme_font_size("font_size")).x / 2.0
+	_hype_popup.position.x += away if player.global_position.x - away * 2.0 + HYPE_TEXT_GAP < level.LEFT else -away
+
+## A mistake: the flame shrinks with a puff of smoke.
+func _cool_hype() -> void:
+	var before: int = hype.level
+	hype.cool()
+	if before > 0:
+		Sfx.play("hype_down", 0.0)
+		_spawn_pieces(main_ball.global_position, SMOKE)
+
 # --- Special bar and special attacks ---
 
 func _add_charge(amount: float) -> void:
 	if special_active or _charge >= 1.0:
 		return
-	_charge = minf(_charge + amount * RobotParts.get_stat("charge_rate"), 1.0)
+	_charge = minf(_charge + amount * RobotParts.get_stat("charge_rate") * hype.get_multiplier(), 1.0)
 	if _charge > 0.999: # Ten additions of 0.1 do not add up to exactly 1
 		_charge = 1.0
 		Sfx.play("special_ready", 0.0)
@@ -802,6 +857,7 @@ func _on_stage_won() -> void:
 	chest_items = Items.open_chest(GameManager.current_level)
 	Inventory.save_progress()
 	loaded = {}
+	hype.clear() # The chest is no stage
 	_loot_in_air = chest_loot.duplicate()
 	ui.update_materials(_loot_in_air)
 	_cancel_special()

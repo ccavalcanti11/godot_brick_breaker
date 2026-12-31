@@ -149,6 +149,34 @@ The clumsy bot with and without `power`, no skills or items. About 3 of 10 of it
 
 A person who times it better gains more than the bot does.
 
+## Hype: `scripts/hype.gd`
+
+A streak of good hits fills the special bar faster, raises the score and sets the ball on fire (rules H1 to H15).
+
+| Constant | Value | What it does |
+|---|---|---|
+| `NORMAL_HIT` / `TIMED_HIT` / `TIMED_STREAK` | 1 / 2 / 3 | Points for a hit, for a parry or a power hit, and for one straight after another |
+| `STEPS` | 0, 3, 7, 12 | Points where each level starts: no hype, Warm, Hot and On fire |
+| `MULTIPLIERS` | 1, 1.25, 1.5, 2 | For the special bar and the score at each level. `HYPE_TEXTS` in `scripts/game.gd` shows them |
+| `PITCH_STEP` | 0.5 | Semitones the hit sound rises with each point |
+
+In `scripts/hype_flame.gd`, `LOOKS` sets the flame of each level: `time` (seconds of the ball's path that burn, so a
+faster ball has a longer flame), `radius` at the ball and the `hottest` colour. `RISE` is how far the tail drifts up.
+
+The clumsy bot with `defend power`, and a new layout for each stage (`varied`), no skills or items. It wears the spiked bat and scrap plating,
+or the heavy hammer and Cobalt plating for the Pipe Snake:
+
+| Stage | Games each | Specials a minute, without and with hype | Wins, without and with | Games where the ball caught fire |
+|---|---|---|---|---|
+| 2 | 80 | 3.0, 3.6 | 75, 70 | 33 |
+| 3 | 80 | 3.1, 3.7 | 57, 70 | 35 |
+| 6 | 80 | 3.3, 4.1 | 64, 66 | 39 |
+| The Crusher | 160 | 3.2, 4.1 | 80, 97 | 83 |
+| The Pipe Snake | 160 | 2.8, 3.4 | 84, 100 | 56 |
+
+Specials come about a fifth to a quarter more often. Both bosses got about 10 points easier for the bot, and the stages
+together did not clearly change. Lower `MULTIPLIERS` if a playtest finds the bosses too easy.
+
 ## Robot: `scenes/Player.tscn`
 
 | Parameter | Default | What it does |
@@ -196,7 +224,7 @@ A person who times it better gains more than the bot does.
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
+| `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry. Hype multiplies it |
 | `freeze_duration` / `freeze_ball_speed` | 3 / 0.55 | Length of the Freeze special, and the share of its speed the ball keeps |
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
