@@ -71,9 +71,11 @@ var _deform_tween: Tween
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
-func launch(dir: Vector2, powered := false) -> void:
+func launch(dir: Vector2, powered := false, boost := 1.0) -> void:
 	launched = true
 	_set_direction(dir)
+	_boost = boost
+	_boost_fade_rate = (boost - 1.0) / boost_fade_time
 	if powered:
 		_add_power(1.0, 0)
 		_play_hit_deformation(0.05)

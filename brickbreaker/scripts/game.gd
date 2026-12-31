@@ -296,12 +296,12 @@ func _physics_process(delta: float) -> void:
 			_start_special()
 
 ## The player let go of the button while the ball was waiting on the robot.
-func _launch(powered: bool) -> void:
+func _launch(powered: bool, boost: float) -> void:
 	state = State.CHEST if chest else State.PLAYING
 	player.can_launch = false
 	player.can_swing = true
 	_remember_layout()
-	main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0), powered)
+	main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0), powered, boost)
 	if powered:
 		Sfx.play("power_hit")
 		_show_power(main_ball.global_position)

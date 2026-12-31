@@ -262,7 +262,7 @@ func _check_no_swing_before_launch() -> void:
 func _check_hold() -> void:
 	# The ball falls from far away while the button is held, and comes into reach just after it is let go
 	var speeds := []
-	for share in [0.5, 0.85]:
+	for share in [0.4, 0.68, 1.0]:
 		var game := await open_stage(1)
 		var player: Node2D = game.player
 		var ball := await place_ball(game, Vector2(320, 200), Vector2.UP)
@@ -276,16 +276,16 @@ func _check_hold() -> void:
 			ball._set_direction(Vector2.DOWN)
 			await physics_frame
 		check(player._cooldown_left == 0.0 and player._power_bar.visible and player._swing_effect.winding, "holding winds up and does not swing yet")
-		check(player.is_power_ready() == (share > 0.7), "the bar is gold only near its top (%.2f)" % player.get_power_share())
+		check(player.is_power_ready() == (share == 0.68), "the bar is gold only between two marks (%.2f)" % player.get_power_share())
 		ball.global_position = player.global_position + Vector2(0, -105)
 		await frames(1)
 		Input.action_release("player_hit")
 		while game.swings == 0 or not ball.is_physics_processing():
 			await physics_frame
 		speeds.append(ball.current_speed() / ball.speed)
-		check(ball.bonus_damage == int(share > 0.7) and game.parries == 0, "let go at %.2f: %d extra damage" % [share, ball.bonus_damage])
+		check(ball.bonus_damage == int(share == 0.68) and game.parries == 0, "let go at %.2f: %d extra damage" % [share, ball.bonus_damage])
 		check(not player._power_bar.visible and not player._swing_effect.winding, "the bar goes away with the swing")
-	check(speeds[0] < 1.51 and speeds[1] > 1.85, "a power hit is faster %s" % [speeds])
+	check(speeds[0] < 1.51 and speeds[1] > 1.85 and speeds[2] > 1.6 and speeds[2] < 1.75, "a power hit is the fastest, and holding too long is a little faster than a tap %s" % [speeds])
 
 	var game := await open_stage(1)
 	var player: Node2D = game.player
@@ -293,10 +293,10 @@ func _check_hold() -> void:
 	_hold_ball(game)
 	await frames(30)
 	Input.action_press("player_hit")
-	await frames(47)
+	await frames(42)
 	check(player.is_power_ready(), "the bar reaches the gold")
-	await frames(10)
-	check(not player.is_power_ready() and player.get_power_share() < 0.3, "holding on too long empties the bar, and it fills again")
+	await frames(150)
+	check(not player.is_power_ready() and player.get_power_share() == 1.0 and player.is_winding_up(), "holding on too long leaves the bar full, and it does not start again")
 	game.pause()
 	await frames(2)
 	Input.action_release("player_hit")
@@ -310,6 +310,13 @@ func _check_hold() -> void:
 	Input.action_release("player_hit")
 	await frames(2)
 	check(game.state == 1 and game.main_ball.current_speed() > game.main_ball.speed * 1.25 and game.main_ball.bonus_damage == 1, "the launch can be a power hit too")
+	game = await open_stage(1)
+	Input.action_press("player_hit")
+	await frames(90)
+	Input.action_release("player_hit")
+	await frames(2)
+	var pace: float = game.main_ball.current_speed() / game.main_ball.speed
+	check(game.state == 1 and pace > 1.08 and pace < 1.16 and game.main_ball.bonus_damage == 0, "a launch held too long is a little faster (%.2f)" % pace)
 	for key in [KEY_SPACE, KEY_F]:
 		game = await open_stage(1)
 		for pressed in [true, false]:
@@ -3513,8 +3520,8 @@ func _check_touch() -> void:
 	await frames(30)
 	check(player.velocity.x > 200.0, "sliding back turns around")
 	await _finger(1, swing)
-	await frames(45)
-	check(player.is_power_ready() and touch._get_share("swing") > 0.7 and player._cooldown_left == 0.0, "holding the big button fills it, while the robot moves")
+	await frames(38)
+	check(player.is_power_ready() and touch._get_share("swing") > 0.56 and player._cooldown_left == 0.0, "holding the big button fills it, while the robot moves")
 	await _finger(1, swing, false)
 	check(player._cooldown_left > 0.0 and player._powered, "lifting the finger on gold swings with power")
 	await _finger(0, pad.get_center(), false)
