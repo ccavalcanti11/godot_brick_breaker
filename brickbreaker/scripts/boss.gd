@@ -2,10 +2,11 @@ extends "res://scripts/boss_base.gd"
 ## The Crusher. It slides along the top, and its fight has three phases:
 ## Until the launch it hides above the ceiling with only its jaw showing. Then it drops into the room.
 ##   1. It throws junk aimed at the robot.
-##   2. It stops and slams its jaw into the floor below it (see boss_press.gd). Until the jaw is
+##   2. It slides over the robot, stops and slams its jaw into the floor (see boss_press.gd). Until the jaw is
 ##      back, the ball hurts it twice as much.
 ##   3. It takes turns: two pieces of junk at once, and then a slam. It moves fastest here.
 ## Attacks wait when they would land together with the ball. Its eyes turn to the robot before each one.
+## Its body breaks a little more in each phase, and in the last one it has lost an eye.
 
 signal slammed(at: Vector2)
 signal open_hit # The ball struck it while the jaw was out
@@ -13,6 +14,10 @@ signal open_hit # The ball struck it while the jaw was out
 const JunkScene = preload("res://scenes/BossJunk.tscn")
 const JUNK_SPEED := 150.0 # As in BossJunk.tscn
 const PressScene = preload("res://scenes/BossPress.tscn")
+const BODIES := [preload("res://assets/sprites/boss_crusher.png"), preload("res://assets/sprites/boss_crusher_cracked.png"),
+	preload("res://assets/sprites/boss_crusher_broken.png")] # In each phase
+const JAWS := [preload("res://assets/sprites/boss_press.png"), preload("res://assets/sprites/boss_press_cracked.png"),
+	preload("res://assets/sprites/boss_press_broken.png")]
 const MOUTH := Vector2(0, 98)
 const MIDDLE := Vector2(0, 48)
 const PIECE := 25 # Size of the squares it breaks into
@@ -26,6 +31,7 @@ const EYES := [Rect2(38, 30, 13, 11), Rect2(76, 30, 13, 11)] # The lit part of e
 const SOCKET := Color("2a1020")
 const GAZE := Vector2(3, 2) # Most pixels its eyes move to a side, and down
 const GAZE_SPEED := 40.0
+const AIMED := 6.0 # Close enough to be over the robot, in pixels
 
 @export var speed := 45.0
 @export var travel := 128.0 # How far it goes to each side of the middle
@@ -35,6 +41,7 @@ const GAZE_SPEED := 40.0
 @export var angry_attack_factor := 2.0 # Throws this much more often in the last phase
 @export var angry_slam_delay := 1.2 # Seconds from the junk to the next slam's warning, in the last phase
 @export var slam_interval := 0.6 # Seconds from the end of a slam to the next warning
+@export var aim_time := 0.6 # Most seconds a slam waits for it to get over the robot
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
 @export var hidden_part := 74.0 # Pixels of it above the ceiling before the launch
 @export var lurk_speed := 32.0 # How fast its jaw sinks into view during the warning
@@ -109,18 +116,20 @@ func _show_hit() -> void:
 func _on_phase_started() -> void:
 	_attack_in = slam_interval if phase == SLAM_PHASE else attack_interval / angry_attack_factor
 	_slams_next = phase == SLAM_PHASE
+	_sprite.texture = BODIES[phase]
+	_throw_particles(MIDDLE, Vector2(40, 30), 16) # The bits that break off
 	var start := _sprite.position
 	var tween := create_tween()
 	for i in 10:
 		tween.tween_property(_sprite, "position", start + Vector2(randf_range(-3, 3), randf_range(-2, 2)), phase_pause / 11.0)
 	tween.tween_property(_sprite, "position", start, phase_pause / 11.0)
 
-## Its eyes follow the robot from just before a warning until the attack starts. During a slam they look down.
+## Its eyes follow the robot from just before a warning until the attack starts, and all the way to a slam. During a slam they look down.
 func _look(delta: float) -> void:
 	var wanted := Vector2.ZERO
 	if is_open():
 		wanted = Vector2(0, GAZE.y)
-	elif active and has_arrived() and _pause_left <= 0.0 and _attack_in < look_time + (0.0 if _slams_next else warning_time):
+	elif active and has_arrived() and _pause_left <= 0.0 and (_slams_next or _attack_in < look_time + warning_time):
 		wanted = Vector2(clampf((_get_robot().global_position.x - global_position.x) / 30.0, -1.0, 1.0) * GAZE.x, GAZE.y)
 	_gaze = _gaze.move_toward(wanted, GAZE_SPEED * delta)
 	_eyes.visible = has_arrived()
@@ -128,9 +137,10 @@ func _look(delta: float) -> void:
 
 func _draw_eyes() -> void:
 	var frame := Vector2(_sprite.frame * _sprite.texture.get_width() / float(_sprite.hframes), 0)
-	for eye: Rect2 in EYES:
+	var working := EYES.slice(0, 1) if is_angry() else EYES # The other one is broken in the last phase
+	for eye: Rect2 in working:
 		_eyes.draw_rect(Rect2(eye.position + _sprite.offset, eye.size), SOCKET)
-	for eye: Rect2 in EYES:
+	for eye: Rect2 in working:
 		_eyes.draw_texture_rect_region(_sprite.texture, Rect2(eye.position + _sprite.offset + _gaze.round(), eye.size), Rect2(eye.position + frame, eye.size))
 
 func _color() -> Color:
@@ -152,16 +162,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_open():
 		return # It stands still while its jaw is out
-	position.x += _direction * speed * phase_speeds[phase] * delta
-	if absf(position.x - _middle) >= travel:
-		position.x = _middle + _direction * travel
-		_direction = -_direction
+	_move(speed * phase_speeds[phase] * delta)
 
 	var warning := 0.0 if _slams_next else warning_time
 	_attack_in = _put_off(_attack_in - warning) + warning - delta
 	if _slams_next:
 		_sprite.frame = 0
-		if _attack_in <= 0.0:
+		if _attack_in <= 0.0 and _calm_left <= 0.0 and (_attack_in <= -aim_time or absf(_get_slam_place() - position.x) <= AIMED):
 			_slams_next = phase == SLAM_PHASE
 			_attack_in = slam_interval if _slams_next else attack_interval / angry_attack_factor
 			_slam()
@@ -172,6 +179,23 @@ func _physics_process(delta: float) -> void:
 		_attack_in = angry_slam_delay if _slams_next else attack_interval
 		_drop_junk()
 
+## From side to side, but before a slam it goes to the robot and stays over it (rule X31).
+func _move(step: float) -> void:
+	if _slams_next:
+		var way := _get_slam_place() - position.x
+		if absf(way) > 1.0:
+			_direction = signf(way)
+		position.x = move_toward(position.x, _get_slam_place(), step)
+		return
+	position.x += _direction * step
+	if absf(position.x - _middle) >= travel:
+		position.x = _middle + _direction * travel
+		_direction = -_direction
+
+## Over the robot, or as close as it can get
+func _get_slam_place() -> float:
+	return clampf(_get_robot().global_position.x, _middle - travel, _middle + travel)
+
 func _get_junk_time() -> float:
 	return (_get_robot().global_position.y - BAT_HEIGHT - global_position.y - MOUTH.y) / JUNK_SPEED
 
@@ -179,6 +203,7 @@ func _slam() -> void:
 	_press = PressScene.instantiate()
 	_press.boss = self
 	_press.floor_y = _get_robot().global_position.y
+	_press.get_node("Sprite2D").texture = JAWS[phase]
 	_press.landed.connect(slammed.emit)
 	_press.tree_exiting.connect(func(): _sprite.frame = 0)
 	_sprite.frame = NO_JAW_FRAME

@@ -228,6 +228,7 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `angry_attack_factor` | 2 | Throws this much more often in the last phase |
 | `slam_interval` | 0.6 | Seconds from the end of a slam to the next warning, in the second phase |
 | `angry_slam_delay` | 1.2 | Seconds from the junk to the next slam's warning, in the last phase |
+| `aim_time` | 0.6 | It slides over the robot before a slam. This is the most extra time, in seconds, that the slam waits for it to get there |
 | `open_damage` | 2 | Multiplies the ball's damage while the jaw is out |
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
 | `death_blasts` | 5 | Small blasts before it bursts into pieces |
@@ -266,6 +267,9 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 
 With the faster last two phases, at 160 fights each: heavy hammer and brass plating 129 (132 before), spiked bat and
 scrap plating 60 (58 before). With its eyes on the robot and the waits: 133 and 64.
+With the slam aimed at the robot: 131 and 70.
+
+`BODIES` and `JAWS` in `scripts/boss.gd` are its drawings for each phase: whole, cracked and broken.
 
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).

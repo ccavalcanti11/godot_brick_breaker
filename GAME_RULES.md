@@ -431,11 +431,11 @@ both tables before drawing or building anything for a new world, and put them in
 | Point | The Crusher | The Pipe Snake |
 |---|---|---|
 | Shape, filled in with black | A tall block with a wide jaw | A long chain of pipes with a head, on two rows |
-| How it moves | Side to side, faster in each phase, and stops to slam | One way only: into the wall, and out of it on the other row |
+| How it moves | Side to side, faster in each phase. Before a slam it slides over the robot and stops | One way only: into the wall, and out of it on the other row |
 | How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, unless the Crusher maul breaks the steel below. At the end it wears frost, steel and thick ice below at once, until its freezer breaks |
 | How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
-| How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
+| How it changes as it loses | Its body cracks and then breaks: a dead eye, bare wires and a torn jaw. It gets faster and angrier | Loses pieces of its tail, so it is shorter and faster |
 
 The [boss design guide][bosses] has a longer sheet, with the boss's idea, character, attacks, answers and thinking (X18 to X40).
 
@@ -511,8 +511,6 @@ Fix these when work reaches them. Do not copy them into new content.
 | The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
-| The Crusher slams wherever it is, instead of moving over the robot first | X31 |
-| The Crusher shows its damage only with a red tint in the last phase | X40 |
 | The strongest weapons end a phase before each attack has shown twice | X20 |
 | The bot beats the Pipe Snake with the Heated bat in only 83 of 160 fights | Balance targets |
 
@@ -551,6 +549,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The Crusher slides over the robot before it slams, and its body shows the damage in each phase (X31, X40) |
 | 2026-12-31 | No exceptions to X37: the Crusher maul stays weak against the Pipe Snake, instead of also breaking its thick ice |
 | 2026-12-31 | The boss rules X18 to X40 are approved |
 | 2026-12-31 | The Pipe Snake's last phase takes turns between breath and icicles, and the hammer gets stronger against it at the same time |
