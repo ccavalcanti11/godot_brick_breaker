@@ -10,6 +10,7 @@ signal plate_cracked(at: Vector2) # A heavy weapon broke it, so its next hit goe
 
 const Settings = preload("res://scripts/settings.gd")
 const FROST_POINTS := 50
+const PLATE_BLAST := 2 # Damage a blast needs to break a brick through its whole plate
 
 @export var health := 1
 @export var points := 100
@@ -59,13 +60,13 @@ func count_drawings() -> int:
 func set_drawing(index: int) -> void:
 	_sprite.frame_coords.y = index
 
-## Does the plate stop a ball that comes from this side? `normal` points from the brick to the ball.
+## Does the plate stop a ball that comes from this side? A cracked one stops nothing. `normal` points from the brick to the ball.
 func is_shielded(normal: Vector2) -> bool:
-	return plated and normal.y > 0.7
+	return plated and not plate_cracked_open and normal.y > 0.7
 
 ## `normal` points from the brick to the ball. A whole plate stops even the heaviest weapon once.
 func can_be_pierced(power: int, normal := Vector2.ZERO) -> bool:
-	if is_shielded(normal) and not plate_cracked_open:
+	if is_shielded(normal):
 		return false
 	return breakable and not frosted and pierce_power >= 0 and power >= pierce_power
 
@@ -121,15 +122,26 @@ func resist() -> void:
 ## The plate takes a ball from below. Only a weapon with enough `brick_power` cracks it. Returns true if it did.
 func deflect(power := 0) -> bool:
 	_flash()
-	if plate_cracked_open or power < pierce_power:
+	if power < pierce_power:
 		Sfx.play("clank")
 		plate_held.emit(global_position)
 		return false
+	_crack_plate()
+	return true
+
+func _crack_plate() -> void:
 	plate_cracked_open = true
 	_sprite.texture = cracked_texture
 	Sfx.play("crack")
 	plate_cracked.emit(global_position + Vector2(0, 8))
-	return true
+
+## An explosion hurts from every side at once. A weak one only cracks a steel plate.
+func blast(damage: int) -> void:
+	if plated and not plate_cracked_open and damage < PLATE_BLAST and health > 0:
+		_flash()
+		_crack_plate()
+	else:
+		hit(damage)
 
 ## Breaks the brick at once, with its frost.
 func smash() -> void:

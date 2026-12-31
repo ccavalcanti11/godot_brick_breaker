@@ -19,6 +19,7 @@ const HeartTexture = preload("res://assets/sprites/heart.png")
 ## Where the panels go with touch: all along the left edge, since the thumbs need the lower half
 const TOUCH_PLACES := {"LivesLabel": 8.0, "Hearts": 24.0, "WeaponLabel": 40.0, "LevelLabel": 56.0, "ExpBar": 70.0, "NoExpLabel": 68.0, "ScoreLabel": 82.0}
 const LARGE_LIFT := 6.0 # Large letters start this much lower in their line
+const LARGE_GAP := -6 # Between the lines of the material counters
 const TOUCH_MARGIN := 8.0
 const TOUCH_MATERIALS_WIDTH := 104.0
 const UNLOCK_GAP := 6.0 # Between the material counters and the note about new gear
@@ -38,6 +39,7 @@ var _unlock # The note about new gear, while it shows
 @onready var weapon_label: Label = $WeaponLabel
 @onready var _quick_slots: Control = $QuickSlots
 @onready var _materials: GridContainer = $Materials
+@onready var _material_gap := _materials.get_theme_constant("v_separation")
 @onready var _hearts: Node2D = $Hearts
 @onready var _banner: Label = $Banner
 @onready var _boss_bar: ColorRect = $BossBar
@@ -73,6 +75,7 @@ func fit_screen() -> void:
 	if touching:
 		for panel in TOUCH_PLACES:
 			get_node(panel).position = Vector2(area.position.x + TOUCH_MARGIN, TOUCH_PLACES[panel])
+	_materials.add_theme_constant_override("v_separation", LARGE_GAP if Settings.large_text else _material_gap)
 	if Settings.large_text:
 		for panel in _places:
 			if get_node(panel) is Label:

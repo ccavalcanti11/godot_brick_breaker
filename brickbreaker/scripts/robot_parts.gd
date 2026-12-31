@@ -51,6 +51,10 @@ const BASE := {
 	"dash": 0, # 1 if the robot can dash
 	"special_time": 1.0, # Multiplies how long a special lasts
 	"parry_damage": 1, # Damage a parry adds to the next hit
+	"explosive_ball": 0, # 1 if this special ball is upgraded (see items.gd)
+	"saw_ball": 0,
+	"sniper_ball": 0,
+	"thermal_ball": 0,
 }
 
 ## Each item lists only the stats it changes. Its place in the list is also its sprite frame.

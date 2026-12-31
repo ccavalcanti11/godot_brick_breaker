@@ -44,6 +44,8 @@ func _draw_board() -> void:
 	Kit.write(_board, Vector2(SIZE.x / 2.0, 290), "You keep what you found", Kit.HELP, Kit.SENTENCE, Kit.CENTER)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action("ui_accept"):
+		return # Enter pauses too, but here it presses a button
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_on_resume_button_pressed()

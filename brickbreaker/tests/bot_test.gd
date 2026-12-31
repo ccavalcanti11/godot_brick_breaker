@@ -14,6 +14,10 @@ extends SceneTree
 
 const Skills = preload("res://scripts/skills.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
+const Settings = preload("res://scripts/settings.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
+const Card = preload("res://scripts/menu_card.gd")
+const GearArt = preload("res://scripts/gear_art.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
@@ -36,6 +40,9 @@ func _initialize() -> void:
 	Inventory.clear()
 	Skills.clear()
 	Items.clear()
+	Settings.clear()
+	Kit.apply_text_size()
+	root.get_node("Sfx").refresh_volume()
 	_equip()
 	if args.size() == 2 and args[0] == "only": # One check by its name, such as: only touch
 		await call("_check_" + args[1])
@@ -73,7 +80,10 @@ func _initialize() -> void:
 		await _check_special_ends_with_the_ball()
 		await _check_parts()
 		await _check_robot_screen()
+		_check_menu_texts()
+		_check_stage_finds()
 		await _check_menu_keys()
+		await _check_settings()
 		await _check_pause()
 		await _check_game_over_and_retry()
 		await _check_stage_clear()
@@ -408,19 +418,117 @@ func _check_parts() -> void:
 func _check_robot_screen() -> void:
 	for item in ["head/1", "head/2", "arms/1"]:
 		Inventory.crafted[item] = -1
-	change_scene_to_file("res://scenes/RobotScreen.tscn")
+	gm.open_workshop("head/1")
 	await frames(5)
-	await send_action("ui_down")
-	await send_action("ui_down")
+	check(_focused() == "Card1" and parts.equipped["head"] == 0, "the workshop opens at the asked card, and looking at it changes nothing")
+	await send_action("ui_accept")
+	check(parts.equipped["head"] == 1 and current_scene._cards[1].state == Card.State.WEARING, "accept puts on what the player owns")
 	await send_action("ui_right")
-	check(parts.equipped["head"] == 1, "right picks the next part")
-	await send_action("ui_left")
-	await send_action("ui_left")
-	check(parts.equipped["head"] == 2, "left goes back and wraps around")
+	await send_action("ui_accept")
+	check(parts.equipped["head"] == 2, "right goes to the next card")
+	for i in 3:
+		await send_action("ui_left")
+	check(_focused() == "HeadButton", "left of the first card is its slot (%s)" % _focused())
 	await send_action("ui_down")
+	await send_action("ui_down")
+	await send_action("ui_accept")
 	await send_action("ui_right")
-	check(parts.equipped["arms"] == 1, "down moves to the next slot")
+	await send_action("ui_accept")
+	check(parts.equipped["arms"] == 1, "down goes to the next slots, and accept to the cards")
 	_equip()
+	Inventory.clear()
+
+## Every text of the menus stays inside its plate in both text sizes, and every piece of gear has a picture.
+func _check_menu_texts() -> void:
+	for large in [false, true]:
+		Settings.large_text = large
+		var too_long := []
+		var measure := func(text: String, room: float, style: int) -> void:
+			if Kit.get_width(text, style) > room:
+				too_long.append(text)
+		for slot in parts.SLOTS + Items.SLOTS:
+			var options: Array = Items.ITEMS[slot] if slot in Items.SLOTS else parts.PARTS[slot]
+			for option in options:
+				for version in [option, option.merged(option.get("upgrade", {}), true)]:
+					var lines: PackedStringArray = version["info"].split("\n")
+					check(lines.size() <= 3, "%s has at most 3 lines" % option["name"])
+					for line in lines:
+						measure.call(line, 252.0 if option.has("upgrade") else 350.0, Kit.SENTENCE)
+				measure.call(option["name"].to_upper(), 270.0, Kit.TITLE)
+		for branch in Skills.TREE:
+			for skill in Skills.TREE[branch]:
+				measure.call(skill["name"].to_upper(), 110.0, Kit.SMALL)
+				measure.call(Controls.fill(skill["info"]), 412.0, Kit.SENTENCE)
+		var stages: GDScript = load("res://scripts/level_select.gd")
+		for stage in stages.STAGE_INFO:
+			if Kit.split_lines(stages.STAGE_INFO[stage], 200.0).size() > 2:
+				too_long.append(stages.STAGE_INFO[stage])
+		check(too_long.is_empty(), "every text fits with %s letters %s" % ["large" if large else "normal", too_long])
+	Settings.clear()
+	var pictures := []
+	for slot in parts.SLOTS:
+		for index in parts.PARTS[slot].size():
+			if GearArt.get_picture(slot, index) == null:
+				pictures.append("%s/%d" % [slot, index])
+	check(pictures == ["back/0"], "every piece of gear has a picture %s" % [pictures])
+
+## The stage screen tells the truth about what can be found
+func _check_stage_finds() -> void:
+	var stages: GDScript = load("res://scripts/level_select.gd")
+	for stage in range(1, gm.STAGE_COUNT + 1):
+		var level: Node = load("res://scenes/levels/Level%d.tscn" % stage).instantiate()
+		var finds := {}
+		for letter in level.BRICKS:
+			var brick: Node = level.BRICKS[letter].instantiate()
+			if letter in level.layout.to_upper() and brick.drop != "":
+				finds[brick.drop] = true
+			brick.free()
+		level.free()
+		for material in Inventory.CHESTS[stage]:
+			finds[material] = true
+		finds.erase("gold")
+		if stage in gm.BOSS_STAGES: # Only what is special about them, since their bricks are of every kind
+			check(stages.FINDS[stage].all(func(material): return finds.has(material)), "boss stage %d gives %s" % [stage, stages.FINDS[stage]])
+		else:
+			check(stages.FINDS[stage].size() == finds.size() and stages.FINDS[stage].all(func(material): return finds.has(material)), "stage %d gives %s" % [stage, finds.keys()])
+
+func _check_settings() -> void:
+	Settings.clear()
+	gm.go_to_main_menu()
+	await frames(5)
+	await _press_key(KEY_S)
+	await _press_key(KEY_ENTER)
+	check(_focused() == "TextSizeButton" and not current_scene.get_node("Buttons").visible, "the title opens the settings")
+	await _press_key(KEY_D)
+	check(Settings.large_text and current_scene.get_theme_default_font() == Kit.Jersey, "right makes the text large at once")
+	await _press_key(KEY_ENTER)
+	check(not Settings.large_text and current_scene.get_theme_default_font() == Kit.Silkscreen, "accept changes it back")
+	await _press_key(KEY_S)
+	await _press_key(KEY_ENTER)
+	await _press_key(KEY_S)
+	await _press_key(KEY_ENTER)
+	check(not Settings.shake and not Settings.flashes and Settings.flash(Color(2.5, 2.5, 2.5)).r < 1.5, "shake and flashes can be turned off")
+	await _press_key(KEY_S)
+	await _press_key(KEY_A)
+	await _press_key(KEY_A)
+	check(Settings.volume == 8 and root.get_node("Sfx")._players[0].volume_db < root.get_node("Sfx").effects_volume_db, "left turns the sound down")
+	await _press_key(KEY_ESCAPE)
+	check(_focused() == "SettingsButton" and current_scene.name == "MainMenu", "Esc closes only the settings")
+	var game := await open_stage(1)
+	game._shake = 5.0
+	await frames(2)
+	check(game.camera.offset == Vector2.ZERO, "without shake the camera stands still")
+	await send_action("pause")
+	for i in 2:
+		await _press_key(KEY_S)
+	await _press_key(KEY_ENTER)
+	check(_focused() == "TextSizeButton", "pause opens the same settings")
+	await send_action("pause")
+	check(paused and _focused() == "SettingsButton", "and stays open when they close")
+	await _press_key(KEY_ESCAPE)
+	Settings.clear()
+	Kit.apply_text_size()
+	root.get_node("Sfx").refresh_volume()
 
 ## Presses a real key and returns the name of the highlighted button
 func _press_key(key: Key) -> String:
@@ -445,42 +553,43 @@ func _check_menu_keys() -> void:
 	change_scene_to_file("res://scenes/MainMenu.tscn")
 	await frames(5)
 	await _check_keys("main menu", [KEY_DOWN, KEY_S, KEY_DOWN, KEY_W],
-		["RobotButton", "QuitButton", "StartButton", "QuitButton"])
+		["SettingsButton", "QuitButton", "PlayButton", "QuitButton"])
 	root.gui_release_focus()
-	await _check_keys("main menu without a highlight", [KEY_DOWN], ["StartButton"])
+	await _check_keys("main menu without a highlight", [KEY_DOWN], ["PlayButton"])
+	Inventory.clear()
 	Inventory.stages_cleared = 1
 	await _press_key(KEY_ENTER)
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "Enter opens the highlighted menu")
-	await _check_keys("level select", [KEY_A, KEY_RIGHT, KEY_S, KEY_S],
-		["Level1Button", "Level2Button", "WorkshopButton", "BackButton"])
+	await _check_keys("level select", [KEY_A, KEY_RIGHT, KEY_D, KEY_A, KEY_A, KEY_A],
+		["Level1Button", "Level2Button", "PlayButton", "Level2Button", "Level1Button", "Level1Button"])
+	for step in [[KEY_E, "RobotScreen"], [KEY_E, "SkillScreen"], [KEY_E, "LevelSelect"], [KEY_Q, "SkillScreen"], [KEY_Q, "RobotScreen"]]:
+		await _press_key(step[0])
+		await frames(5)
+		check(current_scene.name == step[1], "Q and E change the tab (%s)" % current_scene.name)
+	current_scene.get_node("WeaponButton").grab_focus()
+	await _check_keys("workshop", [KEY_S, KEY_S, KEY_S, KEY_D, KEY_D, KEY_W, KEY_W, KEY_D, KEY_S],
+		["Weapon2Button", "Weapon3Button", "BallButton", "RackButton", "LegsButton", "ArmsButton", "ArmourButton", "Card0", "Card0"])
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
-	check(current_scene.name == "MainMenu", "Esc goes back from level select")
-	gm.open_workshop()
-	await frames(5)
-	await _check_keys("workshop", [KEY_S, KEY_S, KEY_D, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S, KEY_S],
-		["ArmourButton", "HeadButton", "HeadButton", "ArmsButton", "LegsButton", "CoreButton", "RackButton", "BallButton", "RepairButton", "BackButton", "WeaponButton"])
-	check(parts.equipped["head"] == 1, "D changes the part")
-	_equip()
+	check(current_scene.name == "LevelSelect" and _focused() == "Level1Button", "Esc goes back to the stages, where the player left them")
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
-	check(current_scene.name == "MainMenu", "Esc goes back from the workshop")
+	check(current_scene.name == "MainMenu", "and then to the title")
 	var game := await open_stage(1)
-	await _check_keys("pause menu", [KEY_ESCAPE, KEY_S, KEY_S, KEY_W], ["ResumeButton", "MainMenuButton", "ResumeButton", "MainMenuButton"])
+	await _check_keys("pause menu", [KEY_ESCAPE, KEY_S, KEY_S, KEY_S, KEY_S, KEY_W], ["ResumeButton", "RetryButton", "SettingsButton", "LeaveButton", "ResumeButton", "LeaveButton"])
 	await _press_key(KEY_ESCAPE)
 	check(not paused, "Esc closes the pause menu")
 	game._end_stage(true)
 	await frames(40)
-	await _check_keys("results", [KEY_S, KEY_S, KEY_S], ["RetryButton", "WorkshopButton", "SkillsButton"])
-	await _press_key(KEY_S)
-	await _press_key(KEY_S)
+	await _check_keys("results", [KEY_S, KEY_D, KEY_D, KEY_D, KEY_W], ["WorkshopButton", "SkillsButton", "RetryButton", "StagesButton", "NextButton"])
 	await _press_key(KEY_ENTER)
 	await frames(5)
 	check(gm.current_level == 2 and current_scene.state == 0, "Enter starts the next stage")
 	current_scene._end_stage(false)
 	await frames(40)
-	await _check_keys("game over", [KEY_S, KEY_S, KEY_S], ["WorkshopButton", "SkillsButton", "StagesButton"])
+	check(_focused() == "RetryButton", "a lost stage offers another try first")
+	await _check_keys("game over", [KEY_S, KEY_D, KEY_D], ["WorkshopButton", "SkillsButton", "StagesButton"])
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "Esc leaves the game over screen")
@@ -533,9 +642,13 @@ func _check_pause() -> void:
 	await send_action("pause")
 	check(not paused and not game.has_node("PauseMenu"), "pausing again resumes")
 	await send_action("pause")
-	game.get_node("PauseMenu")._on_main_menu_button_pressed()
+	game.get_node("PauseMenu/Board/RetryButton").pressed.emit()
 	await frames(5)
-	check(not paused and current_scene.name == "MainMenu", "the pause menu leads back to the main menu")
+	check(not paused and current_scene != game and current_scene.state == 0, "the pause menu starts the stage again")
+	await send_action("pause")
+	current_scene.get_node("PauseMenu/Board/LeaveButton").pressed.emit()
+	await frames(5)
+	check(not paused and current_scene.name == "LevelSelect", "and leads back to the stages")
 
 func _check_game_over_and_retry() -> void:
 	var game := await open_stage(2)
@@ -559,7 +672,7 @@ func _check_stage_clear() -> void:
 		await _open_chest(game)
 		check(game.state == 2 and gm.current_level == stage, "stage %d ends when its last brick breaks" % stage)
 		var result := game.get_node("StageResult")
-		check(result.get_node("Center/VBoxContainer/NextButton").visible, "stage %d offers the right next step" % stage)
+		check(result.has_node("Board/NextButton"), "stage %d offers the right next step" % stage)
 		if stage < 3:
 			result._on_next_button_pressed()
 			await frames(5)
@@ -899,30 +1012,32 @@ func _check_crafting() -> void:
 	check(parts.craft("weapon", 3) and parts.craft("armour", 1) and parts.craft("head", 1), "one pass pays for the hammer, scrap plating and visor, leaving %s" % Inventory.amounts)
 	_equip()
 	Inventory.clear()
-	gm.open_workshop()
+	gm.open_workshop("weapon/0")
 	await frames(5)
 	var held: Sprite2D = current_scene.get_node("RobotVisual/Held/Weapon")
-	var durability: Label = current_scene.get_node("Durability")
-	check(durability.text == "Durability: never breaks", "the workshop says the bat never breaks")
-	check(held.visible and held.frame == 0, "the robot in the workshop holds its weapon")
+	check(held.visible and held.frame == 0 and current_scene.get_node("ActionButton").text == "EQUIPPED", "the robot in the workshop holds its weapon")
 	await _press_key(KEY_D)
 	check(held.frame == 1, "the robot holds the weapon the player is looking at")
-	check(durability.text == "Durability: 50 hits when new", "it says how long a weapon lasts before crafting it")
 	await _press_key(KEY_ENTER)
-	check(parts.equipped["weapon"] == 0, "crafting needs enough materials")
+	check(parts.equipped["weapon"] == 0 and _focused() == "Card1", "crafting needs enough materials")
 	Inventory.amounts = {"scrap": 30, "gold": 20}
+	current_scene._refresh()
+	await _press_key(KEY_ENTER)
+	check(parts.equipped["weapon"] == 0 and _focused() == "ActionButton", "accept on a card with a price only leads to its button (rule U12)")
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 1 and Inventory.amount("scrap") == 5 and Inventory.amount("gold") == 0, "crafting pays the cost and equips the weapon")
-	check(durability.text == "Durability: 50 / 50 hits", "a crafted weapon starts with all its hits")
+	check(current_scene.details["wear"] == 1.0 and current_scene.details["act"] == "more" and _focused() == "Card1", "a crafted weapon starts with all its hits")
 	Inventory.crafted["weapon/1"] = 10
 	current_scene._refresh()
-	var bar: ColorRect = current_scene.get_node("DurabilityBar")
-	check(durability.text == "Durability: 10 / 50 hits" and is_equal_approx(bar.get_node("Fill").size.x, (bar.size.x - 2.0) / 5.0), "a worn weapon shows the hits it has left")
+	check(current_scene.details["wear"] == 0.2 and current_scene.details["act"] == "repair", "a worn weapon shows the hits it has left and offers a repair")
 	Inventory.crafted["weapon/1"] = 0
 	parts.hold_first_weapon()
+	Inventory.amounts = {"scrap": 1, "gold": 5}
 	current_scene._refresh()
-	check(durability.text == "Durability: broken" and not parts.can_craft("weapon", 1), "a broken weapon says so, and a repair needs materials")
+	check(current_scene.details["note"] == "You need 7 more scrap" and current_scene.get_node("ActionButton").disabled, "a repair says what is missing (%s)" % current_scene.details["note"])
 	Inventory.amounts = {"scrap": 8, "gold": 5}
+	current_scene._refresh()
+	await _press_key(KEY_ENTER)
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 1 and parts.get_uses("weapon", 1) == 50 and Inventory.amount("scrap") == 0, "repairing costs less than a new one and equips it")
 	check(not parts.can_craft("weapon", 1), "a weapon like new cannot be repaired")
@@ -1042,13 +1157,20 @@ func _check_loadout() -> void:
 		check(parts.craft_weapon(parts.get_new_copy(1), 0), "spiked bat %d can be crafted" % (i + 1))
 	check(parts.loadout == ["weapon/1/3", "weapon/1", "weapon/1/2"], "a new weapon moves the one it replaces to a free place %s" % [parts.loadout])
 	check(parts.get_new_copy(1) == "", "three of a kind is the most")
-	check(parts.get_choices(0) == ["", "weapon/1/3", "weapon/2", "weapon/3", "weapon/4"], "a place offers no weapon carried in another %s" % [parts.get_choices(0)])
+	check(parts.get_offer(0, 1) == {"key": "weapon/1/3", "act": ""} and parts.get_offer(0, 0) == {"key": "", "act": "equip"}, "with the most of a kind there is nothing left to make")
+	parts.carry_weapon(0, "")
+	parts.loadout[2] = ""
+	check(parts.get_offer(0, 1) == {"key": "weapon/1/2", "act": "equip"}, "a place offers one that is not carried in another %s" % [parts.get_offer(0, 1)])
+	Inventory.crafted["weapon/1/2"] = 0
+	check(parts.get_offer(0, 1) == {"key": "weapon/1/3", "act": "equip"}, "and the one with the most hits left")
+	Inventory.crafted["weapon/1/2"] = 50
+	parts.loadout.assign(["weapon/1/3", "weapon/1", "weapon/1/2"])
 	Skills.clear()
 	parts.equip("back", 0)
-	check(parts.get_usable_places() == [0] and "weapon/1" in parts.get_choices(0), "without the extra slots, their weapons can go in the one that is left")
+	check(parts.get_usable_places() == [0] and parts.get_offer(0, 1)["act"] == "", "without the extra slots, their weapons can go in the one that is left")
 	Inventory.amounts = {"scrap": 200, "crystal": 50, "brass": 14, "gold": 200}
 	parts.craft_weapon("weapon/3", 0)
-	check(parts.loadout == ["weapon/3", "weapon/1", "weapon/1/2"] and "weapon/1/3" in parts.get_choices(0), "with one slot, a new weapon puts the other one away and it can be picked again")
+	check(parts.loadout == ["weapon/3", "weapon/1", "weapon/1/2"] and parts.get_offer(0, 1)["act"] == "equip", "with one slot, a new weapon puts the other one away and it can be picked again")
 	Inventory.crafted["weapon/3"] = 1
 	check(parts.wear_weapon() and parts.get_held() == "", "with one slot, the starting bat takes over from a broken weapon")
 	_equip()
@@ -1072,15 +1194,20 @@ func _check_slots() -> void:
 	Inventory.amounts = {"scrap": 15, "crystal": 8, "gold": 25}
 	gm.open_workshop()
 	await frames(5)
-	var third: Button = current_scene.get_node("Rows/Weapon3Button")
-	check(not third.visible, "the workshop hides a slot the player does not have")
-	for i in 7:
-		await _press_key(KEY_S)
+	var third: Card = current_scene.get_node("Weapon3Button")
+	check(third.state == Card.State.LOCKED, "the workshop shows a slot the player does not have as locked")
+	third.grab_focus()
+	await frames(2)
+	check(current_scene._cards.is_empty() and "rack" in current_scene.details["note"], "and says how to get it (%s)" % current_scene.details["note"])
+	current_scene.get_node("RackButton").grab_focus()
+	await _press_key(KEY_ENTER)
 	await _press_key(KEY_D)
 	await _press_key(KEY_ENTER)
-	check(parts.get_slot_count() == 3 and third.visible, "crafting the weapon rack adds the third slot")
+	await _press_key(KEY_ENTER)
+	check(parts.get_slot_count() == 3 and third.state == Card.State.YOURS, "crafting the weapon rack adds the third slot")
 	await _press_key(KEY_A)
-	check(parts.get_slot_count() == 2 and not third.visible, "taking the rack off removes it")
+	await _press_key(KEY_ENTER)
+	check(parts.get_slot_count() == 2 and third.state == Card.State.LOCKED, "taking the rack off removes it")
 	_equip()
 	Skills.clear()
 	Inventory.clear()
@@ -1176,23 +1303,26 @@ func _check_swapping() -> void:
 func _check_weapon_rows() -> void:
 	_unlock_slots(3)
 	Inventory.amounts = {"scrap": 58, "gold": 45}
-	gm.open_workshop()
+	gm.open_workshop("weapon/1")
 	await frames(5)
-	await _press_key(KEY_D)
 	await _press_key(KEY_ENTER)
-	await _press_key(KEY_S)
-	var row: Button = current_scene.get_node("Rows/Weapon2Button")
+	await _press_key(KEY_ENTER)
+	current_scene.get_node("Weapon2Button").grab_focus()
+	await _press_key(KEY_ENTER)
 	await _press_key(KEY_D)
-	check(row.text == "weapon 2: < Spiked bat (one more) >", "the second row offers one more of the same (%s)" % row.text)
+	check(current_scene.get_node("ActionButton").text == "ONE MORE", "the second slot offers one more of the same")
+	await _press_key(KEY_ENTER)
 	await _press_key(KEY_ENTER)
 	check(parts.loadout == ["weapon/1", "weapon/1/2", ""] and Inventory.amounts == {"scrap": 8, "gold": 5}, "crafting it pays the full price and carries both")
 	Inventory.crafted["weapon/1/2"] = 0
 	current_scene._refresh()
-	check(current_scene.get_node("Durability").text == "Durability: broken", "each row shows its own durability")
+	check(current_scene.details["wear"] == 0.0 and current_scene.get_node("WeaponButton").wear == 1.0 and current_scene.details["count"] == 2, "each slot shows its own hits left")
 	await _press_key(KEY_ENTER)
-	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 50} and Inventory.amounts == {"scrap": 0, "gold": 0}, "a repair fixes the weapon of that row")
+	await _press_key(KEY_ENTER)
+	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 50} and Inventory.amounts == {"scrap": 0, "gold": 0}, "a repair fixes the weapon of that slot")
 	await _press_key(KEY_A)
-	check(parts.loadout == ["weapon/1", "", ""], "left puts the starting bat back")
+	await _press_key(KEY_ENTER)
+	check(parts.loadout == ["weapon/1", "", ""], "the first card puts the starting bat back")
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
 	_equip()
@@ -1218,11 +1348,10 @@ func _check_unlock_news() -> void:
 	_equip()
 	gm.go_to_main_menu()
 	await frames(5)
-	gm.open_workshop()
+	gm.open_workshop("weapon/1")
 	await frames(5)
-	await _press_key(KEY_D)
-	check(current_scene.get_node("Action").text == "Locked: find scrap in stage 1", "a locked weapon says what to find (%s)" % current_scene.get_node("Action").text)
-	check(not current_scene.get_node("Rows/WeaponButton/New").visible, "nothing is new before the first material")
+	check(current_scene.details["note"] == "Find scrap in stage 1" and current_scene.details["state"] == Card.State.LOCKED, "a locked weapon says what to find (%s)" % current_scene.details["note"])
+	check(not current_scene.get_node("WeaponButton").is_new and current_scene.get_node("TabBar").get_tag(1) == "", "nothing is new before the first material")
 	Inventory.amounts = {"scrap": 3, "gold": 3}
 	parts.find_unlocks()
 	Inventory.unlocked = {"weapon/1": true, "armour/1": true, "ball/explosive": true, "repair/patch": true}
@@ -1231,24 +1360,24 @@ func _check_unlock_news() -> void:
 	game._pick_up("scrap", Vector2(300, 200))
 	check(game.ui._unlock == null, "a material the player knows is no news")
 	game._pick_up("crystal", Vector2(300, 200))
-	check(is_instance_valid(game.ui._unlock) and "Long blade" in game.ui._unlock.get_child(0).text, "the first crystal tells of a new weapon during the stage")
+	check(is_instance_valid(game.ui._unlock) and game.ui._unlock._key == "weapon/2", "the first crystal tells of a new weapon during the stage")
 	game._end_stage(false)
 	var result := game.get_node("StageResult")
-	check(result._news._key == "weapon/2" and not result.get_node("Center").visible, "a lost stage shows the new weapon before the results")
+	check(result._news._key == "weapon/2" and not result.get_node("Board").visible, "a lost stage shows the new weapon before the results")
 	await send_action("ui_cancel")
 	check(is_instance_valid(result._news), "a button held from playing does not close it")
 	await frames(30)
 	await _press_key(KEY_ESCAPE)
 	await frames(3)
-	check(result.get_node("Center").visible and _focused() == "RetryButton", "closing it shows the results (%s)" % _focused())
-	check(result.get_node("Center/VBoxContainer/WorkshopButton").text == "WORKSHOP: NEW GEAR", "the workshop button says there is something new")
+	check(result.get_node("Board").visible and _focused() == "RetryButton", "closing it shows the results (%s)" % _focused())
+	check(result.get_node("Board/WorkshopButton/Tag").get_meta("text") == "NEW", "the workshop button says there is something new")
 	gm.go_to_stage_select()
 	await frames(5)
-	check(current_scene.get_node("WorkshopButton").text == "WORKSHOP: NEW GEAR", "so do the stages")
+	check(current_scene.get_node("TabBar").get_tag(1) == "NEW", "so does the tab of the stages")
 	gm.open_workshop("weapon/2")
 	await frames(5)
-	check(current_scene._shown["weapon"] == "weapon/2" and current_scene.get_node("Action").text.begins_with("NEW! "), "the workshop opens at the new weapon")
-	check(not current_scene.get_node("Rows/WeaponButton/New").visible and current_scene.get_node("Rows/HeadButton/New").visible, "a row is marked as new until the player has looked")
+	check(_focused() == "Card2" and current_scene.details["key"] == "weapon/2" and current_scene.details["is_new"], "the workshop opens at the new weapon")
+	check(not current_scene.get_node("WeaponButton").is_new and current_scene.get_node("HeadButton").is_new, "a slot is marked as new until the player has looked")
 	Inventory.unlocked = {}
 	parts._skip_old_news()
 	check(not parts.has_news() and Inventory.unlocked["weapon/2"], "an old save has no old news")
@@ -1352,7 +1481,7 @@ func _check_boss() -> void:
 	await _open_chest(game)
 	check(game.chest._sprite.texture.resource_path.ends_with("boss_chest.png"), "the boss leaves its own chest")
 	check(get_nodes_in_group("boss_piece").is_empty(), "the pieces are gone by then")
-	check(game.get_node("StageResult")._title.text == "BOSS DEFEATED!", "the results say so")
+	check(game.get_node("StageResult").title == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
 
 ## A boss stops the damage at the end of each phase
@@ -1694,18 +1823,18 @@ func _check_world_2() -> void:
 	Inventory.stages_cleared = 3
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
-	check(not current_scene.get_node("Stages2").visible and not "ice" in Inventory.known_materials(), "World 2 and its ice stay hidden before the boss is beaten")
+	check(current_scene.get_node("Level5Button").disabled and not "ice" in Inventory.known_materials(), "World 2 is locked before the boss is beaten")
 	Inventory.stages_cleared = 4
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
-	check(current_scene.get_node("Stages2").visible and _focused() == "Level5Button" and "ice" in Inventory.known_materials() and not "cobalt" in Inventory.known_materials(), "beating the boss opens stage 5")
-	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_S], ["Level1Button", "Level5Button", "WorkshopButton"])
+	check(_focused() == "Level5Button" and "ice" in Inventory.known_materials() and not "cobalt" in Inventory.known_materials(), "beating the boss opens stage 5")
+	check(current_scene.get_unlocks(5).has("weapon/5") and not current_scene.get_unlocks(5).has("weapon/4"), "the plate says which gear its ice unlocks %s" % [current_scene.get_unlocks(5)])
+	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_A], ["Level1Button", "Level5Button", "Level4Button"])
 	Inventory.clear()
 	var game := await open_stage(4)
 	game._end_stage(true)
 	await frames(30)
-	var box := game.get_node("StageResult/Center/VBoxContainer")
-	check(box.get_node("Title").text == "BOSS DEFEATED!" and box.get_node("NextButton").visible and _focused() == "NextButton", "the boss's results lead on to World 2")
+	check(game.get_node("StageResult").title == "BOSS DEFEATED!" and _focused() == "NextButton", "the boss's results lead on to World 2")
 	game.get_node("StageResult")._on_next_button_pressed()
 	await frames(5)
 	game = current_scene
@@ -1717,7 +1846,7 @@ func _check_world_2() -> void:
 	await frames(3)
 	check(game.found.get("ice", 0) == ice.size() and Inventory.amount("ice") == ice.size() + 5, "every ice brick gives ice, and the chest adds 5 (%d)" % Inventory.amount("ice"))
 	await _open_chest(game)
-	check(game.get_node("StageResult/Center/VBoxContainer/Title").text == "STAGE CLEAR!" and game.get_node("StageResult/Center/VBoxContainer/NextButton").visible and "cobalt" in Inventory.known_materials(), "stage 5 leads on to stage 6 and its cobalt")
+	check(game.get_node("StageResult").title == "STAGE CLEAR!" and game.has_node("StageResult/Board/NextButton") and "cobalt" in Inventory.known_materials(), "stage 5 leads on to stage 6 and its cobalt")
 	Skills.clear()
 	Items.clear()
 	Inventory.clear()
@@ -1725,9 +1854,10 @@ func _check_world_2() -> void:
 ## What the player can make from ice: a bat that melts frost, and a ball that melts a wide circle of it
 func _check_ice_gear() -> void:
 	Items.clear()
-	check("weapon/5" not in parts.get_choices(0) and Items.get_next("ball", 2, 1) == 0 and Items.get_next("ball", 0, -1) == 2, "the workshop hides ice gear before World 2 opens")
+	gm.open_workshop("ball/thermal")
+	await frames(5)
+	check(current_scene.details["note"] == "Find ice in stage 5" and not current_scene.get_node("UpgradeButton").visible, "the workshop says where to find ice, and keeps its skill for later")
 	Inventory.stages_cleared = 4
-	check("weapon/5" in parts.get_choices(0) and Items.get_next("ball", 2, 1) == 3, "and offers it afterwards")
 	Inventory.amounts = {"ice": 51, "crystal": 10, "scrap": 4, "gold": 44}
 	Items.select("ball", 3)
 	check(parts.craft("weapon", 5) and Items.craft(Items.get_selected("ball")) and Inventory.amounts.values().all(func(left): return left == 0), "ice pays for both %s" % Inventory.amounts)
@@ -1774,7 +1904,22 @@ func _check_ice_gear() -> void:
 	while not ball.item.is_empty():
 		await physics_frame
 	await frames(1)
-	check(near.size() == 4 and near.all(func(brick): return not brick.frosted) and game.level.bricks_left == before, "it melts the frost around its first hit and breaks nothing (%d)" % near.size())
+	var close: Array = near.filter(func(brick): return brick.position.distance_to(target.position) <= 34.0)
+	check(close.size() < near.size() and close.all(func(brick): return not brick.frosted) and near.all(func(brick): return brick.frosted or brick in close), "a Thermal ball melts only the frost close by (%d)" % close.size())
+	Skills.ranks = {"thermal_ball": 1}
+	_carry("thermal", 1)
+	game = await open_stage(5)
+	ball = await _shoot(game)
+	bricks = game.level.get_node("Bricks").get_children()
+	target = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+	near = bricks.filter(func(brick): return brick.frosted and brick.position.distance_to(target.position) <= 80.0)
+	before = game.level.bricks_left
+	ball.global_position = target.global_position + Vector2(0, 24)
+	ball._set_direction(Vector2.UP)
+	while not ball.item.is_empty():
+		await physics_frame
+	await frames(1)
+	check(near.size() == 4 and near.all(func(brick): return not brick.frosted) and game.level.bricks_left == before, "upgraded, it melts more frost around its first hit and breaks nothing (%d)" % near.size())
 	check(bricks.filter(func(brick): return brick.frosted).size() == 6, "frost further away stays")
 	check(game.level.get_children().any(func(node): return node.get_script() == game.HeatWave), "a heat wave shows how far it reaches")
 	await frames(35)
@@ -1809,7 +1954,29 @@ func _check_plates() -> void:
 	check(not is_instance_valid(brick), "and so does one from above")
 	brick = plates.call(game)[0]
 	game.level.blast(brick.global_position, 10.0, 2)
-	check(brick.health <= 0, "a blast breaks it")
+	check(brick.health <= 0, "a strong blast breaks it")
+	for rank in 2: # The explosive ball, from below
+		Skills.ranks = {"explosive_ball": rank}
+		_carry("explosive", 1)
+		game = await open_stage(6)
+		var bomb := await _shoot(game)
+		brick = plates.call(game)[0]
+		for each in game.level.get_node("Bricks").get_children():
+			if each.position.y > brick.position.y:
+				each.free()
+		bomb.global_position = brick.global_position + Vector2(0, 24)
+		bomb._set_direction(Vector2.UP)
+		while not bomb.item.is_empty():
+			await physics_frame
+		await frames(1)
+		if rank == 0:
+			check(is_instance_valid(brick) and brick.plate_cracked_open and brick.health == 1, "an explosive ball only cracks the plate")
+			await _send_ball(game, brick, Vector2(0, 24))
+			check(not is_instance_valid(brick), "and then any ball breaks the brick from below")
+		else:
+			check(not is_instance_valid(brick), "an upgraded one breaks cobalt in one explosion")
+	Skills.clear()
+	Items.clear()
 	var ball_after_crack: Node2D
 	for power in [1, 2]:
 		game = await open_stage(6)
@@ -1824,11 +1991,7 @@ func _check_plates() -> void:
 	ball_after_crack = await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
 	ball_after_crack.brick_power = 1
 	await frames(8)
-	check(is_instance_valid(brick), "a cracked plate still stops the other weapons")
-	ball_after_crack = await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
-	ball_after_crack.brick_power = 2
-	await frames(8)
-	check(not is_instance_valid(brick), "and the maul's second hit breaks the brick")
+	check(not is_instance_valid(brick) and ball_after_crack.direction.y > 0.0, "a cracked plate stops nothing, so any next hit breaks the brick")
 	game = await open_stage(6)
 	var last: Array = plates.call(game).slice(0, 3)
 	for each in game.level.get_node("Bricks").get_children():
@@ -1940,6 +2103,15 @@ func _check_snake() -> void:
 	_strike_snake(game, boss.pieces[2])
 	check(not boss.pieces[2].frosted and boss.health == boss.max_health - 2, "the Heated bat melts it and hurts the snake at once")
 	ball.melts_frost = false
+	for rank in 2: # Thermal balls, on two icy pieces
+		Skills.ranks = {"thermal_ball": rank}
+		for each in boss.pieces:
+			each.frosted = true
+		ball.item = Items.improve(Items.ITEMS["ball"][3])
+		boss._melt_or_break(boss.pieces[3], ball)
+		check(boss.pieces.filter(func(each): return each.frosted).size() == [boss.pieces.size() - 1, 0][rank], "a Thermal ball melts the piece it hits, and an upgraded one the whole snake")
+	ball.item = {}
+	Skills.clear()
 	# One swing, two strong hits
 	ball.boss_damage = 6
 	ball.boss_hits = 0
@@ -2272,7 +2444,11 @@ func _check_skill_points() -> void:
 			while Skills.learn(branch, index):
 				pass
 	check(Skills.free_points() == 0 and cost > Skills.MAX_POINTS, "the points do not pay for the whole tree (%d of %d)" % [Skills.MAX_POINTS, cost])
+	check(Skills.is_open("balls", 2) and Skills.rank("thermal_ball") == 0 and not Skills.can_learn("balls", 3), "every ball skill is open from the start, but the Thermal ball waits for World 2")
 	Skills.reset()
+	check(Skills.can_learn("balls", 2) and not Skills.can_learn("balls", 3), "so a ball can be learned without the ones above it")
+	Inventory.stages_cleared = 4
+	check(Skills.can_learn("balls", 3), "and the Thermal ball once the player can find ice")
 	check(Skills.free_points() == Skills.MAX_POINTS and Skills.ranks.is_empty(), "a reset gives every point back")
 	Skills.clear()
 	Inventory.clear()
@@ -2324,7 +2500,7 @@ func _check_stage_exp() -> void:
 	Inventory.stages_cleared = 3
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
-	check("No more EXP" in current_scene.get_node("Stages/Level3Button").text and "EXP to LV 9" in current_scene.get_node("Stages/Level4Button").text,
+	check(current_scene.get_exp_text(3) == "No more EXP here" and current_scene.get_exp_text(4) == "EXP until robot level 9",
 			"the stage list shows which stages still give experience")
 	Skills.clear()
 	Inventory.clear()
@@ -2411,18 +2587,19 @@ func _check_skill_screen() -> void:
 	Skills.add_xp(Skills.xp_for(3), 4)
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
-	check(current_scene.get_node("SkillsButton").text == "SKILLS (3 TO SPEND)", "the stage list shows the points to spend")
-	await _check_keys("skills button", [KEY_S, KEY_D], ["WorkshopButton", "SkillsButton"])
-	await _press_key(KEY_ENTER)
+	check(current_scene.get_node("TabBar").get_tag(2) == "3", "the tab shows the points to spend")
+	await _press_key(KEY_Q)
 	await frames(5)
-	check(current_scene.name == "SkillScreen", "Enter opens the skill tree")
+	check(current_scene.name == "SkillScreen" and _focused() == "Lives1", "Q opens the skill tree")
 	await _press_key(KEY_ENTER)
-	check(Skills.rank("net") == 1 and Skills.free_points() == 2, "Enter learns the highlighted skill")
+	check(Skills.rank("net") == 0 and _focused() == "LearnButton", "Enter on a skill only leads to the button")
 	await _press_key(KEY_ENTER)
-	check(Skills.free_points() == 2, "a finished skill takes no more points")
-	await _check_keys("skill tree", [KEY_D, KEY_S, KEY_S, KEY_D, KEY_S, KEY_W], ["Speed1", "Speed2", "Speed3", "Abilities3", "ResetButton", "Speed3"])
+	check(Skills.rank("net") == 1 and Skills.free_points() == 2 and _focused() == "Lives1", "which learns it")
+	check(current_scene.get_node("Balls3").visible and not current_scene.get_node("Balls4").visible, "the Thermal ball stays a secret in World 1")
 	await _press_key(KEY_ENTER)
-	check(Skills.rank("dash") == 0, "a locked skill cannot be learned")
+	check(Skills.free_points() == 2 and current_scene.get_node("LearnButton").disabled, "a finished skill takes no more points")
+	await _check_keys("skill tree", [KEY_D, KEY_S, KEY_S, KEY_D, KEY_S, KEY_W], ["Speed1", "Speed2", "Speed3", "Abilities3", "ResetButton", "Abilities3"])
+	check(current_scene.get_note() == "Learn Long special first", "a locked skill cannot be learned, and says why")
 	await _press_key(KEY_S)
 	await _press_key(KEY_ENTER)
 	check(Skills.free_points() == 3, "the reset button gives the points back")
@@ -2512,43 +2689,67 @@ func _check_blast_picture() -> void:
 
 func _check_special_balls() -> void:
 	# Explosive: one blast, with nothing special about the ball after it
-	_carry("explosive", 1)
-	var game := await open_stage(1)
-	var ball := await _shoot(game)
-	ball.global_position = Vector2(304, 160)
-	ball._set_direction(Vector2.UP)
-	var before: int = game.level.bricks_left
-	while not ball.item.is_empty():
-		await physics_frame
-	await frames(2)
-	var broken: int = before - game.level.bricks_left
-	check(broken >= 7 and broken <= 12, "the explosive ball breaks many bricks at once (%d)" % broken)
+	var game: Node
+	var ball: Node2D
+	var before: int
+	var broken := []
+	for rank in 2:
+		Skills.ranks = {"explosive_ball": rank}
+		_carry("explosive", 1)
+		game = await open_stage(1)
+		ball = await _shoot(game)
+		ball.global_position = Vector2(304, 160)
+		ball._set_direction(Vector2.UP)
+		before = game.level.bricks_left
+		while not ball.item.is_empty():
+			await physics_frame
+		await frames(2)
+		broken.append(before - game.level.bricks_left)
+	check(broken[0] >= 3 and broken[1] >= 7 and broken[1] <= 12 and broken[0] < broken[1], "the explosive ball breaks several bricks at once, and more when upgraded %s" % [broken])
 	check(ball._sprite.texture == ball._normal_texture, "after the blast it is a normal ball")
 
-	# Saw: four hits, each cutting the bricks beside it but not the diagonal ones
+	# Saw: two hits, or four when upgraded, each cutting the bricks beside it but not the diagonal ones
+	for rank in 2:
+		Skills.ranks = {"saw_ball": rank}
+		Inventory.clear()
+		_carry("saw", 1)
+		game = await open_stage(1)
+		ball = await _shoot(game)
+		var hits := [0]
+		ball.special_struck.connect(func(_brick): hits[0] += 1)
+		ball.global_position = Vector2(304, 150)
+		ball._set_direction(Vector2.UP)
+		while hits[0] == 0:
+			await physics_frame
+		await frames(2)
+		check(_brick_at(game, 304, 120) == null and _brick_at(game, 336, 120) == null and _brick_at(game, 304, 104).health == 1, "the saw cuts the bricks touching the one it hits")
+		check(_brick_at(game, 272, 104) != null and _brick_at(game, 336, 104).health == 2, "the saw leaves the diagonal ones")
+		for i in 600:
+			if ball.item.is_empty():
+				break
+			if ball.global_position.y > 200.0:
+				ball._set_direction(Vector2(0.4, -1))
+			await physics_frame
+		check(hits[0] == [2, 4][rank], "the saw lasts two hits, and four when upgraded (%d)" % hits[0])
+
+	# Sniper: straight along the line through 3 bricks
 	Inventory.clear()
-	_carry("saw", 1)
+	Skills.clear()
+	_carry("sniper", 1)
 	game = await open_stage(1)
 	ball = await _shoot(game)
-	var hits := [0]
-	ball.special_struck.connect(func(_brick): hits[0] += 1)
-	ball.global_position = Vector2(304, 150)
+	before = game.level.bricks_left
+	ball.global_position = Vector2(304, 160)
 	ball._set_direction(Vector2.UP)
-	while hits[0] == 0:
+	while not ball.item.is_empty():
 		await physics_frame
-	await frames(2)
-	check(_brick_at(game, 304, 120) == null and _brick_at(game, 336, 120) == null and _brick_at(game, 304, 104).health == 1, "the saw cuts the bricks touching the one it hits")
-	check(_brick_at(game, 272, 104) != null and _brick_at(game, 336, 104).health == 2, "the saw leaves the diagonal ones")
-	for i in 600:
-		if ball.item.is_empty():
-			break
-		if ball.global_position.y > 200.0:
-			ball._set_direction(Vector2(0.4, -1))
-		await physics_frame
-	check(hits[0] == 4, "the saw lasts four hits (%d)" % hits[0])
+	await frames(1)
+	check(before - game.level.bricks_left == 3 and ball.direction.y < 0.0 and ball.current_speed() < 300.0,
+		"the sniper ball goes through 3 bricks and is a normal ball after them (%d)" % (before - game.level.bricks_left))
 
-	# Sniper: straight along the line through everything, then normal again at the wall
+	# Upgraded, it goes through everything and is normal again at the wall
 	Inventory.clear()
+	Skills.ranks = {"sniper_ball": 1}
 	_carry("sniper", 1)
 	game = await open_stage(3)
 	game.player.global_position.x = 260.0
@@ -2586,8 +2787,11 @@ func _check_special_balls() -> void:
 	check(ball.current_speed() < 300.0 and ball.direction.y > 0.0, "it comes back from the wall as a normal ball")
 
 	# The boss takes the extra damage once for each hit
-	for id in ["explosive", "saw", "sniper", "thermal"]:
+	for id in ["explosive", "saw", "sniper", "thermal", "explosive+", "sniper+", "thermal+"]:
 		Items.clear()
+		Skills.ranks = {id.trim_suffix("+") + "_ball": int("+" in id)}
+		var extra: int = {"explosive": 4, "saw": 2, "sniper": 6, "thermal": 4, "explosive+": 6, "sniper+": 10, "thermal+": 6}[id]
+		id = id.trim_suffix("+")
 		_carry(id, 1)
 		game = await open_stage(4)
 		ball = await _shoot(game)
@@ -2598,7 +2802,8 @@ func _check_special_balls() -> void:
 		ball._set_direction(Vector2.UP)
 		while boss.health == boss.max_health:
 			await physics_frame
-		check(boss.max_health - boss.health == 1 + Items.get_selected("ball")["boss_damage"], "the %s ball hurts the boss more (%d)" % [id, boss.max_health - boss.health])
+		check(boss.max_health - boss.health == 1 + extra, "the %s ball hurts the boss more (%d)" % [id, boss.max_health - boss.health])
+	Skills.clear()
 	Items.clear()
 	Inventory.clear()
 
@@ -2722,18 +2927,27 @@ func _check_item_supply() -> void:
 
 func _check_item_rows() -> void:
 	Inventory.amounts = {"scrap": 13, "gold": 20}
-	gm.open_workshop()
+	gm.open_workshop("ball/explosive")
 	await frames(5)
-	for i in 7:
-		await _press_key(KEY_S)
-	for i in 3:
+	for i in 2:
+		await _press_key(KEY_ENTER)
 		await _press_key(KEY_ENTER)
 	check(Items.amount("explosive") == 2 and Inventory.amounts == {"scrap": 1, "gold": 12}, "the workshop makes special balls while the materials last")
-	check(current_scene.get_node("Rows/BallButton").text == "ball: < Explosive ball x2 >", "the row shows how many there are")
+	check(current_scene._cards[0].count == 2 and current_scene.get_node("BallButton").count == 2, "the card and the slot show how many there are")
+	Items.counts["saw"] = 1
 	await _press_key(KEY_D)
-	check(Items.get_selected("ball")["id"] == "saw", "right picks another special ball")
-	await _press_key(KEY_ESCAPE)
+	check(Items.get_selected("ball")["id"] == "explosive", "looking at another ball does not take it")
+	await _press_key(KEY_ENTER)
+	check(Items.get_selected("ball")["id"] == "saw", "accept does")
+	check(current_scene.get_node("UpgradeButton").visible, "the plate leads to the skill that makes the ball stronger")
+	Skills.ranks = {"saw_ball": 1}
+	current_scene._refresh()
+	check(current_scene.details["name"] == "Saw ball+" and "4 times" in current_scene.details["info"] and not current_scene.get_node("UpgradeButton").visible, "an upgraded ball has a + and its own text")
+	Skills.clear()
+	current_scene._refresh()
+	current_scene.get_node("UpgradeButton").pressed.emit()
 	await frames(5)
+	check(current_scene.name == "SkillScreen" and _focused() == "Balls2", "the button opens that skill")
 	Items.clear()
 	Inventory.clear()
 
@@ -2774,11 +2988,10 @@ func _check_controllers() -> void:
 	# Menus: the bottom button confirms on Xbox and PlayStation, the right one on Nintendo
 	change_scene_to_file("res://scenes/MainMenu.tscn")
 	await frames(5)
-	var hint: Label = current_scene.get_node("Hint")
-	check("Enter: select" in hint.text, "the menu names keys at first")
-	check(await _press_pad(JOY_BUTTON_DPAD_DOWN) == "RobotButton", "the D-pad moves the highlight")
-	check(not "Enter" in hint.text and not "{" in hint.text, "using a controller changes the hint")
-	var xbox_hint := hint.text
+	check(Controls.fill("{accept}") == "Enter", "the menu names keys at first")
+	check(await _press_pad(JOY_BUTTON_DPAD_DOWN) == "SettingsButton", "the D-pad moves the highlight")
+	var xbox_hint := Controls.fill("{accept}{tab_next}")
+	check(not "Enter" in xbox_hint and not "{" in xbox_hint, "using a controller changes the hint")
 	await _tilt(JOY_AXIS_LEFT_Y, 0.8)
 	await _tilt(JOY_AXIS_LEFT_Y, 0.9)
 	await _tilt(JOY_AXIS_LEFT_Y, 1.0)
@@ -2786,11 +2999,11 @@ func _check_controllers() -> void:
 	await frames(26)
 	check(_focused() != "QuitButton", "holding the stick moves it again")
 	await _tilt(JOY_AXIS_LEFT_Y, 0.0)
-	current_scene.get_node("VBoxContainer/VBoxContainer/StartButton").grab_focus()
+	current_scene.get_node("Buttons/PlayButton").grab_focus()
 	await _press_pad(JOY_BUTTON_A, 1)
 	await frames(5)
 	check(current_scene.name == "MainMenu", "the bottom button does not confirm on Nintendo")
-	check(hint.text != xbox_hint, "each kind of controller has its own icons")
+	check(Controls.fill("{accept}{tab_next}") != xbox_hint, "each kind of controller has its own icons")
 	await _press_pad(JOY_BUTTON_B, 1)
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "the right button (A) confirms on Nintendo")
@@ -2800,6 +3013,12 @@ func _check_controllers() -> void:
 	await _press_pad(JOY_BUTTON_A)
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "the bottom button confirms on Xbox")
+	await _press_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await frames(5)
+	check(current_scene.name == "RobotScreen", "the shoulder buttons change the tab")
+	await _press_pad(JOY_BUTTON_LEFT_SHOULDER)
+	await frames(5)
+	check(current_scene.name == "LevelSelect", "in both directions")
 
 	# A stage
 	Skills.ranks["dash"] = 1
@@ -3007,24 +3226,29 @@ func _check_touch() -> void:
 	change_scene_to_file("res://scenes/RobotScreen.tscn")
 	await frames(5)
 	check(current_scene.position == PhoneScreen.get_offset() and current_scene.position.x > 0.0, "menus sit in the middle of a long screen")
-	var fingers := current_scene.get_children().filter(func(node): return node.is_in_group("touch_only"))
-	await _tap_button(current_scene.get_node("Rows/ArmourButton"))
-	await _tap_button(fingers[1])
+	await _tap_button(current_scene.get_node("ArmourButton"))
+	await _tap_button(current_scene.get_node("Card1"))
 	var scrap := Inventory.amount("scrap")
-	await _tap_button(current_scene.get_node("Rows/ArmourButton"))
-	check(_focused() == "ArmourButton" and current_scene._shown["armour"] == 1 and Inventory.amount("scrap") == scrap, "a tap chooses a row, and > looks at the next item")
-	await _tap_button(fingers[2])
-	check(parts.is_owned("armour", 1) and Inventory.amount("scrap") < scrap, "OK crafts it")
+	await _tap_button(current_scene.get_node("Card1"))
+	check(_focused() == "Card1" and not parts.is_owned("armour", 1) and Inventory.amount("scrap") == scrap, "a tap only looks at a card")
+	await _tap_button(current_scene.get_node("ActionButton"))
+	check(parts.is_owned("armour", 1) and Inventory.amount("scrap") < scrap, "the button crafts it")
 	Skills.clear()
 	Skills.xp = 4000
-	change_scene_to_file("res://scenes/SkillScreen.tscn")
+	await _tap_button(current_scene.get_node("TabBar/SkillsTab"))
 	await frames(5)
-	fingers = current_scene.get_children().filter(func(node): return node.is_in_group("touch_only"))
+	check(current_scene.name == "SkillScreen", "a tap on a tab opens it")
 	await _tap_button(current_scene.get_node("Speed1"))
 	var skill: String = Skills.TREE["speed"][0]["id"]
 	check(_focused() == "Speed1" and Skills.rank(skill) == 0, "a tap only looks at a skill")
-	await _tap_button(fingers[0])
-	check(Skills.rank(skill) == 1, "OK learns it")
+	await _tap_button(current_scene.get_node("LearnButton"))
+	check(Skills.rank(skill) == 1, "the button learns it")
+	for menu in ["MainMenu", "LevelSelect", "RobotScreen", "SkillScreen"]:
+		change_scene_to_file("res://scenes/%s.tscn" % menu)
+		await frames(5)
+		var small := current_scene.find_children("*", "Button", true, false).filter(func(button):
+			return button.is_visible_in_tree() and (maxf(button.size.x, button.size.y) < 48.0 or minf(button.size.x, button.size.y) < 42.0))
+		check(small.is_empty(), "every button of %s is large enough for a finger %s" % [menu, small])
 	phone.go_back()
 	await frames(5)
 	check(current_scene.name != "SkillScreen", "the phone's back button leaves a menu")

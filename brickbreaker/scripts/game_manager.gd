@@ -11,6 +11,7 @@ var current_lives := 0 # Filled when a stage starts
 var current_level := 1
 
 var _score_at_stage_start := 0
+var shown_skill := "" # The same for the skill tree
 var workshop_item := "" # What the workshop shows first, such as "weapon/2"
 
 signal score_updated(new_score)
@@ -58,7 +59,9 @@ func open_workshop(item := "") -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/RobotScreen.tscn")
 
-func open_skill_tree() -> void:
+## `skill` is the id of the one to show first, such as "holster".
+func open_skill_tree(skill := "") -> void:
+	shown_skill = skill
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/SkillScreen.tscn")
 

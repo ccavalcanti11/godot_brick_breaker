@@ -11,7 +11,7 @@ const MOST_GAP := 156.0 # Between the middles of two branches
 const ROW_GAP := 46.0
 const TREE_TOP := 62.0
 const DETAILS := Rect2(8, 252, 624, 70)
-const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffcc5c"), "weapons": Color("a88cff")}
+const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffcc5c"), "weapons": Color("a88cff"), "balls": Color("ff7828")}
 
 static var _last := "lives/0" # Rule U4
 
@@ -34,6 +34,7 @@ func _ready() -> void:
 			button.name = "%s%d" % [branch.capitalize(), index + 1]
 			button.position = Vector2(_get_middle(column) - NODE_SIZE.x / 2.0, TREE_TOP + index * ROW_GAP)
 			button.size = NODE_SIZE
+			button.visible = Skills.is_known(Skills.TREE[branch][index])
 			button.pressed.connect(_on_skill_pressed)
 			button.focus_entered.connect(_select.bind(branch, index))
 			button.draw.connect(_draw_skill.bind(button, branch, index))
@@ -41,8 +42,18 @@ func _ready() -> void:
 			_buttons["%s/%d" % [branch, index]] = button
 	_learn_button = Kit.add_button(self, "LearnButton", "LEARN", Rect2(530, 263, 90, 48), learn)
 	_reset_button = Kit.add_button(self, "ResetButton", "RESET", Rect2(440, 263, 78, 48), _on_reset_button_pressed)
+	if GameManager.shown_skill != "":
+		_last = _find(GameManager.shown_skill)
+		GameManager.shown_skill = ""
 	_refresh()
-	_buttons[_last if _buttons.has(_last) else "lives/0"].grab_focus()
+	_buttons[_last if _buttons.has(_last) and _buttons[_last].visible else "lives/0"].grab_focus()
+
+func _find(id: String) -> String:
+	for branch in Skills.TREE:
+		for index in Skills.TREE[branch].size():
+			if Skills.TREE[branch][index]["id"] == id:
+				return "%s/%d" % [branch, index]
+	return _last
 
 func refresh_hints() -> void:
 	_refresh()
@@ -83,7 +94,7 @@ func _refresh() -> void:
 		button.set_focus_neighbor(SIDE_TOP, button.get_path_to(_get_chosen()))
 	for key in _buttons:
 		var branch: String = key.get_slice("/", 0)
-		if int(key.get_slice("/", 1)) == Skills.TREE[branch].size() - 1: # The lowest of each branch leads to the buttons
+		if int(key.get_slice("/", 1)) == Skills.TREE[branch].filter(Skills.is_known).size() - 1: # The lowest of each branch leads to the buttons
 			var below := _get_chosen() if _reset_button.disabled and _learn_button.disabled else (_reset_button if _learn_button.disabled else _learn_button)
 			_buttons[key].set_focus_neighbor(SIDE_BOTTOM, _buttons[key].get_path_to(below))
 		_buttons[key].queue_redraw()
@@ -107,6 +118,8 @@ func _draw() -> void:
 		var branch: String = branches[column]
 		var x := _get_middle(column)
 		Kit.write(self, Vector2(x, 49), branch.to_upper(), COLORS[branch], Kit.SMALL, Kit.CENTER)
+		if branch in Skills.OPEN_BRANCHES:
+			continue
 		for index in range(1, Skills.TREE[branch].size()): # A line lights up once the skill below it is open
 			draw_rect(Rect2(x - 2, TREE_TOP + index * ROW_GAP - ROW_GAP + NODE_SIZE.y, 4, ROW_GAP - NODE_SIZE.y), COLORS[branch] if Skills.is_open(branch, index) else Kit.METAL)
 	var skill: Dictionary = Skills.TREE[_branch][_index]

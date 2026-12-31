@@ -35,6 +35,7 @@ const SHELF := Vector2(268, 56)
 const CARD_SIZE := Vector2(56, 68)
 const CARD_STEP := 62.0
 const DETAILS := Rect2(264, 134, 372, 188)
+const UPGRADE_PLACE := Rect2(534, 166, 90, 46) # Balls are made here, but they get stronger with skills
 const ACTION_PLACE := Rect2(534, 258, 90, 48)
 
 ## What to compare with the gear the robot wears: label, stat, what a full bar is worth, and how to write it
@@ -58,6 +59,7 @@ var _pick := 0 # The card whose details show
 var _slots := {}
 var _cards: Array[Card] = []
 var _new_key := "" # The new item being looked at, which stays marked until the player moves on
+var _upgrade: Button
 var _action: Button
 
 func _ready() -> void:
@@ -77,6 +79,7 @@ func _ready() -> void:
 		add_child(button)
 		_slots[slot] = button
 	_action = Kit.add_button(self, "ActionButton", "", ACTION_PLACE, act)
+	_upgrade = Kit.add_button(self, "UpgradeButton", "UPGRADE", UPGRADE_PLACE, func(): GameManager.open_skill_tree(_get_upgrade()))
 	_link_slots()
 	var asked: String = GameManager.workshop_item
 	GameManager.workshop_item = ""
@@ -126,11 +129,15 @@ func _link_shelf() -> void:
 		_link(_cards[index], SIDE_LEFT, _slots[_slot] if index == 0 else _cards[index - 1])
 		_link(_cards[index], SIDE_RIGHT, _cards[mini(index + 1, _cards.size() - 1)])
 		_link(_cards[index], SIDE_TOP, _cards[index])
-		_link(_cards[index], SIDE_BOTTOM, _cards[index] if _action.disabled else _action)
+		_link(_cards[index], SIDE_BOTTOM, _action if not _action.disabled else (_upgrade if _upgrade.visible else _cards[index]))
 	for side in [SIDE_TOP, SIDE_LEFT]:
 		_link(_action, side, _slots[_slot] if _cards.is_empty() else _cards[_pick])
+		_link(_upgrade, side, _slots[_slot] if _cards.is_empty() else _cards[_pick])
+	if _upgrade.visible:
+		_link(_action, SIDE_TOP, _upgrade)
 	for side in [SIDE_BOTTOM, SIDE_RIGHT]:
 		_link(_action, side, _action)
+		_link(_upgrade, side, _upgrade if _action.disabled else _action)
 
 ## Fills the shelf with what fits in a slot, and shows what is in it now.
 func _open(slot: String) -> void:
@@ -225,7 +232,7 @@ func _describe(slot: String, index: int) -> Dictionary:
 
 ## The robot carries every item it has of the chosen kind.
 func _describe_item(slot: String, index: int) -> Dictionary:
-	var item: Dictionary = Items.ITEMS[slot][index]
+	var item := Items.improve(Items.ITEMS[slot][index])
 	var amount := Items.amount(item["id"])
 	var chosen: bool = Items.selected[slot] == index and amount > 0
 	var about := {"name": item["name"], "info": item["info"], "key": "%s/%s" % [slot, item["id"]], "wear": -1.0, "count": amount,
@@ -280,7 +287,7 @@ func _tell_missing(about: Dictionary) -> String:
 
 func act() -> void:
 	if _cards.is_empty():
-		GameManager.open_skill_tree()
+		GameManager.open_skill_tree("holster")
 		return
 	if not details["can_act"]:
 		Sfx.play("clank")
@@ -307,7 +314,7 @@ func act() -> void:
 # --- Showing it all ---
 
 func _refresh() -> void:
-	if not _action:
+	if not _upgrade:
 		return
 	if _cards.size() != _get_options().size(): # The rack or a skill changed how many slots there are
 		_open(_slot)
@@ -339,7 +346,16 @@ func _refresh() -> void:
 	get_node("TabBar").queue_redraw()
 	queue_redraw()
 
+## The skill that makes the shown ball stronger, or nothing if the robot has learned it
+func _get_upgrade() -> String:
+	if _slot not in Items.SLOTS:
+		return ""
+	var id: String = Items.ITEMS[_slot][_pick]["id"] + "_ball"
+	var known: bool = Skills.TREE["balls"].any(func(skill): return skill["id"] == id and Skills.is_known(skill))
+	return id if known and Skills.rank(id) == 0 else ""
+
 func _refresh_action() -> void:
+	_upgrade.visible = _get_upgrade() != ""
 	_action.disabled = not details["can_act"]
 	if _cards.is_empty():
 		_action.text = "SKILLS"

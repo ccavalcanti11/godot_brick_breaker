@@ -23,7 +23,7 @@ const STAGE_INFO := {
 ## The materials of each stage, from its bricks and its chest. Gold is in all of them.
 const FINDS := {
 	1: ["scrap", "crystal"], 2: ["scrap", "crystal"], 3: ["crystal", "brass"], 4: ["boss_part"],
-	5: ["scrap", "crystal", "ice"], 6: ["crystal", "ice", "cobalt"], 7: ["crystal", "ice", "cobalt"], 8: ["cobalt", "valve"],
+	5: ["scrap", "crystal", "ice"], 6: ["scrap", "crystal", "ice", "cobalt"], 7: ["scrap", "crystal", "ice", "cobalt"], 8: ["cobalt", "valve"],
 }
 const WORLDS := [["WORLD 1: SCRAPYARD", 1, 42.0], ["WORLD 2: COOLING PLANT", Inventory.WORLD_2_STAGE, 178.0]] # Title, first stage and top
 const STAGES_IN_WORLD := 4
@@ -162,10 +162,11 @@ func _draw_details() -> void:
 	draw_rect(Rect2(left - 2, 120, 202, 1), Kit.METAL)
 	Kit.write(self, Vector2(left, 130), "YOU CAN FIND", Kit.HELP)
 	var finds: Array = FINDS[_stage] + ["gold"]
+	var step := minf(50.0, 200.0 / finds.size())
 	for index in finds.size():
-		Kit.draw_material(self, finds[index], Vector2(left + index * 50.0, 138), 2)
+		Kit.draw_material(self, finds[index], Vector2(left + index * step, 138), 2)
 		if not Inventory.has_found(finds[index]):
-			Kit.draw_tag(self, Vector2(left + index * 50.0 + 46.0, 139), "NEW")
+			Kit.draw_tag(self, Vector2(left + index * step + minf(46.0, step), 139), "NEW")
 	draw_rect(Rect2(left - 2, 168, 202, 1), Kit.METAL)
 	var unlocks := get_unlocks(_stage)
 	if unlocks.is_empty():

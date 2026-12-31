@@ -249,15 +249,13 @@ func _hit_plate(piece: Node2D) -> void:
 	Sfx.play("crack" if piece.plated else "explosion")
 	plate_cracked.emit(piece.get_middle() + Vector2(0, 14))
 
-## What heat or a special ball does to the frost and the ice of a piece. A Thermal ball melts the whole snake bare.
+## What heat or a special ball does to the frost and the ice of a piece. An upgraded
+## Thermal ball melts the whole snake bare.
 func _melt_or_break(piece: Node2D, ball: Node2D) -> void:
-	if ball.item.get("id", "") == "thermal":
-		for each in pieces:
-			_take_frost(each, true)
-			_take_ice(each, true)
-	else:
-		_take_frost(piece, ball.melts_frost)
-		_take_ice(piece, ball.melts_frost)
+	var melts: bool = ball.melts_frost or ball.item.get("id", "") == "thermal"
+	for each in pieces if ball.item.get("melts_boss", false) else [piece]:
+		_take_frost(each, melts)
+		_take_ice(each, melts)
 
 ## One layer of the ice below breaks. The drawing shows the cracks.
 func _crack_ice(piece: Node2D) -> void:

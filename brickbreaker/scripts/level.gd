@@ -166,7 +166,7 @@ func _blast_bricks(at: Vector2, damage: int, reaches: Callable) -> void:
 	blasting = true
 	for brick in $Bricks.get_children():
 		if brick.breakable and reaches.call((brick.global_position - at).abs()):
-			brick.hit(damage)
+			brick.blast(damage)
 	blasting = false
 	blast_over.emit(at)
 

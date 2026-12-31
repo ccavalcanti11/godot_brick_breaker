@@ -31,6 +31,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if buttons.is_empty():
 		return
 	var nothing_selected := get_viewport().gui_get_focus_owner() == null
+	if not nothing_selected and get_tree().current_scene.has_node("TabBar"):
+		return # These screens are wide, so going around would jump across them
 	buttons[0 if forward or nothing_selected else -1].grab_focus()
 	get_viewport().set_input_as_handled()
 

@@ -50,8 +50,8 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (x6 to every boss, goes through a boss's frost and breaks its thick ice in one hit with `smashes_ice`), Brass plating (4 hearts), cores | The strongest gear |
 | The Crusher | Crusher maul (x4 to every boss, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
-| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
-| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop hides it until stage 6 is open |
+| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop shows them as locked until then |
+| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop shows it as locked until then |
 | The Pipe Snake | Freeze core (slows the ball and stops a boss for 3 seconds) | One win gives the valve it needs. It also costs 8 cobalt and 60 gold |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
@@ -76,7 +76,7 @@ results with them.
 
 | Value | Default | What it does |
 |---|---|---|
-| `MAX_POINTS` | 8 | Most skill points. The whole tree costs 17 |
+| `MAX_POINTS` | 8 | Most skill points. The whole tree costs 21 |
 | `FIRST_POINT_XP` | 4000 | EXP from level 1 to level 2 |
 | `XP_GROWTH` | 2000 | How much more each further level needs |
 
@@ -89,12 +89,46 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 |---|---|
 | `carry` | Most the player can own, and so the most in one stage (3 balls, 2 patch kits, 1 overhaul kit) |
 | `cost` | Materials for one |
-| `hits` | How many hits the ball stays special (saw: 4) |
-| `boss_damage` | Added to a hit on the boss: explosive 6, saw 2 for each hit, sniper 10, thermal 6 |
-| `blast_damage` / `blast_radius` | Explosive ball: 2 damage to every brick with its middle within 52 pixels |
-| `saw_damage` | Damage to the bricks touching the one the saw hits |
-| `melt_radius` | Thermal ball: takes the frost off every brick with its middle within 80 pixels |
+| `hits` | How many hits the ball stays special |
+| `boss_damage` | Added to a hit on the boss |
+| `blast_damage` / `blast_radius` | Explosive ball: damage to every brick with its middle within this many pixels |
+| `saw_damage` | Damage to the bricks touching the one the saw hits (1) |
+| `passes` | How many bricks a sniper shot goes through. Coins do not count |
+| `melt_radius` | Thermal ball: takes the frost off every brick with its middle within this many pixels |
+| `melts_boss` | It melts the whole Pipe Snake, and not only the piece it hits |
+| `upgrade` | The values that change once the ball's skill is learned |
 | `hearts` / `safe_time` | Hearts a repair gives back, and seconds when nothing can hurt the robot after it |
+
+A ball starts out weak. Its skill in the `balls` branch of the skill tree (1 point each) gives it the values in `upgrade`:
+
+| Ball | At first | Upgraded |
+|---|---|---|
+| Explosive | 1 damage within 40 pixels, cracks cobalt, boss +4 | 2 damage within 52 pixels, breaks cobalt, boss +6 |
+| Saw | 2 hits, boss +2 for each | 4 hits, boss +2 for each |
+| Sniper | Through 3 bricks, boss +6 | Through every brick, boss +10 |
+| Thermal | Melts within 34 pixels, boss +4 | Melts within 80 pixels and the whole Pipe Snake, boss +6 |
+
+A blast needs `PLATE_BLAST` damage (2, in `scripts/brick.gd`) to break cobalt through its plate. A bomb has it.
+
+Test bot wins with 3 balls of one kind, without other skills. The upgraded balls are as strong as every ball was before the upgrades existed:
+
+| Stage and gear | No balls | Ball | At first | Upgraded |
+|---|---|---|---|---|
+| The Crusher, spiked bat, scrap plating (160 fights) | 69 | Explosive | 87 | 92 |
+| | | Saw | 87 | 88 |
+| | | Sniper | 89 | 90 |
+| The Pipe Snake, heavy hammer, Cobalt plating (160 fights) | 81 | Sniper | 87 | 110 |
+| The same (400 fights) | | Thermal | 212 | 185 |
+| Stage 3, spiked bat, scrap plating (80 games) | 58 | Explosive | 64 | 64 |
+| | | Saw | 60 | 67 |
+| | | Sniper | 57 | 52 |
+| Stage 5, the same (80 games) | 63 | Thermal | 67 | 67 |
+| Stage 6, the same (80 games) | 59 | Explosive | 55 | 65 |
+
+In stage 6 the upgraded explosive ball also makes a win faster: 27 seconds instead of 36. The upgraded Thermal ball did not
+help the bot. Its first 160 fights with the snake looked worse than the weak ball (70 against 89), and 240 more with other seeds showed
+no clear difference (115 against 123). The hammer already hits through the snake's frost, so melting it adds little there. With the spiked bat and 3 Thermal
+balls the bot won 1 of 240 fights with the snake.
 
 `GIFTS` are the items in each stage's chest. `sniper_speed` (2.2) in `scenes/Ball.tscn` multiplies the speed of a sniper shot.
 
@@ -180,7 +214,7 @@ At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the def
 | Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
 Cobalt (`CobaltBrick`) breaks in 1 hit from above or the side. Its plate stops a ball from below. With
-`brick_power` 2, the Crusher maul, the first hit cracks the plate (`cracked_texture`) and the second breaks the brick. A brick has a plate when its scene has a `bare_texture`, the picture without it.
+`brick_power` 2, the Crusher maul, the first hit cracks the plate (`cracked_texture`) and the second breaks the brick. A weak explosive ball cracks it too. After that any ball breaks the brick from below. A brick has a plate when its scene has a `bare_texture`, the picture without it.
 
 A freezer (`FreezerBrick`) has 2 health and gives 3 ice. `freeze_interval` (6) is how many seconds pass between two
 times it puts the frost back, and `freeze_warning` (1, on the level) is how long it glows before. It only counts while
@@ -400,10 +434,26 @@ in `assets/fonts/button_icons.png`.
 | Repair | E | D-pad up or RB | D-pad up or R1 | D-pad up or R |
 | Swap weapon | Up / down arrows, or 1 to 3 | D-pad left / right | D-pad left / right | D-pad left / right |
 | Pause | Esc | Menu | Options | + |
+| Menus: change tab | Q / E | LB / RB | L1 / R1 | L / R |
 | Menus: move | Arrows or WASD | D-pad or stick | D-pad or stick | D-pad or stick |
 | Menus: confirm / back | Enter / Esc | A / B | Cross / Circle | A / B |
 
 `STICK_ON`, `REPEAT_DELAY` and `REPEAT_GAP` set how the stick moves through menus.
+
+## Menus: `scripts/menu_kit.gd` and the screens
+
+`menu_kit.gd` has the colours, the letters (`SIZES`, `LARGE_SMALL`) and the drawing of plates, tags and bars.
+A font is only sharp at its own size: Silkscreen at 8, 16, 24 or 32, and Jersey 10 at 19.
+
+| Where | What it sets |
+|---|---|
+| `info` in `robot_parts.gd` and `items.gd` | One effect on each line, at most 3 lines. `+ ` or `- ` in front colours it. The check `menu_texts` says if a line is too long |
+| `SLOTS`, `COMPARED` in `robot_screen.gd` | Places of the slots, and the bars that compare gear, with what a full bar is worth |
+| `STAGE_INFO`, `FINDS`, `WORLDS` in `level_select.gd` | The text, the materials and the title of each stage and world |
+| `COLORS` in `skill_screen.gd` | The colour of each branch of skills |
+| `FLASH_LEFT` in `settings.gd` | How much of a flash stays when flashes are off (0.25) |
+
+The settings are saved in `user://settings.cfg`. Text starts large on phones and normal elsewhere.
 
 ## Touch controls: `scripts/touch_controls.gd`
 
