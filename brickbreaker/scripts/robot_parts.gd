@@ -58,13 +58,13 @@ const BASE := {
 const PARTS := {
 	"weapon": [
 		{"name": "Starting bat", "info": "Fine for bricks\n- No bonus against the boss", "stats": {}},
-		{"name": "Spiked bat", "info": "+ x3 damage to the boss\n+ Ball goes through scrap bales",
+		{"name": "Spiked bat", "info": "+ x3 damage to the boss\n+ Ball goes through scrap bricks",
 			"stats": {"boss_damage": 3, "brick_power": 1}, "uses": 50,
 			"cost": {"scrap": 25, "gold": 20}, "repair": {"scrap": 8, "gold": 5}},
-		{"name": "Long blade", "info": "+ x4 damage to the boss, wider swing\n+ Ball goes through scrap bales",
+		{"name": "Long blade", "info": "+ x4 damage to the boss, wider swing\n+ Ball goes through scrap bricks",
 			"stats": {"boss_damage": 4, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "gold": 35}, "repair": {"scrap": 8, "crystal": 3, "gold": 10}},
-		{"name": "Heavy hammer", "info": "+ x6 damage to the boss, x2 to bricks\n+ Through scrap bales  - Slow after a miss",
+		{"name": "Heavy hammer", "info": "+ x6 damage to the boss, x2 to bricks\n+ Through scrap bricks  - Slow after a miss",
 			"stats": {"weapon_damage": 2, "boss_damage": 3, "brick_power": 1, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "brass": 7, "gold": 50}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
 		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 damage to the boss  - Slow after a miss",

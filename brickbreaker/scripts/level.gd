@@ -1,7 +1,7 @@
 extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
-##   B = scrap bale   P = crystal cluster   A = gearbox   X = bomb   C = coin   S = solid   . = empty
+##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   . = empty
 ## A row that starts with ~ slides from side to side.
 
 ## `drop` is the material the brick gave, or empty if it gave none
