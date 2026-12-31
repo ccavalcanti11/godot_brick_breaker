@@ -90,7 +90,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B8.** The ball always goes through coin blocks, with every weapon and also the starting bat. | Decided |
 | **B9.** A brick shows what it drops. The brick, its broken pieces and the item share one shape and one set of colours. | Decided |
 | **B10.** Every brick is a piece of a dirty factory wall: rows of real bricks with dark mortar, chips and soot, and its material stuck in the wall. A black edge runs all the way round, exactly where the ball bounces. | Decided |
-| **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and a stage always looks the same. | Decided |
+| **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
 | **B12.** What a brick shows always drops. A rare material comes from fewer bricks and higher prices, not from luck. | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
@@ -115,6 +115,30 @@ redesigned stage.
 | **S7.** Nothing special may slow down the end. Keep the glow and the aim help on the last 3 bricks, and switch off any brick rule that protects them. | Guideline |
 | **S8.** Bricks stay above y = 176, so the player has time to see the ball return. | Guideline |
 | **S9.** The player chooses a session of 3, 5 or 10 minutes, and that sets the size of the stage. Longer sessions add new waves of bricks, not taller walls. There is no countdown. Not built yet. | Decided |
+
+### Layouts that change each run
+
+Carlos asked for this on 2026-12-31, because the stages felt stale. The rest of the rules are Claude's proposal for how to
+do it. Once approved, they apply to every new stage. [`LEVEL_GENERATION.md`](LEVEL_GENERATION.md) has the research behind
+them, the way to draw a blueprint, and examples. Not built yet.
+
+- A **blueprint** is a stage's shape, drawn by hand, with marked places to fill.
+- A **recipe** is the stage's fixed count of each brick.
+
+| Rule | Status |
+|---|---|
+| **L1.** The bricks of a stage are placed at random in each run, but only inside a pattern drawn by hand. | Decided |
+| **L2.** Every stage has at least 3 blueprints. They differ in shape and in the ball's route, not only in their bricks, and their shapes belong to the stage's world (P6). | Proposed |
+| **L3.** The recipe is shuffled and never rolled. Every run of a stage has the same number of each ore, bomb and coin, so luck never changes the loot (B12). Only the common brick may vary, and the hits needed stay within 15% of the stage's normal. | Proposed |
+| **L4.** Ore lies in veins of at least 2 bricks. In a mirrored blueprint both halves match, except for a leftover bomb or coin. A lopsided one may be flipped. | Proposed |
+| **L5.** Bombs and coins only go to spots marked in the blueprint, and there are more spots than targets. | Proposed |
+| **L6.** The bricks that teach the stage's lesson are drawn in the blueprint and do not move: solids, plates, freezers, sliding rows, and which places have frost. S2 and S3 still apply. | Proposed |
+| **L7.** The layout is chosen before the launch and stays the same until the stage is won or lost, also after a lost ball. The next attempt gets a new one. | Proposed |
+| **L8.** The first attempt at a stage always uses one fixed layout, made to teach its lesson. | Proposed |
+| **L9.** A stage never uses the same blueprint twice in a row, and at least 25% of its cells differ from each of its last two layouts. | Proposed |
+| **L10.** Every layout is checked before it is shown: the recipe (L3) and the veins (L4) are right, the ball has a way up (S4), solids and height are within limits (S6, S8), every brick can be broken, each bomb touches at least 3 breakable bricks, and one chain of blasts reaches at most a third of the stage. If a check fails, it is made again. After 50 tries the game uses the fixed layout of L8. | Proposed |
+| **L11.** The bot plays each blueprint 80 times. Together they meet the stage's balance target, and none is more than 20 points away from the others' average. | Proposed |
+| **L12.** Boss stages keep a fixed layout. When longer sessions are built (S9), each wave is a blueprint of its stage with its own recipe. | Proposed |
 
 ## 5. Progression
 
@@ -359,6 +383,9 @@ both tables before drawing or building anything for a new world, and put them in
 **3. The test.** Take away the colours and the name. If the part could move to another world without anyone
 noticing, it does not belong to this one yet. Change what it does first, and how it looks second.
 
+**4. The blueprints.** Once rules L2 to L12 are approved, draw at least 3 for each stage, and put pictures of a few finished
+layouts in the pull request.
+
 Older bricks may come back in a new world (P5), but the new world's own bricks and rule lead every one of its stages.
 
 ## 10. Code
@@ -370,6 +397,7 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
 - **C2.** Add content as data: gear in `PARTS`, skills in `TREE` (`skills.gd`), consumables in `ITEMS`
   (`items.gd`), and brick types as a scene plus a letter in `BRICKS` (`level.gd`).
 - **C3.** Draw stages as text in the `layout` of their scene, one letter per brick.
+  A stage that changes each run (L1) uses blueprints, drawn in the same way.
 - **C4.** Keys and buttons go in `ACTIONS` in `scripts/controls.gd`. Text on screen names an action in braces,
   such as `{launch_ball}`.
 - **C5.** Old saves must keep working. When a saved format or a list order changes, convert old saves and add
@@ -422,6 +450,7 @@ Fix these when work reaches them. Do not copy them into new content.
 |---|---|
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V59 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
+| Every stage has one fixed layout. This waits for the approval of L2 to L12 | L1 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 
@@ -450,7 +479,12 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 ## Open questions for Carlos
 
-None at the moment. Add new ones here, with what to do until Carlos answers.
+Add new ones here, with what to do until Carlos answers.
+
+- **Are L2 to L12 approved?** Until then, do not build them.
+- **May coins move between marked spots (L5)?** B3 says coins are placed from the start and nothing appears at random. With L5
+  they are still there from the start, and always the same number, but in other spots each run. Until Carlos answers, coins stay
+  where they are drawn.
 
 ## Decision log
 
@@ -458,6 +492,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Bricks are placed at random in each run, inside a pattern drawn by hand, because the stages felt stale (L1). This replaces the part of B11 that said a stage always looks the same |
 | 2026-12-31 | The Crusher maul was too strong in World 2, so it needs 2 hits to break cobalt through its steel plate (B17) |
 | 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |
 | 2026-12-31 | The Pipe Snake's steel belly stops every bat, and only the Crusher maul cracks it, in 2 hits. This replaces the half damage from below (X9). Its freezer brings the ice back every 3 seconds instead of 6, because the last phase felt easier than the others |
