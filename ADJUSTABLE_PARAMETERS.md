@@ -278,6 +278,7 @@ the Crusher.
 | `icicle_interval` / `last_icicle_interval` | 4 / 2.8 | Seconds between icicles, in the first and the last phase |
 | `icicle_gap` | 104 | Pixels between two icicles |
 | `breath_interval` | 3.4 | Seconds between two breaths |
+| `full_hits` | 2 | Hits at full strength after each swing. Later bounces lose the weapon's `boss_damage`. Special balls and Pierce keep theirs |
 | `plate_hits` | 2 | Hits from below until a plate falls off for the rest of the fight. Only a weapon with `brick_power` 2, the Crusher maul, can do it, and the last hit also hurts. Special balls and Pierce go through plates |
 | `ice_layers` | 2 | Hits from below until the ice there is gone, in the last phase |
 | `freezer_health` | 2 | Hits until its freezer breaks |
@@ -299,9 +300,9 @@ Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without ski
 |---|---|---|
 | Spiked bat, scrap plating | 5 of 80 | 59 s |
 | Spiked bat, Cobalt plating | 18 of 80 | 72 s |
-| Heavy hammer, Cobalt plating | 45 of 160 (76 before the ice and the hard plates) | 51 s |
-| Crusher maul, Cobalt plating | 34 of 160 (39 of 80 before) | 58 s |
-| Heated bat, scrap plating | 114 of 160 (126 before) | 27 s |
+| Heavy hammer, Cobalt plating | 37 of 160 (76 before the ice, the hard plates and `full_hits`) | 51 s |
+| Crusher maul, Cobalt plating | 25 of 160 (39 of 80 before) | 58 s |
+| Heated bat, scrap plating | 100 of 160 (126 before) | 27 s |
 | Heated bat, Cobalt plating | 72 of 80 | 26 s |
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level8.tscn`

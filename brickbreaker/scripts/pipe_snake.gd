@@ -53,6 +53,7 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var last_icicle_interval := 2.8 # In the last phase
 @export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
 @export var breath_interval := 3.4 # Seconds from one breath to the next
+@export var full_hits := 2 # Hits at full strength after each swing. Later bounces lose what the weapon adds against a boss.
 @export var plate_hits := 2 # Hits from below until a plate falls off, only with a weapon as heavy as the Crusher maul
 @export var ice_layers := 2 # Hits from below until the ice there is gone, in the last phase
 @export var freezer_health := 2 # Hits from the ball
@@ -67,6 +68,8 @@ var _attack_in := 0.0
 var _freeze_in := 0.0
 var _freezer_hits := 0
 var _mouth_open := false
+var _weak_hit := false
+var _weak_explained := false
 var _view: Control # Cuts the drawing off at the walls
 
 func _ready() -> void:
@@ -204,7 +207,17 @@ func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 		_freezer_hits += 1
 	var before := phase
 	piece.flash = 0.12
+	# A ball caught between the ceiling and the snake would otherwise eat its health with a single swing
+	_weak_hit = not special and ball.boss_damage > 1 and ball.boss_hits >= full_hits
+	if _weak_hit:
+		damage = maxi(1, damage / ball.boss_damage)
 	var hurt := hit(damage)
+	if hurt:
+		ball.boss_hits += 1
+		if _weak_hit and not _weak_explained:
+			_weak_explained = true
+			said.emit("WEAK BOUNCE! SWING AGAIN", Vector2(320, 190))
+	_weak_hit = false
 	if hurt and phase == before and health > 0:
 		if _freezer_hits >= freezer_health and piece.kind == "freezer":
 			_break_freezer(piece)
@@ -259,7 +272,7 @@ func _take_frost(piece: Node2D, melted: bool) -> void:
 		frost_cracked.emit(0, piece.get_middle())
 
 func _show_hit() -> void:
-	Sfx.play("boss_hit")
+	Sfx.play("block" if _weak_hit else "boss_hit")
 
 ## How long it is depends on its health, so every few hits blow a piece off its tail.
 func _lose_pieces() -> void:

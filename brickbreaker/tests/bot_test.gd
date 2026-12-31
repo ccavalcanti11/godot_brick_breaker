@@ -1815,6 +1815,19 @@ func _check_snake() -> void:
 	_strike_snake(game, boss.pieces[2])
 	check(not boss.pieces[2].frosted and boss.health == boss.max_health - 2, "the Heated bat melts it and hurts the snake at once")
 	ball.melts_frost = false
+	# One swing, two strong hits
+	ball.boss_damage = 6
+	ball.boss_hits = 0
+	var strong: int = boss.health
+	_strike_snake(game, piece, Vector2.UP, 6)
+	_strike_snake(game, piece, Vector2.UP, 6)
+	check(boss.health == strong - 12, "the first two hits after a swing have the weapon's full strength")
+	_strike_snake(game, piece, Vector2.UP, 6)
+	check(boss.health == strong - 13, "a third bounce back from the ceiling only deals the ball's own damage")
+	ball.swing_hit(Vector2.UP, 1.0)
+	_strike_snake(game, piece, Vector2.UP, 6)
+	check(boss.health == strong - 19, "and the next swing brings the strength back")
+	ball.boss_damage = 1
 	# Phase 2: plates
 	_next_snake_phase(boss)
 	check(boss.phase == 1 and boss.health == ceili(boss.max_health * 0.6) and boss.pieces.size() < boss.most_pieces + 1, "at the end of a phase it stops at the line and is shorter")
