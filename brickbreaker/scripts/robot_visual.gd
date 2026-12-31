@@ -3,12 +3,14 @@ extends Node2D
 
 const SHOULDER := Vector2(17, -26)
 const HAND := Vector2(3, 13) # From the shoulder
+const COBALT_PLATING := 3 # Its place in RobotParts.PARTS
 const BOB_TIME := 0.33 # Seconds per idle step
 
 ## Shows the weapon in the hand. In a stage it hides with the arms during a swing, which draws both.
 @export var holds_weapon := false
 
 var _time := 0.0
+var _coat_cracked := false # The cobalt plating without its frost has a picture of its own, the last one
 
 @onready var _layers := {"back": $Back, "legs": $Legs, "core": $Core, "head": $Head, "armour": $Armour}
 
@@ -20,11 +22,17 @@ func _ready() -> void:
 func refresh(parts: Dictionary = RobotParts.equipped) -> void:
 	for slot in _layers:
 		_layers[slot].frame = parts[slot]
+	if _coat_cracked and parts["armour"] == COBALT_PLATING:
+		$Armour.frame = COBALT_PLATING + 1
 	$Arms/Weapon.visible = holds_weapon
 	$Arms/Weapon.frame = parts["weapon"]
 	# The arms sheet has a left and a right half for each part
 	$Arms/Left.frame = parts["arms"] * 2
 	$Arms/Right.frame = parts["arms"] * 2 + 1
+
+func set_frost_coat(whole: bool) -> void:
+	_coat_cracked = not whole
+	refresh()
 
 ## Each arm grows from its own shoulder, so it stays attached to the body.
 func set_arm_scale(size: float) -> void:

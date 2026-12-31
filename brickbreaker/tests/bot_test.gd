@@ -87,6 +87,9 @@ func _initialize() -> void:
 		await _check_frost()
 		await _check_world_2()
 		await _check_ice_gear()
+		await _check_plates()
+		await _check_freezers()
+		await _check_cobalt_plating()
 		await _check_sliding_row()
 		await _check_last_bricks()
 		await _check_coins()
@@ -625,7 +628,7 @@ func _check_old_brass() -> void:
 
 ## Every brick fills its block, so the player sees where the ball bounces, and neighbours of a type look different.
 func _check_brick_blocks() -> void:
-	for stage in [1, 2, 3, 5]:
+	for stage in [1, 2, 3, 5, 6, 7]:
 		var game := await open_stage(stage)
 		var holes := []
 		var repeats := 0
@@ -698,7 +701,7 @@ func _check_crafting() -> void:
 				if parts.can_craft(slot, index):
 					payable.append("%s/%d" % [slot, index])
 		if stage == 3:
-			check(payable.size() == total - 2 and "weapon/4" not in payable and "weapon/5" not in payable, "every item but the boss's and World 2's can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
+			check(payable.size() == total - 3 and "weapon/4" not in payable and "weapon/5" not in payable and "armour/3" not in payable, "every item but the boss's and World 2's can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
 		else:
 			check(payable == expected[stage], "after stage %d the player can craft %s, with %s" % [stage, payable, Inventory.amounts])
 		if stage == 1:
@@ -1344,8 +1347,8 @@ func _check_world_2() -> void:
 	Inventory.stages_cleared = 4
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
-	check(current_scene.get_node("Stages2").visible and _focused() == "Level5Button" and "ice" in Inventory.known_materials(), "beating the boss opens stage 5")
-	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_S], ["Level3Button", "Level5Button", "WorkshopButton"])
+	check(current_scene.get_node("Stages2").visible and _focused() == "Level5Button" and "ice" in Inventory.known_materials() and not "cobalt" in Inventory.known_materials(), "beating the boss opens stage 5")
+	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_S], ["Level2Button", "Level5Button", "WorkshopButton"])
 	Inventory.clear()
 	var game := await open_stage(4)
 	game._end_stage(true)
@@ -1363,7 +1366,7 @@ func _check_world_2() -> void:
 	await frames(3)
 	check(game.found.get("ice", 0) == ice.size() and Inventory.amount("ice") == ice.size() + 5, "every ice brick gives ice, and the chest adds 5 (%d)" % Inventory.amount("ice"))
 	await _open_chest(game)
-	check(game.get_node("StageResult/Center/VBoxContainer/Title").text == "STAGE CLEAR!" and not game.get_node("StageResult/Center/VBoxContainer/NextButton").visible, "stage 5 is the last one for now")
+	check(game.get_node("StageResult/Center/VBoxContainer/Title").text == "STAGE CLEAR!" and game.get_node("StageResult/Center/VBoxContainer/NextButton").visible and "cobalt" in Inventory.known_materials(), "stage 5 leads on to stage 6 and its cobalt")
 	Skills.clear()
 	Items.clear()
 	Inventory.clear()
@@ -1425,6 +1428,110 @@ func _check_ice_gear() -> void:
 	check(not game.level.get_children().any(func(node): return node.get_script() == game.HeatWave), "and then it is gone")
 	Skills.clear()
 	Items.clear()
+	Inventory.clear()
+
+## Sends the ball at a brick from one side, without the bat
+func _send_ball(game: Node, brick: Node2D, from: Vector2) -> Node2D:
+	var ball := await place_ball(game, brick.global_position + from, -from)
+	await frames(8)
+	return ball
+
+func _check_plates() -> void:
+	var game := await open_stage(6)
+	await tap("launch_ball")
+	while game.main_ball.direction.y < 0.0:
+		await physics_frame
+	check(not game.found.has("cobalt") and game._plate_explained, "the first launch meets a steel plate, and a hint says where to hit")
+	var plates := func(stage: Node) -> Array: return stage.level.get_node("Bricks").get_children().filter(func(brick): return brick.plated)
+	check(plates.call(game).size() == 8, "stage 6 has 8 plated bricks (%d)" % plates.call(game).size())
+	var brick: Node2D = plates.call(game)[2] # At the edge of a door
+	await _send_ball(game, brick, Vector2(24, 0))
+	check(not is_instance_valid(brick) and game.found.get("cobalt", 0) == 1, "a hit from the side breaks it and gives cobalt")
+	brick = plates.call(game)[2]
+	for each in game.level.get_node("Bricks").get_children():
+		if each.position.x == brick.position.x and each.position.y < brick.position.y:
+			each.free()
+	await _send_ball(game, brick, Vector2(0, -24))
+	check(not is_instance_valid(brick), "and so does one from above")
+	brick = plates.call(game)[0]
+	game.level.blast(brick.global_position, 10.0, 2)
+	check(brick.health <= 0, "a blast breaks it")
+	for power in [1, 2]:
+		game = await open_stage(6)
+		brick = plates.call(game)[0]
+		var ball := await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
+		ball.brick_power = power
+		await frames(8)
+		check(is_instance_valid(brick) == (power == 1), "from below, only a weapon that goes through crystal gets past the plate (%d)" % power)
+	game = await open_stage(6)
+	var last: Array = plates.call(game).slice(0, 3)
+	for each in game.level.get_node("Bricks").get_children():
+		if each not in last:
+			each.smash()
+	await frames(2)
+	check(game.level.bricks_left == 3 and last.all(func(each): return not each.plated), "the last 3 bricks lose their plates")
+	Inventory.clear()
+	Skills.clear()
+
+func _check_freezers() -> void:
+	var game := await open_stage(7)
+	var all := func() -> Array: return game.level.get_node("Bricks").get_children()
+	var freezer: Node2D = all.call().filter(func(brick): return brick.freeze_interval > 0.0)[0]
+	var near: Array = all.call().filter(func(brick): return brick.frosted and (brick.position - freezer.position).abs() <= Vector2(32, 16))
+	await frames(60 * 7)
+	check(game.level._freezers[freezer] == 6.0, "a freezer waits for the launch")
+	await _hold_ball(game)
+	var score: int = gm.current_score
+	for brick in near:
+		brick.crack_frost()
+	check(near.size() == 4 and gm.current_score == score + 200, "the frost around a freezer gives points once (%d)" % near.size())
+	await frames(60 * 5 + 5)
+	check(freezer._sprite.texture == freezer.charged_texture and near.all(func(brick): return not brick.frosted), "it glows for a second first")
+	await frames(60)
+	check(near.all(func(brick): return brick.frosted) and freezer._sprite.texture != freezer.charged_texture, "and then the frost is back")
+	score = gm.current_score
+	near[0].crack_frost()
+	check(gm.current_score == score, "frost from a freezer gives no points")
+	near[1].smash()
+	await frames(3)
+	var ice := Inventory.amount("ice")
+	freezer.hit()
+	freezer.hit()
+	check(Inventory.amount("ice") == ice + 3, "a freezer takes 2 hits and gives 3 ice")
+	await frames(60 * 7)
+	check(not near[0].frosted and not is_instance_valid(near[1]), "a broken freezer brings nothing back")
+	for brick in all.call():
+		if brick.blast_damage > 0: # Their chain would break the bricks to keep
+			brick.free()
+			game.level.bricks_left -= 1
+	freezer = all.call().filter(func(brick): return brick.freeze_interval > 0.0)[0]
+	var kept: Array = all.call().filter(func(brick): return brick.frosted).slice(0, 2)
+	for brick in all.call():
+		if brick != freezer and brick not in kept and brick.breakable:
+			brick.smash()
+	await frames(60 * 7)
+	check(game.level.bricks_left == 3 and kept.all(func(brick): return not brick.frosted), "a freezer stops when 3 bricks are left")
+	Inventory.clear()
+	Skills.clear()
+
+func _check_cobalt_plating() -> void:
+	_give_item("armour", 3)
+	var game := await open_stage(6)
+	var player: Node2D = game.player
+	var armour: Sprite2D = player.get_node("RobotVisual/Armour")
+	await tap("launch_ball")
+	check(player.hearts == 4 and armour.frame == 3, "the cobalt plating wears a coat of frost")
+	player.take_hit()
+	check(player.hearts == 4 and armour.frame == 4 and not player.take_hit(), "which takes the first hit")
+	player._safe_time_left = 0.0
+	player.take_hit()
+	check(player.hearts == 3, "but not the second")
+	game._lose_life()
+	await frames(3)
+	check(player.hearts == 4 and player.frost_coat and armour.frame == 3, "a new life brings it back")
+	Inventory.stages_cleared = 0
+	_equip()
+	parts.equip("armour", 0)
 	Inventory.clear()
 
 func _check_sliding_row() -> void:

@@ -5,6 +5,7 @@ signal destroyed(points: int, at: Vector2, color: Color, drop: String, count: in
 signal frost_cracked(points: int, at: Vector2) # Broken off by a hit
 signal frost_melted(points: int, at: Vector2, delay: float) # Taken off by heat
 signal frost_held(at: Vector2) # A ball that was not swung at bounced off
+signal plate_held(at: Vector2) # A ball bounced off the steel plate below
 
 const FROST_POINTS := 50
 
@@ -24,14 +25,23 @@ const FROST_POINTS := 50
 ## The same drawings with a layer of frost on top, one row each. Only a brick with this picture can be frosted.
 @export var frost_texture: Texture2D
 
+## The same drawings without the steel plate. A brick with this picture has a plate below, and only breaks from above or the side.
+@export var bare_texture: Texture2D
+## A freezer puts frost back on the bricks around it, once in this many seconds. At 0 it is no freezer.
+@export var freeze_interval := 0.0
+@export var charged_texture: Texture2D # Shown just before it does
+
 var frosted := false # A layer of frost takes the next hit, and only a swung ball or a blast cracks it
 
+var plated := false
 var _bare_texture: Texture2D
+var _frost_points := FROST_POINTS
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _cracks: Sprite2D = $Cracks
 
 func _ready() -> void:
+	plated = bare_texture != null
 	if _sprite.hframes > 1: # A shine crosses the coin now and then
 		var shine := create_tween().set_loops()
 		for frame in _sprite.hframes:
@@ -45,23 +55,50 @@ func count_drawings() -> int:
 func set_drawing(index: int) -> void:
 	_sprite.frame_coords.y = index
 
+## Does the plate stop a ball that comes from this side? `normal` points from the brick to the ball.
+func is_shielded(normal: Vector2) -> bool:
+	return plated and normal.y > 0.7
+
 func can_be_pierced(power: int) -> bool:
 	return breakable and not frosted and pierce_power >= 0 and power >= pierce_power
 
 ## Covers the brick with frost. The level does this for a small letter in its layout.
 func freeze() -> void:
 	frosted = true
-	_bare_texture = _sprite.texture
+	if not _bare_texture: # A heat wave may still be on its way to the last frost
+		_bare_texture = _sprite.texture
 	_sprite.texture = frost_texture
+
+func can_refreeze() -> bool:
+	return breakable and health > 0 and not frosted and frost_texture != null
+
+## A freezer brings the frost back. That frost gives no points, or a player could farm it.
+func refreeze() -> void:
+	freeze()
+	_frost_points = 0
+	_flash()
+
+## Lights the window of a freezer that is about to blow.
+func show_charge(on: bool) -> void:
+	if not _bare_texture:
+		_bare_texture = _sprite.texture
+	_sprite.texture = charged_texture if on else _bare_texture
 
 ## Heat takes the frost off. It counts at once, but shows only when the heat wave gets here.
 func melt_frost(delay := 0.0) -> void:
 	frosted = false
-	frost_melted.emit(FROST_POINTS, global_position, delay)
+	frost_melted.emit(_frost_points, global_position, delay)
 	var tween := create_tween()
 	tween.tween_interval(maxf(delay, 0.001))
-	tween.tween_callback(func(): _sprite.texture = _bare_texture)
+	tween.tween_callback(func(): _sprite.texture = frost_texture if frosted else _bare_texture)
 	tween.tween_property(_sprite, "modulate", Color.WHITE, 0.3).from(Color(2.4, 1.4, 0.7))
+
+## Nothing protects the brick any more.
+func strip() -> void:
+	melt()
+	if plated:
+		plated = false
+		_sprite.texture = bare_texture
 
 ## Takes the frost off without a hit.
 func melt() -> void:
@@ -74,6 +111,12 @@ func resist() -> void:
 	Sfx.play("frost_block")
 	frost_held.emit(global_position)
 
+## The plate takes a ball from below without a scratch.
+func deflect() -> void:
+	Sfx.play("clank")
+	_flash()
+	plate_held.emit(global_position)
+
 ## Breaks the brick at once, with its frost.
 func smash() -> void:
 	if frosted:
@@ -83,7 +126,7 @@ func smash() -> void:
 func crack_frost() -> void:
 	melt()
 	Sfx.play("frost_crack")
-	frost_cracked.emit(FROST_POINTS, global_position)
+	frost_cracked.emit(_frost_points, global_position)
 
 ## Frost takes the whole hit, however strong it is.
 func hit(damage := 1) -> void:

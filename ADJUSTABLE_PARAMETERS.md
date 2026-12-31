@@ -50,6 +50,7 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 | The Crusher | Crusher maul (boss x4, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
 | Stage 5 | Heated bat (boss x3, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
+| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop hides it until stage 6 is open |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
 
@@ -173,6 +174,13 @@ At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the def
 | Crusher maul | goes through | goes through | goes through | 3 |
 | Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
+Cobalt (`CobaltBrick`) breaks in 1 hit from above or the side. Its plate stops a ball from below, unless `brick_power`
+is 2 or more. A brick has a plate when its scene has a `bare_texture`, the picture without it.
+
+A freezer (`FreezerBrick`) has 2 health and gives 3 ice. `freeze_interval` (6) is how many seconds pass between two
+times it puts the frost back, and `freeze_warning` (1, on the level) is how long it glows before. It only counts while
+the ball is in play, and it stops when 3 bricks are left.
+
 Ice bricks (`IceBrick`) give ice, and act like scrap bales: 1 hit, or straight through with a crafted weapon.
 
 Frost is a layer on a brick, not a brick of its own. A small letter in a stage's `layout` puts it there. It takes one
@@ -236,10 +244,11 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).
 
-## Stages: `scenes/levels/Level1.tscn` to `Level5.tscn`
+## Stages: `scenes/levels/Level1.tscn` to `Level7.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
-`B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `I` ice, `.` empty.
+`B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `I` ice,
+`K` plated cobalt, `Z` freezer, `.` empty.
 A small letter is the same brick under frost: `b` or `p`.
 A row that starts with `~` slides from side to side. A full row is 12 letters wide.
 `Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
@@ -262,7 +271,16 @@ plays it with `play 5 <seed> <weapon> <armour> clumsy`, 40 games each:
 | The same, with the Safety net and Spare heart skills | 38 of 40 | 32 s |
 | Heavy hammer, brass plating | 38 of 40 | 26 s |
 
-With scrap plating and no skills, 80 games each: spiked bat 60, the same with 3 Thermal balls 70, Heated bat 77. Against
+Stages 6 and 7, played the same way:
+
+| Stage | Gear, no skills | Clears | Median time |
+|---|---|---|---|
+| 6 | Spiked bat, scrap plating | 56 of 80 | 36 s |
+| 6 | Heated bat, scrap plating | 28 of 40 | 36 s |
+| 7 | Spiked bat, scrap plating | 52 of 80 | 43 s |
+| 7 | Heated bat, scrap plating | 27 of 40 | 38 s |
+
+In stage 5, with scrap plating and no skills, 80 games each: spiked bat 60, the same with 3 Thermal balls 70, Heated bat 77. Against
 the Crusher the Heated bat wins as often as the spiked bat (24 of 78 and 24 of 80).
 
 The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.

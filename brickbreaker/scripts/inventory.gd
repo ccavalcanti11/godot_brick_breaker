@@ -6,8 +6,10 @@ const SAVE_PATH := "user://progress.cfg"
 const WORLD_2_STAGE := 5 # The first stage of World 2, which opens after the boss
 
 ## In the order of the frames in materials.png
-const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part", "ice"]
-const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw", "ice": "Ice"}
+const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part", "ice", "cobalt"]
+const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw", "ice": "Ice", "cobalt": "Cobalt"}
+## A material stays a secret until the first stage that gives it is open.
+const FIRST_STAGES := {"ice": WORLD_2_STAGE, "cobalt": 6}
 
 ## What the treasure chest of each stage holds, every time the stage is cleared
 const CHESTS := {
@@ -16,6 +18,8 @@ const CHESTS := {
 	3: {"gold": 50, "brass": 3},
 	4: {"gold": 100, "boss_part": 1},
 	5: {"gold": 50, "ice": 5},
+	6: {"gold": 60, "cobalt": 3},
+	7: {"gold": 70, "ice": 5, "cobalt": 3},
 }
 
 static var amounts := {}
@@ -26,9 +30,9 @@ static var saving_enabled := true # The automatic checks turn this off to protec
 static func amount(material: String) -> int:
 	return amounts.get(material, 0)
 
-## The materials to list in the menus. Ice stays a secret until its world is open.
+## The materials to list in the menus
 static func known_materials() -> Array:
-	return MATERIALS.filter(func(material): return material != "ice" or amount("ice") > 0 or is_unlocked(WORLD_2_STAGE))
+	return MATERIALS.filter(func(material): return amount(material) > 0 or is_unlocked(FIRST_STAGES.get(material, 1)))
 
 ## Gear made from a material the player has not heard of yet stays hidden.
 static func knows(cost: Dictionary) -> bool:

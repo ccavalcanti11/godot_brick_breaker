@@ -16,12 +16,13 @@ const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
-## How the pieces of each material fly: scrap drops, shards shoot out, ice splinters burst and drop, gears spin and coins jump up
+## How the pieces of each material fly: scrap drops, shards shoot out, ice splinters burst and drop, cobalt lumps fall fast, gears spin and coins jump up
 const DEBRIS := {
 	"scrap": {"texture": preload("res://assets/sprites/debris_scrap.png"), "speed": 90.0, "spread": 150.0, "gravity": 480.0, "spin": 200.0, "time": 0.5},
 	"crystal": {"texture": preload("res://assets/sprites/debris_crystal.png"), "speed": 150.0, "spread": 180.0, "gravity": 200.0, "spin": 0.0, "time": 0.35},
 	"brass": {"texture": preload("res://assets/sprites/debris_brass.png"), "speed": 110.0, "spread": 120.0, "gravity": 380.0, "spin": 720.0, "time": 0.6},
 	"ice": {"texture": preload("res://assets/sprites/debris_ice.png"), "speed": 140.0, "spread": 180.0, "gravity": 420.0, "spin": 0.0, "time": 0.4},
+	"cobalt": {"texture": preload("res://assets/sprites/debris_cobalt.png"), "speed": 100.0, "spread": 100.0, "gravity": 620.0, "spin": 90.0, "time": 0.5},
 	"gold": {"texture": preload("res://assets/sprites/debris_gold.png"), "speed": 140.0, "spread": 35.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
 }
 
@@ -81,6 +82,7 @@ var _xp_gained := 0
 var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
 var _frost_explained := false # The hint shows once in a stage
+var _plate_explained := false
 var _loot_in_air := {}
 var _loot_pieces_left := 0
 var _shake := 0.0
@@ -118,6 +120,7 @@ func _ready() -> void:
 	player.weapon_swapped.connect(_on_weapon_swapped)
 	player.hearts_changed.connect(_on_hearts_changed)
 	player.broke_down.connect(_lose_life)
+	player.coat_cracked.connect(_on_coat_cracked)
 	ui.update_hearts(player.hearts, player.max_hearts)
 	ui.update_materials()
 	ui.update_weapon()
@@ -142,6 +145,8 @@ func _load_level(level_number: int) -> void:
 	level.frost_cracked.connect(_on_frost_cracked)
 	level.frost_melted.connect(_on_frost_melted)
 	level.frost_held.connect(_on_frost_held)
+	level.plate_held.connect(_on_plate_held)
+	level.refrozen.connect(_on_refrozen)
 	level.cleared.connect(_on_stage_won)
 	level.exploded.connect(_on_bomb_exploded)
 	level.blast_over.connect(_on_blast_over)
@@ -182,6 +187,7 @@ func _give_ball() -> void:
 func _physics_process(delta: float) -> void:
 	if _landing_marker:
 		_landing_marker.follow(main_ball if state == State.PLAYING else null, player)
+	level.running = state == State.PLAYING
 	if level.boss:
 		level.boss.active = state == State.PLAYING
 	if is_instance_valid(main_ball) and not main_ball.launched:
@@ -398,6 +404,8 @@ func _show_heat_wave(at: Vector2, reach: float, seconds: float) -> void:
 	wave.start(at, reach, seconds)
 
 func _score_frost(points: int, at: Vector2) -> void:
+	if points == 0:
+		return # Frost from a freezer
 	GameManager.add_score(points)
 	_gain_xp(points)
 	if level.blasting:
@@ -409,6 +417,21 @@ func _on_frost_held(at: Vector2) -> void:
 	if not _frost_explained:
 		_frost_explained = true
 		_spawn_popup(at + Vector2(0, 40), "FROZEN! SWING AT THE BALL", FROST_COLOR, 1.6)
+
+func _on_plate_held(at: Vector2) -> void:
+	_spawn_debris(at + Vector2(0, 8), Color("dfe7f2"))
+	if not _plate_explained:
+		_plate_explained = true
+		_spawn_popup(Vector2(320, 190), "STEEL PLATE! HIT IT FROM ABOVE", Color("dfe7f2"), 1.6)
+
+func _on_refrozen(at: Vector2) -> void:
+	Sfx.play("frost_block")
+	_spawn_pieces(at, FROST_BITS["steam"])
+
+## The cobalt plating's coat of frost took a hit for the robot.
+func _on_coat_cracked() -> void:
+	_shake = maxf(_shake, 3.0)
+	_spawn_pieces(player.global_position + Vector2(0, -30), FROST_BITS["shards"])
 
 func _on_bomb_exploded(at: Vector2) -> void:
 	if not level.blasting: # Otherwise it belongs to a chain that has already started
