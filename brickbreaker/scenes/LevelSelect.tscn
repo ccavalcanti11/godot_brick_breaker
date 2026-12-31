@@ -103,6 +103,10 @@ layout_mode = 2
 custom_minimum_size = Vector2(100, 56)
 layout_mode = 2
 
+[node name="Level8Button" type="Button" parent="Stages2"]
+custom_minimum_size = Vector2(100, 56)
+layout_mode = 2
+
 [node name="Info" type="Label" parent="."]
 layout_mode = 0
 offset_top = 186.0

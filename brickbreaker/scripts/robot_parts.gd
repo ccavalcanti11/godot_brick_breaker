@@ -32,7 +32,9 @@ const BASE := {
 	"rage_balls": 5,
 	"hearts": 2, # Hits the robot can take before it loses a life
 	"weapon_damage": 1, # Damage of the ball after a swing
-	"boss_damage": 1, # Multiplier against the boss after a swing
+	"boss_damage": 1, # Multiplier against the boss of the world the weapon comes from, after a swing
+	"away_damage": 1, # The same against the bosses of other worlds (rule G10)
+	"home": 1, # The world a weapon comes from
 	"brick_power": 0, # After a swing, the ball goes through bricks that need this much power or less (see brick.gd)
 	"melts_frost": false, # After a swing, the ball cracks frost and still hits the brick below
 	"weapon_reach": 1.0, # Multiplies swing_reach
@@ -60,20 +62,20 @@ const BASE := {
 const PARTS := {
 	"weapon": [
 		{"name": "Starting bat", "info": "Fine for bricks\n- No bonus against the boss", "stats": {}},
-		{"name": "Spiked bat", "info": "+ x3 damage to the boss\n+ Ball goes through scrap bricks",
-			"stats": {"boss_damage": 3, "brick_power": 1}, "uses": 50,
+		{"name": "Spiked bat", "info": "+ x3 damage to the Crusher, x2 to other bosses\n+ Ball goes through scrap bricks",
+			"stats": {"boss_damage": 3, "away_damage": 2, "brick_power": 1}, "uses": 50,
 			"cost": {"scrap": 25, "gold": 20}, "repair": {"scrap": 8, "gold": 5}},
-		{"name": "Long blade", "info": "+ x4 damage to the boss, wider swing\n+ Ball goes through scrap bricks",
-			"stats": {"boss_damage": 4, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,
+		{"name": "Long blade", "info": "+ x4 damage to the Crusher, x3 to others\n+ Wider swing   + Ball goes through scrap bricks",
+			"stats": {"boss_damage": 4, "away_damage": 3, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "gold": 35}, "repair": {"scrap": 8, "crystal": 3, "gold": 10}},
-		{"name": "Heavy hammer", "info": "+ x6 damage to the boss, x2 to bricks\n+ Through scrap bricks  - Slow after a miss",
-			"stats": {"weapon_damage": 2, "boss_damage": 3, "brick_power": 1, "weapon_cooldown": 1.4}, "uses": 50,
+		{"name": "Heavy hammer", "info": "+ x6 damage to the Crusher, x4 to others\n+ x2 to bricks, through scrap  - Slow after a miss",
+			"stats": {"weapon_damage": 2, "boss_damage": 3, "away_damage": 2, "brick_power": 1, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "brass": 7, "gold": 50}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
-		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 damage to the boss  - Slow after a miss",
-			"stats": {"boss_damage": 4, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
+		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 to the Crusher, x3 to others  - Slow after a miss",
+			"stats": {"boss_damage": 4, "away_damage": 3, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"boss_part": 1, "scrap": 25, "brass": 7, "gold": 40}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
-		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below at once\n+ Through scrap and ice   + x3 boss damage",
-			"stats": {"boss_damage": 3, "brick_power": 1, "melts_frost": true}, "uses": 50,
+		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below at once\n+ Through scrap and ice   + x6 to the plant's boss",
+			"stats": {"home": 2, "boss_damage": 6, "away_damage": 3, "brick_power": 1, "melts_frost": true}, "uses": 50,
 			"cost": {"ice": 45, "crystal": 10, "gold": 40}, "repair": {"ice": 12, "gold": 10}},
 	],
 	"armour": [
@@ -122,6 +124,9 @@ const PARTS := {
 		{"name": "Turbo core", "info": "+ Bar fills faster\n- Rage throws only 3 balls",
 			"stats": {"rage_balls": 3, "charge_rate": 1.5},
 			"cost": {"scrap": 10, "crystal": 8, "brass": 5, "gold": 30}},
+		{"name": "Freeze core", "info": "Freeze: slows the ball for 3 seconds,\nand a boss stands still and cannot attack",
+			"stats": {"special": "freeze"},
+			"cost": {"valve": 1, "cobalt": 8, "gold": 60}},
 	],
 	"back": [
 		{"name": "None", "info": "Room for a weapon rack", "stats": {}},
@@ -155,6 +160,11 @@ func _ready() -> void:
 
 func get_part(slot: String) -> Dictionary:
 	return PARTS[slot][equipped[slot]]
+
+## The held weapon's multiplier against the boss of the world being played
+func get_boss_damage() -> int:
+	var world := 2 if GameManager.current_level >= GameManager.WORLD_2_STAGE else 1
+	return get_stat("boss_damage" if get_stat("home") == world else "away_damage")
 
 ## The equipped parts set a stat, and the learned skills improve it.
 func get_stat(stat: String) -> Variant:

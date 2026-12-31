@@ -58,7 +58,7 @@ func update_hearts(hearts: int, max_hearts: int) -> void:
 ## `in_air` is loot that already counts but is still flying to the counter.
 func update_materials(in_air := {}) -> void:
 	var texts := {}
-	for material in PLAY_MATERIALS + Inventory.FIRST_STAGES.keys().filter(func(each): return GameManager.current_level >= Inventory.FIRST_STAGES[each]) + in_air.keys():
+	for material in PLAY_MATERIALS + Inventory.FIRST_STAGES.keys().filter(func(each): return each not in Inventory.BOSS_PARTS and GameManager.current_level >= Inventory.FIRST_STAGES[each]) + in_air.keys():
 		texts[material] = Inventory.amount(material) - in_air.get(material, 0)
 	_materials.show_texts(texts)
 

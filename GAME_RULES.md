@@ -321,18 +321,18 @@ both tables before drawing or building anything for a new world, and put them in
 | Bricks | What does each one make the player do? | Bombs clear a wall, sliding rows need timing | Cobalt breaks from above, freezers bring frost back |
 | Levels | What shape could only be a level of this world? | Heaps of scrap with bombs inside | Walls with a way round, to get behind the plates |
 | Gear | How does it use the world's rule? | Heavy, spiked, made to smash | The Heated bat melts frost, and the Cobalt plating wears a coat of it |
-| Boss | Which machine of this place is it? | A press that crushes scrap | Not chosen yet |
+| Boss | Which machine of this place is it? | A press that crushes scrap | The Pipe Snake: the coolant pipes themselves, with frost, plates and a freezer |
 | Scenery and sound | What do you see and hear only here? | Clanking metal. Its room, with gears and heaps of scrap, is not drawn yet | Pipes, fans, icicles, cracking ice |
 
 **2. The boss is a new fight.** Fill in a column for the new boss, and compare it with all the others (X14):
 
-| Point | The Crusher |
-|---|---|
-| Shape, filled in with black | A tall block with a wide jaw |
-| How it moves | Side to side, and stops to slam |
-| How it is hurt | Anywhere, and twice as much while its jaw is out |
-| How it attacks | Throws junk at the robot, and slams its jaw into the floor |
-| How it changes as it loses | Same body, faster and angrier |
+| Point | The Crusher | The Pipe Snake |
+|---|---|---|
+| Shape, filled in with black | A tall block with a wide jaw | A long chain of pipes with a head, on two rows |
+| How it moves | Side to side, and stops to slam | One way only: into the wall, and out of it on the other row |
+| How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, then its freezer has to break |
+| How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
+| How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
 
 **3. The test.** Take away the colours and the name. If the part could move to another world without anyone
 noticing, it does not belong to this one yet. Change what it does first, and how it looks second.
@@ -359,10 +359,10 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
 A new stage touches all of these today:
 
 - `scenes/levels/LevelN.tscn`
-- `STAGE_COUNT` and `BOSS_STAGE` in `game_manager.gd`, which allow only one boss
+- `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
 - `CHESTS` in `inventory.gd`, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
 - `STAGE_INFO` in `level_select.gd`, and a button in `LevelSelect.tscn` (`Stages2` holds World 2)
-- `_play_stage` in `tests/bot_test.gd`, which treats stage 4 as the boss
+- `_play_stage` in `tests/bot_test.gd`, when a boss has attacks the bot has to dodge
 - for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
 
 ## 11. How to work
@@ -400,7 +400,6 @@ Fix these when work reaches them. Do not copy them into new content.
 |---|---|
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V58 |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
-| A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 
@@ -410,14 +409,11 @@ The study and the style guide propose these. Carlos has not approved them one by
 is built.
 
 1. **Make room for more worlds:** one list for all stage data.
-2. **World 2's boss:** Carlos turned down the first plan, the Compressor, because it was too much like the Crusher.
-   The new one is being chosen.
-3. **Quiet moments:** a magnet pulse to bend the ball.
+2. **Quiet moments:** a magnet pulse to bend the ball.
 
 World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Its three stages,
 with ice, frost, plated cobalt and freezers, are in the game, and so are the Heated bat, the Thermal ball and the Cobalt
-plating. The Heated bat still needs its bonus against World 2's
-boss when that boss exists (G10).
+plating. Its boss is the Pipe Snake, in stage 8, and the boss's valve pays for the Freeze core.
 
 Worlds 3 to 5 (Greenhouse, Foundry, The Core) are ideas only.
 
@@ -440,6 +436,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | World 2's boss is the Pipe Snake, picked over a giant fan |
 | 2026-12-31 | Every world is its own: its mechanics, levels, boss, weapons and items all belong to it, and no two bosses feel alike (P6, X12, X13) |
 | 2026-12-31 | The Compressor is dropped as World 2's boss, because it looked and played too much like the Crusher |
 | 2026-12-31 | Go for the rest of World 2: stages 6 and 7, and a new boss |

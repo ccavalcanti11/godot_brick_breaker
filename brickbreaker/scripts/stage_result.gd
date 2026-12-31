@@ -17,7 +17,7 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	var has_next := won and GameManager.has_next_level()
 	if not won:
 		_title.text = "GAME OVER"
-	elif GameManager.current_level == GameManager.BOSS_STAGE:
+	elif GameManager.current_level in GameManager.BOSS_STAGES:
 		_title.text = "BOSS DEFEATED!"
 	else:
 		_title.text = "STAGE CLEAR!"
@@ -31,7 +31,7 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	_next.visible = has_next
 	$Center/VBoxContainer/SkillsButton.text = Skills.button_text()
 	match GameManager.current_level + 1:
-		GameManager.BOSS_STAGE: _next.text = "FIGHT THE BOSS"
+		var next when next in GameManager.BOSS_STAGES: _next.text = "FIGHT THE BOSS"
 		GameManager.WORLD_2_STAGE: _next.text = "ENTER THE COOLING PLANT"
 		_: _next.text = "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button

@@ -49,7 +49,7 @@ hframes = 6
 [node name="Core" type="Sprite2D" parent="."]
 texture = ExtResource("4_core")
 offset = Vector2(0, -29)
-hframes = 3
+hframes = 4
 
 [node name="Head" type="Sprite2D" parent="."]
 texture = ExtResource("5_head")

@@ -46,6 +46,10 @@ const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 # Pierce attack
 @export var pierce_duration := 2.5
 
+# Freeze special
+@export var freeze_duration := 3.0
+@export var freeze_ball_speed := 0.55 # Share of its speed the ball keeps
+
 # Impact feel
 @export var shake_decay := 15.0
 
@@ -83,6 +87,7 @@ var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
 var _frost_explained := false # The hint shows once in a stage
 var _plate_explained := false
+var _boss_frozen := false # During the Freeze special
 var _loot_in_air := {}
 var _loot_pieces_left := 0
 var _shake := 0.0
@@ -157,9 +162,17 @@ func _load_level(level_number: int) -> void:
 	if level.boss:
 		level.boss.health_changed.connect(_on_boss_hit)
 		level.boss.phase_changed.connect(_on_boss_phase_changed)
-		level.boss.slammed.connect(_on_boss_slammed)
 		level.boss.blasted.connect(_on_boss_blasted)
-		level.boss.open_hit.connect(func(): _spawn_popup(level.boss.global_position + Vector2(0, 110), "DOUBLE DAMAGE!", Color("ffe066"), 0.9))
+		if level.boss.has_signal("slammed"): # The Crusher
+			level.boss.slammed.connect(_on_boss_slammed)
+			level.boss.open_hit.connect(func(): _spawn_popup(level.boss.global_position + Vector2(0, 110), "DOUBLE DAMAGE!", Color("ffe066"), 0.9))
+		else: # The Pipe Snake
+			level.boss.frost_cracked.connect(_on_frost_cracked)
+			level.boss.frost_melted.connect(_on_frost_melted)
+			level.boss.frost_held.connect(_on_frost_held)
+			level.boss.plate_held.connect(_on_plate_held)
+			level.boss.refrozen.connect(_on_refrozen)
+			level.boss.said.connect(func(text, at): _spawn_popup(at, text, FROST_COLOR, 1.4))
 		ui.show_boss_phases(level.boss.PHASE_ENDS)
 
 func _give_ball() -> void:
@@ -182,14 +195,14 @@ func _give_ball() -> void:
 	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}%s\n%s: {special_attack} when the bar is full" % [swap, special]
 			+ ("   Dash: {dash}" if RobotParts.get_stat("dash") > 0 else "")
 			+ (_items_hint() if Items.has_any() else "")
-			+ ("\nSwing at the junk to smash it. Perfect timing sends it back!" if level.boss else ""))
+			+ ("\n" + level.boss.get_hint() if level.boss else ""))
 
 func _physics_process(delta: float) -> void:
 	if _landing_marker:
 		_landing_marker.follow(main_ball if state == State.PLAYING else null, player)
 	level.running = state == State.PLAYING
 	if level.boss:
-		level.boss.active = state == State.PLAYING
+		level.boss.active = state == State.PLAYING and not _boss_frozen
 	if is_instance_valid(main_ball) and not main_ball.launched:
 		main_ball.global_position = player.get_ball_rest_position()
 	if (state == State.READY or state == State.PLAYING) and not chest:
@@ -333,10 +346,10 @@ func _on_boss_hit(share: float) -> void:
 	_boss_share = share
 	_shake = maxf(_shake, 3.0)
 
-func _on_boss_phase_changed(phase: int) -> void:
+func _on_boss_phase_changed(_phase: int) -> void:
 	_shake = 6.0
-	var text := "LEAVE THE STRIPES, THEN HIT IT!" if phase == level.boss.SLAM_PHASE else "IT IS ANGRY!"
-	_spawn_popup(Vector2(320, 200), text, Color("ffcc5c"), 1.8)
+	_plate_explained = true
+	_spawn_popup(Vector2(320, 200), level.boss.get_phase_text(), Color("ffcc5c"), 1.8)
 
 func _on_boss_slammed(at: Vector2) -> void:
 	_shake = maxf(_shake, 7.0)
@@ -483,6 +496,8 @@ func _start_special() -> void:
 	special_active = true
 	if RobotParts.get_stat("special") == "pierce":
 		await _pierce()
+	elif RobotParts.get_stat("special") == "freeze":
+		await _freeze()
 	else:
 		await _rage()
 	special_active = false
@@ -493,6 +508,7 @@ func _cancel_special() -> void:
 	if _pierce_timer:
 		_pierce_timer.kill()
 	special_active = false
+	_boss_frozen = false
 	player.set_raging(false)
 	special_bar.value = _charge
 
@@ -507,6 +523,22 @@ func _pierce() -> void:
 	await _pierce_timer.finished
 	if is_instance_valid(ball):
 		ball.piercing = false
+
+## Cold slows the ball down, and a boss stands still and starts no attack.
+func _freeze() -> void:
+	Sfx.play("frost_melt")
+	Sfx.play("rage", 0.0)
+	_shake = 3.0
+	_show_heat_wave(player.global_position + Vector2(0, -30), 160.0, 0.5)
+	var ball := main_ball
+	ball.chill = freeze_ball_speed
+	_boss_frozen = true
+	_pierce_timer = create_tween()
+	_pierce_timer.tween_property(special_bar, "value", 0.0, freeze_duration * RobotParts.get_stat("special_time"))
+	await _pierce_timer.finished
+	_boss_frozen = false
+	if is_instance_valid(ball):
+		ball.chill = 1.0
 
 ## The robot grows and throws extra balls. Losing one costs no life.
 func _rage() -> void:

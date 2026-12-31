@@ -57,6 +57,7 @@ var frost_coat := false: # On the cobalt plating. It takes the first hit of each
 		frost_coat = value
 		_visual.set_frost_coat(value)
 
+var grip := 1.0 # Less on ice. Whatever makes the floor slippery sets it again in every frame.
 var _acceleration: float = RobotParts.get_stat("acceleration")
 var _hit_boost: float = RobotParts.get_stat("swing_boost")
 var _hit_cooldown: float
@@ -204,7 +205,8 @@ func _update_reach() -> void:
 func _physics_process(delta: float) -> void:
 	var input := Input.get_axis("move_left", "move_right")
 	var rate := _acceleration if input != 0.0 else deceleration
-	velocity = Vector2(move_toward(velocity.x, input * max_speed, rate * delta), 0.0)
+	velocity = Vector2(move_toward(velocity.x, input * max_speed, rate * grip * delta), 0.0)
+	grip = 1.0
 	_dash(input, delta)
 	move_and_slide()
 
@@ -300,7 +302,7 @@ func _hit_balls_in_reach() -> void:
 		var angle := _get_swing_angle(offset)
 		var parried := _is_parry(ball)
 		ball.swing_damage = RobotParts.get_stat("weapon_damage")
-		ball.boss_damage = RobotParts.get_stat("boss_damage")
+		ball.boss_damage = RobotParts.get_boss_damage()
 		ball.brick_power = RobotParts.get_stat("brick_power")
 		ball.melts_frost = RobotParts.get_stat("melts_frost")
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried)

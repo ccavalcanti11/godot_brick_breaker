@@ -1,0 +1,317 @@
+extends "res://scripts/boss_base.gd"
+## The Pipe Snake, the boss of the Cooling Plant: a chain of coolant pipes that crosses the room to the right,
+## goes into the wall and comes back on the row below. Each phase tests one stage of its world:
+##   1. Frost covers it, as in stage 5. It shakes icicles off the ceiling.
+##   2. Steel plates protect its belly, as in stage 6. Its breath turns part of the floor into slippery ice.
+##   3. A freezer in its body brings the frost back, as in stage 7. The icicles fall more often.
+## Every hit takes from the same health. As that goes down it loses pieces from its tail, so it gets shorter and faster.
+
+signal frost_cracked(points: int, at: Vector2)
+signal frost_melted(points: int, at: Vector2, delay: float)
+signal frost_held(at: Vector2)
+signal plate_held(at: Vector2)
+signal refrozen(at: Vector2)
+signal said(text: String, at: Vector2)
+
+const Piece = preload("res://scripts/snake_piece.gd")
+const IcicleScene = preload("res://scenes/Icicle.tscn")
+const Breath = preload("res://scripts/snake_breath.gd")
+const HeadSheet = preload("res://assets/sprites/snake_head.png")
+const BodySheet = preload("res://assets/sprites/snake_body.png")
+const MouthTexture = preload("res://assets/sprites/pipe_mouth.png")
+
+const LEFT := 128.0 # Inner sides of the walls, as in level.gd
+const RIGHT := 512.0
+const ROWS := [66.0, 128.0] # Middle of the row it crosses to the right, and of the one it comes back on
+const HEAD_SIZE := Vector2(78, 60)
+const BODY_SIZE := Vector2(38, 36)
+const BODY_STEP := 34.0 # From one piece to the next. The rubber between them is under the next one.
+const PLATE_PHASE := 1
+const FREEZER_PHASE := 2
+const FREEZER_PLACE := 2 # Pieces behind the head
+const PHASE_TEXTS := ["", "STEEL BELLY! HIT IT FROM ABOVE", "BREAK ITS FREEZER!"]
+const HINT := "Swing at the ball to crack its frost. Icicles can be smashed too!"
+const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
+
+@export var most_pieces := 9 # Behind the head, with the tail
+@export var fewest_pieces := 4
+@export var speed := 42.0 # At full length
+@export var last_speed := 84.0 # At its shortest
+@export var icicle_interval := 4.0 # Seconds
+@export var last_icicle_interval := 2.8 # In the last phase
+@export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
+@export var breath_interval := 3.4 # Seconds from one breath to the next
+@export var plate_share := 0.5 # Share of the damage that gets through a plate
+@export var freezer_health := 2 # Hits from the ball
+@export var freeze_interval := 6.0
+@export var freeze_warning := 1.0
+
+var pieces: Array[StaticBody2D] = [] # The head first
+var breath: Node2D
+
+var _front := 0.0 # How far the nose has come along both rows
+var _attack_in := 0.0
+var _freeze_in := 0.0
+var _freezer_hits := 0
+var _mouth_open := false
+var _view: Control # Cuts the drawing off at the walls
+
+func _ready() -> void:
+	_attack_in = icicle_interval * 0.6
+	_view = Control.new()
+	_view.position = Vector2(LEFT, 24)
+	_view.size = Vector2(RIGHT - LEFT, 300)
+	_view.clip_contents = true
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.draw.connect(_draw_snake)
+	add_child(_view)
+	for i in most_pieces + 1:
+		var piece := Piece.new()
+		piece.boss = self
+		piece.kind = "head" if i == 0 else ("tail" if i == most_pieces else "pipe")
+		piece.frosted = true
+		piece.drawing = i % 3
+		add_child(piece)
+		pieces.append(piece)
+	_front = 250.0
+	_place_pieces()
+
+func get_phase_text() -> String:
+	return PHASE_TEXTS[phase]
+
+func get_hint() -> String:
+	return HINT
+
+func get_particle_colors() -> Array:
+	return PARTICLE_COLORS
+
+# --- Moving ---
+
+func _physics_process(delta: float) -> void:
+	_safe_time_left = maxf(0.0, _safe_time_left - delta)
+	for piece in pieces:
+		piece.flash = maxf(0.0, piece.flash - delta)
+	_view.queue_redraw()
+	if not active:
+		return
+	if _pause_left > 0.0:
+		_pause_left -= delta
+		return
+	_run_freezer(delta)
+	if is_instance_valid(breath):
+		return # It stands still while it breathes
+	_mouth_open = false
+	_front += get_speed() * delta
+	_place_pieces()
+	_attack_in -= delta
+	if _attack_in > 0.0:
+		return
+	if phase == PLATE_PHASE:
+		_try_to_breathe()
+	else:
+		_drop_icicles()
+
+func get_speed() -> float:
+	return lerpf(last_speed, speed, inverse_lerp(fewest_pieces, most_pieces, pieces.size() - 1))
+
+## Each piece covers a part of the way, counted from the start of the upper row. At a wall it is on both rows.
+func _place_pieces() -> void:
+	var back := _front - HEAD_SIZE.x
+	for i in pieces.size():
+		pieces[i].place(_front - HEAD_SIZE.x if i == 0 else back - i * BODY_STEP + 2.0)
+
+## Where a piece shows: for each row it is on, the left side on screen and whether it faces left.
+func get_places(start: float, width: float) -> Array[Dictionary]:
+	var places: Array[Dictionary] = []
+	var length := RIGHT - LEFT
+	for step in range(floori(start / length), floori((start + width - 1.0) / length) + 1):
+		var row := posmod(step, 2)
+		var x := start - step * length
+		places.append({"row": row, "x": LEFT + x if row == 0 else RIGHT - x - width})
+	return places
+
+func get_head_place() -> Vector2:
+	var place: Dictionary = get_places(_front - HEAD_SIZE.x, HEAD_SIZE.x)[0]
+	return Vector2(place["x"] + HEAD_SIZE.x / 2.0, ROWS[place["row"]])
+
+# --- Getting hurt ---
+
+## The ball touched one of its pieces. Returns whether that did anything.
+func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
+	var at: Vector2 = ball.global_position
+	if piece.frosted:
+		if ball.item.get("id", "") == "thermal":
+			for each in pieces:
+				_take_frost(each, true)
+		elif ball.melts_frost:
+			_take_frost(piece, true)
+		elif not ball.swung:
+			Sfx.play("frost_block")
+			frost_held.emit(at)
+			return false
+		else:
+			_take_frost(piece, false)
+			if not ball.piercing and ball.item.is_empty():
+				return true # Frost takes the whole hit
+	if piece.plated and normal.y > 0.7 and ball.brick_power < 2 and not ball.piercing and ball.item.is_empty():
+		damage = maxi(1, floori(damage * plate_share)) # Never nothing, so the fight cannot stall (rule X9)
+		plate_held.emit(at)
+	if piece.kind == "freezer" and _pause_left <= 0.0 and _safe_time_left <= 0.0:
+		_freezer_hits += 1
+	var before := phase
+	piece.flash = 0.12
+	var hurt := hit(damage)
+	if hurt and phase == before and health > 0:
+		if _freezer_hits >= freezer_health and piece.kind == "freezer":
+			_break_freezer(piece)
+		_lose_pieces()
+	return hurt
+
+func _take_frost(piece: Node2D, melted: bool) -> void:
+	if not piece.frosted:
+		return
+	piece.frosted = false
+	piece.flash = 0.12
+	if melted:
+		frost_melted.emit(0, piece.get_middle(), 0.0)
+	else:
+		Sfx.play("frost_crack")
+		frost_cracked.emit(0, piece.get_middle())
+
+func _show_hit() -> void:
+	Sfx.play("boss_hit")
+
+## How long it is depends on its health, so every few hits blow a piece off its tail.
+func _lose_pieces() -> void:
+	var wanted := fewest_pieces + ceili((most_pieces - fewest_pieces) * float(health) / max_health)
+	while pieces.size() - 1 > wanted:
+		var last: Node2D = pieces[-2] if pieces[-2].kind != "freezer" else pieces[-3] # The tail itself stays
+		_blow_up(last)
+
+func _blow_up(piece: Node2D) -> void:
+	blasted.emit(piece.get_middle(), 26.0)
+	_throw_particles(piece.get_middle(), Vector2(14, 12), 12)
+	pieces.erase(piece)
+	piece.queue_free()
+	_place_pieces()
+
+func _on_phase_started() -> void:
+	_lose_pieces()
+	_attack_in = 1.2
+	for piece in pieces:
+		if phase == PLATE_PHASE:
+			_take_frost(piece, false)
+			piece.plated = piece.kind == "pipe"
+		else:
+			piece.plated = false
+	if phase == FREEZER_PHASE:
+		pieces[FREEZER_PLACE].kind = "freezer"
+		_freeze_in = freeze_warning
+
+# --- Its freezer ---
+
+func get_freezer() -> Node2D:
+	for piece in pieces:
+		if piece.kind == "freezer":
+			return piece
+	return null
+
+func _run_freezer(delta: float) -> void:
+	var freezer := get_freezer()
+	if not freezer:
+		return
+	_freeze_in -= delta
+	freezer.glowing = _freeze_in <= freeze_warning
+	if _freeze_in <= 0.0:
+		_freeze_in = freeze_interval
+		freezer.glowing = false
+		for piece in pieces:
+			if not piece.frosted and piece != freezer:
+				piece.frosted = true
+				piece.flash = 0.12
+				refrozen.emit(piece.get_middle())
+
+func _break_freezer(freezer: Node2D) -> void:
+	said.emit("NO MORE FROST!", freezer.get_middle() + Vector2(0, 40))
+	_blow_up(freezer)
+
+# --- Attacks ---
+
+## Three icicles come loose. One is over the robot, and the others leave it room on both sides.
+func _drop_icicles() -> void:
+	_attack_in = last_icicle_interval if phase == FREEZER_PHASE else icicle_interval
+	Sfx.play("frost_block", 0.0)
+	var x := clampf(_get_robot().global_position.x, LEFT + 24.0, RIGHT - 24.0)
+	for side in [0, -1, 1]:
+		var place: float = x + side * icicle_gap
+		if place > LEFT + 10.0 and place < RIGHT - 10.0:
+			var icicle := IcicleScene.instantiate()
+			icicle.boss = self
+			icicle.position = Vector2(place, 38)
+			icicle.floor_y = _get_robot().global_position.y
+			get_parent().add_child(icicle)
+
+## Only from a place where the robot can step aside
+func _try_to_breathe() -> void:
+	var head := get_head_place()
+	if head.x < LEFT + 60.0 or head.x > RIGHT - 60.0:
+		return
+	_attack_in = breath_interval
+	_mouth_open = true
+	breath = Breath.new()
+	breath.boss = self
+	breath.position = Vector2(head.x + (22.0 if head.y == ROWS[0] else -22.0), head.y + 34.0)
+	breath.floor_y = _get_robot().global_position.y
+	get_parent().add_child(breath)
+
+## Losing the ball or starting a phase takes the breath and the ice on the floor away too.
+func clear_junk() -> void:
+	super()
+	for part in get_tree().get_nodes_in_group("breath"):
+		part.queue_free()
+	breath = null
+
+# --- Drawing ---
+
+func _draw_snake() -> void:
+	for i in range(pieces.size() - 1, -1, -1):
+		var piece := pieces[i]
+		var is_head := i == 0
+		var size := HEAD_SIZE if is_head else BODY_SIZE
+		var frame := _get_head_frame() if is_head else _get_body_frame(piece)
+		for place in get_places(piece.start, size.x):
+			var at := Vector2(place["x"], ROWS[place["row"]] - (28.0 if is_head else 18.0)).round() - _view.position
+			var flipped: bool = place["row"] == 1
+			_view.draw_set_transform(at + Vector2(size.x if flipped else 0.0, 0), 0.0, Vector2(-1 if flipped else 1, 1))
+			_view.draw_texture_rect_region(HeadSheet if is_head else BodySheet, Rect2(Vector2.ZERO, size),
+					Rect2(Vector2(frame * size.x, 0), size), Color(2.5, 2.5, 2.5) if piece.flash > 0.0 else Color.WHITE)
+	_view.draw_set_transform(Vector2.ZERO)
+	for y in ROWS:
+		for x in [LEFT, RIGHT - MouthTexture.get_width()]:
+			_view.draw_texture(MouthTexture, Vector2(x, y - 27.0) - _view.position)
+
+func _get_head_frame() -> int:
+	return int(_mouth_open) + 2 * int(phase == FREEZER_PHASE or _mouth_open) + 4 * int(pieces[0].frosted)
+
+func _get_body_frame(piece: Node2D) -> int:
+	match piece.kind:
+		"tail": return 13 if piece.frosted else 12
+		"freezer": return 11 if piece.frosted else (10 if piece.glowing else 9)
+	return piece.drawing + (3 if piece.frosted else (6 if piece.plated else 0))
+
+# --- The end ---
+
+## It bursts from the tail to the head, one piece after the other.
+func explode() -> void:
+	clear_junk()
+	Sfx.play("boss_die", 0.0)
+	while pieces.size() > 1:
+		_blow_up(pieces[-1])
+		await get_tree().create_timer(0.16, false, true).timeout
+	pieces[0].flash = 1.0
+	await get_tree().create_timer(death_freeze, false, true).timeout
+	var at := get_head_place()
+	_view.hide()
+	blasted.emit(at, 80.0)
+	_throw_particles(at, Vector2(40, 24), 80)
+	await get_tree().create_timer(0.8, false, true).timeout

@@ -6,10 +6,11 @@ const SAVE_PATH := "user://progress.cfg"
 const WORLD_2_STAGE := 5 # The first stage of World 2, which opens after the boss
 
 ## In the order of the frames in materials.png
-const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part", "ice", "cobalt"]
-const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw", "ice": "Ice", "cobalt": "Cobalt"}
+const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part", "ice", "cobalt", "valve"]
+const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw", "ice": "Ice", "cobalt": "Cobalt", "valve": "Snake valve"}
 ## A material stays a secret until the first stage that gives it is open.
-const FIRST_STAGES := {"ice": WORLD_2_STAGE, "cobalt": 6}
+const FIRST_STAGES := {"ice": WORLD_2_STAGE, "cobalt": 6, "valve": 8}
+const BOSS_PARTS := ["boss_part", "valve"]
 
 ## What the treasure chest of each stage holds, every time the stage is cleared
 const CHESTS := {
@@ -20,6 +21,7 @@ const CHESTS := {
 	5: {"gold": 50, "ice": 5},
 	6: {"gold": 60, "cobalt": 3},
 	7: {"gold": 70, "ice": 5, "cobalt": 3},
+	8: {"gold": 120, "valve": 1, "cobalt": 5},
 }
 
 static var amounts := {}

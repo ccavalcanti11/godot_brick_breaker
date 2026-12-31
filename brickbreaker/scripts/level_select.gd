@@ -12,6 +12,7 @@ const STAGE_INFO := {
 	5: "Ice bricks for ice. Frost only cracks from a ball you swing at",
 	6: "Cobalt under steel plates: get the ball behind the wall",
 	7: "Freezers bring the frost back. Break them first",
+	8: "It uses all three lessons. A Heated bat hurts it the most",
 }
 ## How far the rest of the screen moves, up and down, to make room for the second world
 const ROOM_ABOVE := 36.0
@@ -27,7 +28,7 @@ func _ready() -> void:
 	for stage in range(1, GameManager.STAGE_COUNT + 1):
 		var button: Button = _get_button(stage)
 		var state := "Cleared" if stage <= Inventory.stages_cleared else ("Open" if Inventory.is_unlocked(stage) else "Locked")
-		button.text = "%s\n%s" % ["BOSS" if stage == GameManager.BOSS_STAGE else "STAGE %d" % stage, state]
+		button.text = "%s\n%s" % ["BOSS" if stage in GameManager.BOSS_STAGES else "STAGE %d" % stage, state]
 		if Inventory.is_unlocked(stage):
 			button.text += "\nNo more EXP" if Skills.is_mastered(stage) else "\nEXP to LV %d" % Skills.stage_max_level(stage)
 		button.disabled = not Inventory.is_unlocked(stage)
