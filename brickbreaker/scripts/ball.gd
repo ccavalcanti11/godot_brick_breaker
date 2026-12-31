@@ -57,6 +57,7 @@ var chill := 1.0: # Below 1 while the Freeze special slows it down
 var item := {} # The special ball this is now (see items.gd), or empty
 
 var _item_hits := 0 # How many more hits it stays special
+var _passes_left := 0 # How many more bricks a sniper shot goes through
 var _normal_texture: Texture2D
 var _saw_time := 0.0
 
@@ -97,6 +98,7 @@ func make_special(new_item: Dictionary) -> void:
 		_normal_texture = _sprite.texture
 	item = new_item
 	_item_hits = item["hits"]
+	_passes_left = item.get("passes", 0)
 	_sprite.texture = Items.ball_texture(item.get("ball_frame", item["frame"]))
 	_update_color()
 	if is_sniper():
@@ -166,8 +168,12 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		add_collision_exception_with(body)
 		_idle_bounces = 0
 		_break_through(body)
-		if not is_sniper(): # A sniper shot ends at the first thing it cannot go through
+		if not is_sniper():
 			_strike_special(body)
+		elif not piercing and body.get("pierce_power") != 0: # Coins stop no ball, so they do not count
+			_passes_left -= 1
+			if _passes_left <= 0: # It also ends at the first thing it cannot go through
+				end_special()
 		return
 	if is_sniper():
 		end_special()

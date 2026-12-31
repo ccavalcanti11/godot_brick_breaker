@@ -76,7 +76,7 @@ results with them.
 
 | Value | Default | What it does |
 |---|---|---|
-| `MAX_POINTS` | 8 | Most skill points. The whole tree costs 17 |
+| `MAX_POINTS` | 8 | Most skill points. The whole tree costs 21 |
 | `FIRST_POINT_XP` | 4000 | EXP from level 1 to level 2 |
 | `XP_GROWTH` | 2000 | How much more each further level needs |
 
@@ -89,12 +89,28 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 |---|---|
 | `carry` | Most the player can own, and so the most in one stage (3 balls, 2 patch kits, 1 overhaul kit) |
 | `cost` | Materials for one |
-| `hits` | How many hits the ball stays special (saw: 4) |
-| `boss_damage` | Added to a hit on the boss: explosive 6, saw 2 for each hit, sniper 10, thermal 6 |
-| `blast_damage` / `blast_radius` | Explosive ball: 2 damage to every brick with its middle within 52 pixels |
-| `saw_damage` | Damage to the bricks touching the one the saw hits |
-| `melt_radius` | Thermal ball: takes the frost off every brick with its middle within 80 pixels |
+| `hits` | How many hits the ball stays special |
+| `boss_damage` | Added to a hit on the boss |
+| `blast_damage` / `blast_radius` | Explosive ball: damage to every brick with its middle within this many pixels |
+| `saw_damage` | Damage to the bricks touching the one the saw hits (1) |
+| `passes` | How many bricks a sniper shot goes through. Coins do not count |
+| `melt_radius` | Thermal ball: takes the frost off every brick with its middle within this many pixels |
+| `melts_boss` | It melts the whole Pipe Snake, and not only the piece it hits |
+| `upgrade` | The values that change once the ball's skill is learned |
 | `hearts` / `safe_time` | Hearts a repair gives back, and seconds when nothing can hurt the robot after it |
+
+A ball starts out weak. Its skill in the `balls` branch of the skill tree (1 point each) gives it the values in `upgrade`:
+
+| Ball | At first | Upgraded |
+|---|---|---|
+| Explosive | 1 damage within 40 pixels, cracks cobalt, boss +4 | 2 damage within 52 pixels, breaks cobalt, boss +6 |
+| Saw | 2 hits, boss +2 for each | 4 hits, boss +2 for each |
+| Sniper | Through 3 bricks, boss +6 | Through every brick, boss +10 |
+| Thermal | Melts within 34 pixels, boss +4 | Melts within 80 pixels and the whole Pipe Snake, boss +6 |
+
+A blast needs `PLATE_BLAST` damage (2, in `scripts/brick.gd`) to break cobalt through its plate. A bomb has it.
+
+@@RESULTS@@
 
 `GIFTS` are the items in each stage's chest. `sniper_speed` (2.2) in `scenes/Ball.tscn` multiplies the speed of a sniper shot.
 
@@ -180,7 +196,7 @@ At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the def
 | Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
 Cobalt (`CobaltBrick`) breaks in 1 hit from above or the side. Its plate stops a ball from below. With
-`brick_power` 2, the Crusher maul, the first hit cracks the plate (`cracked_texture`) and the second breaks the brick. A brick has a plate when its scene has a `bare_texture`, the picture without it.
+`brick_power` 2, the Crusher maul, the first hit cracks the plate (`cracked_texture`) and the second breaks the brick. A weak explosive ball cracks it too. After that any ball breaks the brick from below. A brick has a plate when its scene has a `bare_texture`, the picture without it.
 
 A freezer (`FreezerBrick`) has 2 health and gives 3 ice. `freeze_interval` (6) is how many seconds pass between two
 times it puts the frost back, and `freeze_warning` (1, on the level) is how long it glows before. It only counts while

@@ -19,7 +19,10 @@ const BOSS_XP := 100 # Experience for each point of damage to the boss. A brick 
 const STAGE_MAX_LEVELS := {1: 3, 2: 4, 3: 6, 4: MAX_LEVEL, 5: MAX_LEVEL, 6: MAX_LEVEL, 7: MAX_LEVEL, 8: MAX_LEVEL}
 
 ## Each branch goes from top to bottom, and a skill opens once the one above it has a rank.
+## In a branch in OPEN_BRANCHES the skills do not depend on each other.
+## A skill with a `material` stays hidden until the player can find that material.
 ## Every rank costs `cost` points. `add` is added to a stat and `scale` multiplies it, once per rank.
+const OPEN_BRANCHES := ["balls"]
 const TREE := {
 	"lives": [
 		{"id": "net", "name": "Safety net", "info": "The first ball that falls in a stage bounces back up", "ranks": 1, "cost": 1,
@@ -48,6 +51,16 @@ const TREE := {
 	"weapons": [
 		{"id": "holster", "name": "Side holster", "info": "+1 weapon slot. Swap weapons in a stage: {weapon_swap}", "ranks": 1, "cost": 2,
 			"add": {"weapon_slots": 1}},
+	],
+	"balls": [ # What each one changes is in `upgrade` in items.gd
+		{"id": "explosive_ball", "name": "Explosive ball+", "info": "A bigger blast with 2 damage, breaks cobalt at once. Boss: +6 instead of +4", "ranks": 1, "cost": 1,
+			"add": {"explosive_ball": 1}},
+		{"id": "saw_ball", "name": "Saw ball+", "info": "Stays sharp for 4 hits instead of 2", "ranks": 1, "cost": 1,
+			"add": {"saw_ball": 1}},
+		{"id": "sniper_ball", "name": "Sniper ball+", "info": "Goes through every brick, not just 3. Boss: +10 instead of +6", "ranks": 1, "cost": 1,
+			"add": {"sniper_ball": 1}},
+		{"id": "thermal_ball", "name": "Thermal ball+", "info": "Melts much more frost, also on a boss. Boss: +6 instead of +4", "ranks": 1, "cost": 1,
+			"add": {"thermal_ball": 1}, "material": "ice"},
 	],
 }
 
@@ -118,11 +131,14 @@ static func rank(id: String) -> int:
 
 ## The first skill of a branch is always open.
 static func is_open(branch: String, index: int) -> bool:
-	return index == 0 or rank(TREE[branch][index - 1]["id"]) > 0
+	return index == 0 or branch in OPEN_BRANCHES or rank(TREE[branch][index - 1]["id"]) > 0
+
+static func is_known(skill: Dictionary) -> bool:
+	return not skill.has("material") or Inventory.knows({skill["material"]: 1})
 
 static func can_learn(branch: String, index: int) -> bool:
 	var skill: Dictionary = TREE[branch][index]
-	return is_open(branch, index) and rank(skill["id"]) < skill["ranks"] and free_points() >= skill["cost"]
+	return is_known(skill) and is_open(branch, index) and rank(skill["id"]) < skill["ranks"] and free_points() >= skill["cost"]
 
 static func learn(branch: String, index: int) -> bool:
 	if not can_learn(branch, index):

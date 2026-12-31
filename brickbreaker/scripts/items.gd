@@ -7,6 +7,7 @@ extends RefCounted
 ## and for a ball also in special_balls.png, unless it has a `ball_frame`.
 
 const Inventory = preload("res://scripts/inventory.gd")
+const Skills = preload("res://scripts/skills.gd")
 const SHEET_PATH := "res://assets/sprites/items.png" # Loaded when needed: this file is read before new pictures are imported
 const BALLS_PATH := "res://assets/sprites/special_balls.png" # As they look in play, with the pale rim of every ball
 const SAVE_PATH := "user://items.cfg"
@@ -17,23 +18,34 @@ const SLOTS := ["ball", "repair"]
 ## `carry` is the most the player can own. `boss_damage` is added when the ball hits the boss.
 ## Stage 1 pays for the items with scrap and gold, and stage 2 for the ones with crystal.
 ## None costs brass, so an item never competes with the strongest gear for the rarest material.
+##
+## A ball starts out weak. `upgrade` is what changes once its skill is learned: the skill adds to the
+## stat "<id>_ball" (see skills.gd). Always read an item with get_item() or get_selected(), which apply it.
 const ITEMS := {
 	"ball": [
 		{"id": "explosive", "name": "Explosive ball", "frame": 0, "carry": 3, "color": "ff7828",
-			"info": "Blows up everything around the first brick\nBest for thick walls   Boss: +6 damage",
-			"hits": 1, "blast_damage": 2, "blast_radius": 52.0, "boss_damage": 6,
+			"info": "1 damage around the first brick, cracks cobalt\nBest for thick walls   Boss: +4 damage",
+			"hits": 1, "blast_damage": 1, "blast_radius": 40.0, "boss_damage": 4,
+			"upgrade": {"info": "2 damage in a big circle, breaks cobalt\nBest for thick walls   Boss: +6 damage",
+				"blast_damage": 2, "blast_radius": 52.0, "boss_damage": 6},
 			"cost": {"scrap": 6, "gold": 4}},
 		{"id": "saw", "name": "Saw ball", "frame": 1, "carry": 3, "color": "dfe7f2",
-			"info": "4 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
-			"hits": 4, "saw_damage": 1, "boss_damage": 2,
+			"info": "2 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
+			"hits": 2, "saw_damage": 1, "boss_damage": 2,
+			"upgrade": {"info": "4 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
+				"hits": 4},
 			"cost": {"scrap": 4, "crystal": 2, "gold": 4}},
 		{"id": "sniper", "name": "Sniper ball", "frame": 2, "carry": 3, "color": "4cc9f0",
-			"info": "A fast shot along a line, through every brick\nBest for gear bricks   Boss: +10 damage",
-			"hits": 1, "boss_damage": 10,
+			"info": "A fast shot along a line, through 3 bricks\nBest for gear bricks   Boss: +6 damage",
+			"hits": 1, "passes": 3, "boss_damage": 6,
+			"upgrade": {"info": "A fast shot along a line, through every brick\nBest for gear bricks   Boss: +10 damage",
+				"passes": 999, "boss_damage": 10},
 			"cost": {"crystal": 4, "gold": 6}},
 		{"id": "thermal", "name": "Thermal ball", "frame": 5, "ball_frame": 4, "carry": 3, "color": "ff7828",
-			"info": "Melts all the frost around the first hit\nBest for frozen walls   Boss: +6 damage",
-			"hits": 1, "melt_radius": 80.0, "boss_damage": 6,
+			"info": "Melts the first brick and the ones beside it\nBest for frozen walls   Boss: +4 damage",
+			"hits": 1, "melt_radius": 34.0, "boss_damage": 4,
+			"upgrade": {"info": "Melts the frost far around the first hit\nBest for frozen walls   Boss: +6 damage",
+				"melt_radius": 80.0, "melts_boss": true, "boss_damage": 6},
 			"cost": {"ice": 6, "scrap": 4, "gold": 4}},
 	],
 	"repair": [
@@ -68,7 +80,16 @@ static func ball_texture(frame: int) -> AtlasTexture:
 	return texture
 
 static func get_selected(slot: String) -> Dictionary:
-	return ITEMS[slot][selected[slot]]
+	return get_item(slot, selected[slot])
+
+## The item as it is now, with its upgrade if the robot has learned it. An upgraded one has a + in its name.
+static func get_item(slot: String, index: int) -> Dictionary:
+	var item: Dictionary = ITEMS[slot][index]
+	if not item.has("upgrade") or Skills.improve(item["id"] + "_ball", 0) == 0:
+		return item
+	var better := item.merged(item["upgrade"], true)
+	better["name"] += "+"
+	return better
 
 ## How many the player has
 static func amount(id: String) -> int:
@@ -123,7 +144,7 @@ static func open_chest(stage: int) -> Array[Dictionary]:
 	var got: Array[Dictionary] = []
 	for id in GIFTS.get(stage, []):
 		var place := _find(id)
-		var item: Dictionary = ITEMS[place[0]][place[1]]
+		var item := get_item(place[0], place[1])
 		if is_full(item):
 			continue
 		_add(place[0], id)

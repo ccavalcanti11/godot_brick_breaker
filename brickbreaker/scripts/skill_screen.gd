@@ -4,11 +4,11 @@ extends Control
 const Skills = preload("res://scripts/skills.gd")
 const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const Controls = preload("res://scripts/controls.gd")
-const NODE_SIZE := Vector2(144, 40)
-const COLUMN_GAP := 156.0
-const ROW_GAP := 54.0
-const TREE_TOP := 96.0
-const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffd166"), "weapons": Color("a88cff")}
+const NODE_SIZE := Vector2(120, 38)
+const COLUMN_GAP := 126.0
+const ROW_GAP := 46.0
+const TREE_TOP := 86.0
+const COLORS := {"lives": Color("ff7a7a"), "speed": Color("4cc9f0"), "abilities": Color("ffd166"), "weapons": Color("a88cff"), "balls": Color("ff7828")}
 
 @onready var _points: Label = $Points
 @onready var _info: Label = $Info
@@ -28,7 +28,7 @@ func _ready() -> void:
 		title.text = branch.to_upper()
 		title.modulate = COLORS[branch]
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.position = Vector2(center - NODE_SIZE.x / 2.0, TREE_TOP - 18.0)
+		title.position = Vector2(center - NODE_SIZE.x / 2.0, TREE_TOP - 14.0)
 		title.size.x = NODE_SIZE.x
 		add_child(title)
 		for index in Skills.TREE[branch].size():
@@ -36,6 +36,7 @@ func _ready() -> void:
 			button.name = "%s%d" % [branch.capitalize(), index + 1]
 			button.position = Vector2(center - NODE_SIZE.x / 2.0, TREE_TOP + index * ROW_GAP)
 			button.size = NODE_SIZE
+			button.visible = Skills.is_known(Skills.TREE[branch][index])
 			button.pressed.connect(_on_skill_pressed.bind(branch, index))
 			button.focus_entered.connect(_select.bind(branch, index))
 			add_child(button)
@@ -97,6 +98,8 @@ func _show_selected() -> void:
 ## The lines between the skills light up once the lower one is open.
 func _draw() -> void:
 	for branch in Skills.TREE:
+		if branch in Skills.OPEN_BRANCHES:
+			continue
 		for index in range(1, Skills.TREE[branch].size()):
 			var below: Button = _buttons["%s/%d" % [branch, index]]
 			var x := below.position.x + NODE_SIZE.x / 2.0

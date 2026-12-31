@@ -760,7 +760,11 @@ func _update_sight() -> void:
 	var ray := PhysicsRayQueryParameters2D.create(from, from + player.get_sniper_direction() * 800.0, WALLS_AND_BRICKS)
 	var passed: Array[RID] = []
 	var hit := get_world_2d().direct_space_state.intersect_ray(ray)
+	var passes: int = loaded["passes"]
 	while hit and hit["collider"].has_method("hit") and hit["collider"].get("breakable"): # Not solid bricks, walls or the boss
+		passes -= int(hit["collider"].get("pierce_power") != 0)
+		if passes == 0:
+			break # The line ends at the last brick it breaks
 		passed.append(hit["rid"])
 		ray.exclude = passed
 		hit = get_world_2d().direct_space_state.intersect_ray(ray)

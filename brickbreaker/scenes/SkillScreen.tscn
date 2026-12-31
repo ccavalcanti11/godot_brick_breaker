@@ -39,15 +39,15 @@ offset_right = 600.0
 offset_bottom = 60.0
 
 [node name="Info" type="Label" parent="."]
-offset_top = 262.0
+offset_top = 268.0
 offset_right = 640.0
-offset_bottom = 274.0
+offset_bottom = 280.0
 horizontal_alignment = 1
 
 [node name="Action" type="Label" parent="."]
-offset_top = 280.0
+offset_top = 284.0
 offset_right = 640.0
-offset_bottom = 292.0
+offset_bottom = 296.0
 modulate = Color(1, 0.88, 0.4, 1)
 horizontal_alignment = 1
 
