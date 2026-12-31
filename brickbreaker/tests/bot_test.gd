@@ -94,6 +94,7 @@ func _initialize() -> void:
 		await _check_boss_phases()
 		await _check_slam()
 		await _check_crusher_pace()
+		await _check_crusher_aim()
 		await _check_defence()
 		await _check_radar()
 		await _check_bombs()
@@ -1390,6 +1391,36 @@ func _check_crusher_pace() -> void:
 	check(seen[1]["speed"] > seen[0]["speed"] * 1.5 and seen[2]["speed"] > seen[1]["speed"] * 1.2, "the Crusher gets faster in each phase %s" % [seen])
 	check("S" not in seen[0]["attacks"] and "J" not in seen[1]["attacks"] and seen[1]["attacks"].length() >= 7, "it slams at least every 3 seconds in the second phase (%d in 20 seconds)" % seen[1]["attacks"].length())
 	check(seen[2]["attacks"].begins_with("JSJSJS"), "and takes turns between junk and slams in the last one")
+
+## It slides over the robot before a slam (rule X31), and its body shows the damage (X40)
+func _check_crusher_aim() -> void:
+	for offset in [-70.0, 70.0, 250.0]:
+		var game := await open_stage(4)
+		await _hold_ball(game)
+		var boss: Node2D = game.level.boss
+		check(boss._sprite.texture == boss.BODIES[0], "the Crusher starts whole")
+		boss.phase = 1
+		boss._on_phase_started()
+		boss._calm_left = 0.0
+		boss.position.x = 220.0 if offset > 0.0 else 420.0
+		game.player.global_position.x = boss.position.x + offset
+		var waited := 0
+		while not boss.is_open():
+			waited += 1
+			await physics_frame
+		var gap := absf(boss.position.x - game.player.global_position.x)
+		if absf(offset) < 100.0:
+			check(gap <= 7.0, "it slides over the robot before it slams (%.0f pixels away)" % gap)
+		else:
+			check(waited <= 75 and gap < offset, "it does not wait forever for a robot far away (%d frames)" % waited)
+		var from: float = boss.position.x
+		game.player.global_position.x = from - 90.0
+		await frames(60)
+		check(boss.position.x == from, "the slam stays where its stripes are")
+		check(boss._sprite.texture == boss.BODIES[1] and boss._press.get_node("Sprite2D").texture == boss.JAWS[1], "it is cracked in the second phase")
+		boss.phase = 2
+		boss._on_phase_started()
+		check(boss._sprite.texture == boss.BODIES[2], "and broken in the last one")
 
 func _check_slam() -> void:
 	var game := await open_stage(4)
