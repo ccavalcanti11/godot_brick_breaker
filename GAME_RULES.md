@@ -158,7 +158,7 @@ redesigned stage.
 | **X6.** Combine one aimed attack with one fixed attack. Never use two aimed attacks together. | Guideline |
 | **X7.** Every shot can be dodged, and smashed or parried. Beams and floor hazards can only be dodged, so they get the longest warning. The Crusher's slam is the exception: a swing or a parry also answers it (R7). | Guideline |
 | **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
-| **X9.** A hit on a protected side still does half damage, so the fight never stalls. | Guideline |
+| **X9.** The fight never stalls: a protected side may stop the whole hit only while other sides can still be hurt. The Pipe Snake's steel belly stops every weapon but the Crusher maul, which takes a plate off in 2 hits. | Decided |
 | **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
 | **X12.** No two bosses feel like the same fight. A boss differs from every earlier one in its look, its mechanics and its attacks. A new colour on an old body is not a new boss. | Decided |
 | **X13.** A boss is made of its world: its body, its attacks and its weak points come from the world's machines, materials and rule. | Decided |
@@ -351,7 +351,7 @@ both tables before drawing or building anything for a new world, and put them in
 |---|---|---|
 | Shape, filled in with black | A tall block with a wide jaw | A long chain of pipes with a head, on two rows |
 | How it moves | Side to side, and stops to slam | One way only: into the wall, and out of it on the other row |
-| How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above. At the end it wears frost, steel and thick ice below at once, until its freezer breaks |
+| How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, unless the Crusher maul breaks the steel below. At the end it wears frost, steel and thick ice below at once, until its freezer breaks |
 | How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
 | How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
@@ -459,6 +459,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 | Date | Decision |
 |---|---|
 | 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |
+| 2026-12-31 | The Pipe Snake's steel belly stops every bat, and only the Crusher maul cracks it, in 2 hits. This replaces the half damage from below (X9). Its freezer brings the ice back every 3 seconds instead of 6, because the last phase felt easier than the others |
 | 2026-12-31 | No button cuts the boss's WARNING short (X16) |
 | 2026-12-31 | The Pipe Snake's last phase is a bit harder: steel belly, thick ice below that takes several hits, and frost on top. From above a hit still does full damage |
 | 2026-12-31 | A boss hides until the ball is launched, and a flashing WARNING comes before it, after Mega Man Zero (X15, X16) |

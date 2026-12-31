@@ -176,6 +176,7 @@ func _load_level(level_number: int) -> void:
 			level.boss.frost_melted.connect(_on_frost_melted)
 			level.boss.frost_held.connect(_on_frost_held)
 			level.boss.plate_held.connect(_on_plate_held)
+			level.boss.plate_cracked.connect(_on_plate_cracked)
 			level.boss.refrozen.connect(_on_refrozen)
 			level.boss.said.connect(func(text, at): _spawn_popup(at, text, FROST_COLOR, 1.4))
 		ui.show_boss_phases(level.boss.PHASE_ENDS)
@@ -457,6 +458,10 @@ func _on_plate_held(at: Vector2) -> void:
 	if not _plate_explained:
 		_plate_explained = true
 		_spawn_popup(Vector2(320, 190), "STEEL PLATE! HIT IT FROM ABOVE", Color("dfe7f2"), 1.6)
+
+func _on_plate_cracked(at: Vector2) -> void:
+	_shake = maxf(_shake, 4.0)
+	_spawn_debris(at, Color("a8b2c6"))
 
 func _on_refrozen(at: Vector2) -> void:
 	Sfx.play("frost_block")

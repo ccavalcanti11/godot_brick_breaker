@@ -1740,7 +1740,16 @@ func _check_snake() -> void:
 	check(boss.pieces[1].plated and not boss.pieces[1].frosted and not boss.pieces[0].plated, "steel covers its belly but not its head")
 	var health: int = boss.health
 	_strike_snake(game, boss.pieces[1], Vector2.DOWN, 4)
-	check(boss.health == health - 2, "from below only half of a hit gets through")
+	check(boss.health == health and boss.pieces[1].plated, "from below its steel stops the whole hit")
+	ball.brick_power = 2
+	_strike_snake(game, boss.pieces[2], Vector2.DOWN, 4)
+	check(boss.pieces[2].plated and boss.pieces[2].plate_damage == 1 and boss.health == health, "the Crusher maul cracks a plate")
+	_strike_snake(game, boss.pieces[2], Vector2.DOWN, 4)
+	check(not boss.pieces[2].plated and boss.health == health - 4, "and its second hit takes the plate off and hurts")
+	ball.brick_power = 0
+	_strike_snake(game, boss.pieces[2], Vector2.DOWN, 4)
+	check(boss.health == health - 8, "then any weapon hurts it there")
+	health -= 6
 	_strike_snake(game, boss.pieces[1], Vector2.UP, 4)
 	_strike_snake(game, boss.pieces[0], Vector2.DOWN, 4)
 	check(boss.health == health - 10, "from above, and on the head, all of it")
@@ -1757,14 +1766,14 @@ func _check_snake() -> void:
 	_strike_snake(game, belly, Vector2.DOWN, 4)
 	check(belly.ice == 0 and belly.frosted and boss.health == health, "from below, two hits only break the ice")
 	_strike_snake(game, belly, Vector2.DOWN, 4)
-	check(boss.health == health - 2, "and then the steel still lets only half through")
+	check(boss.health == health, "and then the steel stops the next one")
 	_strike_snake(game, belly, Vector2.UP, 4)
-	check(not belly.frosted and boss.health == health - 2, "from above one hit cracks the frost")
+	check(not belly.frosted and boss.health == health, "from above one hit cracks the frost")
 	_strike_snake(game, belly, Vector2.UP, 4)
-	check(boss.health == health - 6, "and then all of a hit gets through")
+	check(boss.health == health - 4, "and then all of a hit gets through")
 	ball.melts_frost = true
 	_strike_snake(game, boss.pieces[3], Vector2.DOWN, 4)
-	check(boss.pieces[3].ice == 0 and boss.health == health - 8, "the Heated bat melts the ice below and hits the steel at once")
+	check(boss.pieces[3].ice == 0 and boss.health == health - 4, "the Heated bat melts the ice below, but not the steel")
 	ball.melts_frost = false
 	boss.health = health
 	for each in boss.pieces:
