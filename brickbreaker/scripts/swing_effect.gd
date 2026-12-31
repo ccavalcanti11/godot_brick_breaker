@@ -17,6 +17,7 @@ const HANDS := [Color("6a7488"), Color("a8b2c6"), Color("ff7828")] # One per arm
 const SHOULDER := Vector2(16, -24) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
+const MEETING_MEMORY := 0.05
 const HEAD_SPEED := 1.3 # The bat arrives before the trail has faded
 
 var arm_tint := Color.WHITE # Matches the color of the body
@@ -28,8 +29,12 @@ var _robot_scale := 1.0
 var _arm_scale := 1.0
 var _duration := 0.2
 var _progress := 1.0
+var _playing := false
 var _color := TRAIL
-var _tween: Tween
+var _hold_left := 0.0 # Seconds the bat stays on the ball while the hit freezes
+var _meeting := 1.0 # Where the bat meets something that is on its way
+var _meeting_time := 0.0 # Seconds until then
+var _meeting_is_fresh := 0.0 # Seconds before the bat stops waiting, unless meet() is called again
 
 ## `area` is the size of the swing's hit area
 func play(side: float, area: Vector2, duration: float, robot_scale: float, arm_scale: float) -> void:
@@ -41,16 +46,29 @@ func play(side: float, area: Vector2, duration: float, robot_scale: float, arm_s
 	_arm_scale = arm_scale
 	_color = TRAIL
 	_progress = 0.0
-	_run(0.0)
+	_hold_left = 0.0
+	_meeting_is_fresh = 0.0
+	_playing = true
 
-## Puts the bat on the ball and holds it there while the hit freezes, then follows through.
+## Something will come into reach at this place after a time. The bat slows down to meet it there.
+## Without this it would reach the end of its arc too early and have to jump back. Call it in every frame.
+func meet(at: Vector2, time: float) -> void:
+	_meeting = maxf(_get_progress_at(at), _progress)
+	_meeting_time = time
+	_meeting_is_fresh = MEETING_MEMORY
+
+## Puts the bat on the ball and holds it there while the hit freezes, then follows through. It never goes back.
 func hit(ball_position: Vector2, hold: float, parried: bool) -> void:
-	var at := to_local(ball_position) / _size
-	var angle := atan2(at.x, -at.y) * _side
-	_progress = clampf(inverse_lerp(START_ANGLE, END_ANGLE, angle), 0.0, 1.0) / HEAD_SPEED
+	_progress = maxf(_progress, _get_progress_at(ball_position))
+	_meeting_is_fresh = 0.0
+	_hold_left = hold
 	if parried:
 		_color = PARRY_TRAIL
-	_run(hold)
+
+func _get_progress_at(at: Vector2) -> float:
+	var place := to_local(at) / _size
+	var angle := atan2(place.x, -place.y) * _side
+	return clampf(inverse_lerp(START_ANGLE, END_ANGLE, angle), 0.0, 1.0) / HEAD_SPEED
 
 func is_playing() -> bool:
 	return _progress < 1.0
@@ -60,21 +78,25 @@ func get_head_position() -> Vector2:
 	var tip := _point(minf(_progress * HEAD_SPEED, 1.0), TIP)
 	return to_global(tip - tip.normalized() * 14.0 * _arm_scale)
 
-func _run(wait: float) -> void:
-	if _tween:
-		_tween.kill()
-	_tween = create_tween()
-	_tween.tween_interval(wait)
-	_tween.tween_property(self, "_progress", 1.0, _duration * (1.0 - _progress))
-	_tween.tween_callback(_finish)
-
-func _finish() -> void:
-	hide()
-	finished.emit()
-
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _playing:
+		_move(delta)
 	visible = is_playing()
 	queue_redraw()
+
+func _move(delta: float) -> void:
+	if _hold_left > 0.0:
+		_hold_left -= delta
+		return
+	if _meeting_is_fresh > 0.0:
+		_meeting_is_fresh -= delta
+		_progress = move_toward(_progress, _meeting, (_meeting - _progress) * delta / maxf(_meeting_time, delta))
+		_meeting_time -= delta
+		return
+	_progress = minf(_progress + delta / _duration, 1.0)
+	if _progress == 1.0:
+		_playing = false
+		finished.emit()
 
 func _point(t: float, depth: float) -> Vector2:
 	# t goes from 0 to 1 along the arc, starting on the side opposite to the aim
