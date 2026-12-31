@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ci60dqra4usy0"
-path="res://.godot/imported/frost_crystal.png-437b73bdd8a526e46349de8a18b48e14.ctex"
+uid="uid://du0x5er3qtl6p"
+path="res://.godot/imported/frost_copper.png-8f363dae9edc49ffafd8513420328c78.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/frost_crystal.png"
-dest_files=["res://.godot/imported/frost_crystal.png-437b73bdd8a526e46349de8a18b48e14.ctex"]
+source_file="res://assets/sprites/frost_copper.png"
+dest_files=["res://.godot/imported/frost_copper.png-8f363dae9edc49ffafd8513420328c78.ctex"]
 
 [params]
 

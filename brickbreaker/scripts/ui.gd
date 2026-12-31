@@ -9,7 +9,6 @@ const Skills = preload("res://scripts/skills.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Kit = preload("res://scripts/menu_kit.gd")
 const UnlockToast = preload("res://scripts/unlock_toast.gd")
-const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
 
 const PROMPT_BOTTOM := 260.0 # Just above the ball on the robot
@@ -111,7 +110,7 @@ func update_hearts(hearts: int, max_hearts: int) -> void:
 ## `in_air` is loot that already counts but is still flying to the counter.
 func update_materials(in_air := {}) -> void:
 	var texts := {}
-	for material in PLAY_MATERIALS + Inventory.FIRST_STAGES.keys().filter(func(each): return each not in Inventory.BOSS_PARTS and GameManager.current_level >= Inventory.FIRST_STAGES[each]) + in_air.keys():
+	for material in Inventory.get_ores(GameManager.current_level).filter(func(each): return Inventory.amount(each) > 0 or maxi(GameManager.current_level, Inventory.stages_cleared + 1) >= Inventory.FIRST_STAGES.get(each, 1)) + ["gold"] + in_air.keys():
 		texts[material] = Inventory.amount(material) - in_air.get(material, 0)
 	_materials.show_texts(texts)
 

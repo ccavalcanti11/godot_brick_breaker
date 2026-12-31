@@ -41,7 +41,12 @@ blueprints = PackedStringArray("#####..#####
 #?#..##..#?#
 ###..##..###
 .....??.....")
-recipe = {"P": 4, "C": 4}
+recipe = {"C": 4}
+medium = "P"
+medium_count = Vector2i(4, 8)
+rare = "A"
+rare_count = Vector2i(4, 4)
+rare_chance = 0.2
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 

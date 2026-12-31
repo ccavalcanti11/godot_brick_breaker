@@ -2,18 +2,20 @@ extends RefCounted
 ## Shuffles a stage's bricks into one of its hand-drawn blueprints, so a stage changes each run (rules L1 to L12).
 ## Everything is static, so any script can use it after preloading this file.
 ##
-## A blueprint is a layout (see level.gd) with three more marks:
-##   # = wall   f = wall under frost   ? = spot for a bomb or a coin
-## The recipe is how many bricks of each letter go into those marks. The common brick fills the rest.
+## A blueprint is a layout (see level.gd) with four more marks:
+##   # = wall   f = wall under frost   ? = spot for a bomb or a coin   = = place for the rare ore
+## The recipe is how many bombs and coins go into those marks. `ores` says the same of the medium and the rare ore,
+## which change each run (see roll_ores in inventory.gd). The common ore fills the rest.
 ## How to draw a blueprint: LEVEL_GENERATION.md.
 
 const COLUMNS := 12
 const TRIES := 50
 const TARGETS := ["X", "C"] # Only these go to the spots
-const HITS := {"B": 1, "P": 2, "A": 3, "X": 1, "C": 1, "I": 1, "K": 1, "Z": 2}
+const FROSTY := ["U"] # Frost only holds on these
+const HITS := {"B": 1, "P": 2, "A": 3, "X": 1, "C": 1, "I": 1, "U": 2, "K": 1, "Z": 2}
 const LOWEST := 176.0 # Bricks stay above this, so the player sees the ball return
 const MAX_SOLIDS := 4
-const HITS_SPREAD := 0.15 # How far the hits may be from the normal of the stage
+const HITS_SPREAD := 0.2 # How far the hits may be from the normal of the stage
 const LEAST_CHANGE := 0.25 # Share of the cells that differ from each of the last two layouts
 
 static var varied := true # The automatic checks turn this off, to know where each brick is
@@ -21,7 +23,8 @@ static var only := -1 # The test bot can ask for one blueprint
 
 ## Returns {"blueprint": its number, "layout": the text}, or an empty dictionary if no try passed the checks.
 ## `recent` has what this returned for the last layouts of the stage, newest last.
-static func make(level: Node2D, recent: Array, rng: RandomNumberGenerator) -> Dictionary:
+static func make(level: Node2D, recent: Array, rng: RandomNumberGenerator, ores: Dictionary) -> Dictionary:
+	var recipe: Dictionary = level.recipe.merged(ores)
 	var numbers := range(level.blueprints.size())
 	if only >= 0:
 		numbers = [only]
@@ -29,8 +32,8 @@ static func make(level: Node2D, recent: Array, rng: RandomNumberGenerator) -> Di
 		numbers.erase(recent[-1]["blueprint"])
 	for attempt in TRIES:
 		var number: int = numbers[rng.randi() % numbers.size()]
-		var layout := fill(level.blueprints[number], level.recipe, level.common, rng)
-		if layout == "" or find_problems(layout, level):
+		var layout := fill(level.blueprints[number], recipe, level.common, rng, level.rare)
+		if layout == "" or find_problems(layout, level, recipe):
 			continue
 		if recent.all(func(old): return get_difference(layout, old["layout"]) >= LEAST_CHANGE):
 			return {"blueprint": number, "layout": layout}
@@ -48,13 +51,13 @@ static func read(text: String) -> Dictionary:
 				cells[Vector2i(column * 2 + COLUMNS - line.length(), row)] = line[column]
 	return cells
 
-static func fill(blueprint: String, recipe: Dictionary, common: String, rng: RandomNumberGenerator) -> String:
+static func fill(blueprint: String, recipe: Dictionary, common: String, rng: RandomNumberGenerator, rare := "") -> String:
 	var marks := read(blueprint)
 	var mirrored := marks.keys().all(func(place): return marks.has(_mirror(place)))
 	var twin := func(place: Vector2i) -> Vector2i: return _mirror(place) if mirrored else place
 	var bricks := {}
 	for place in marks:
-		if not marks[place] in ["#", "f", "?"]:
+		if not marks[place] in ["#", "f", "?", "="]:
 			bricks[place] = marks[place]
 	var left := recipe.duplicate()
 
@@ -76,20 +79,32 @@ static func fill(blueprint: String, recipe: Dictionary, common: String, rng: Ran
 		left.erase(letter)
 
 	# A spot left over inside a wall is wall. One that stands alone stays empty
-	var wall := marks.keys().filter(func(place): return marks[place] in ["#", "f"])
+	var wall := marks.keys().filter(func(place): return marks[place] in ["#", "f", "="])
 	var others := marks.keys().filter(func(place): return marks[place] != "?")
 	for place in spots:
 		if not bricks.has(place) and _beside(place, others).size() >= 2:
 			wall.append(place)
 
-	# Frost first, because it does not hold on every brick
+	# Rare ore goes to the places drawn for it
+	var places := wall.filter(func(place): return marks[place] == "=")
+	while places and left.get(rare, 0) > 0:
+		var chosen: Vector2i = _pick(places, rng)
+		var both := _get_both(chosen, twin.call(chosen), bricks)
+		if both.size() > left[rare]:
+			return ""
+		for place in both:
+			bricks[place] = rare
+			places.erase(place)
+		left[rare] -= both.size()
+
+	# Then frost, because it does not hold on every brick
 	for place in wall:
 		if marks[place] != "f" or bricks.has(place):
 			continue
 		var both := _get_both(place, twin.call(place), bricks)
 		var bag := []
 		for letter in left:
-			if left[letter] >= both.size():
+			if letter in FROSTY and left[letter] >= both.size():
 				for i in left[letter]:
 					bag.append(letter)
 		if bag.is_empty():
@@ -141,12 +156,12 @@ static func fill(blueprint: String, recipe: Dictionary, common: String, rng: Ran
 	return "\n".join(lines)
 
 ## What breaks a rule in a layout. An empty list means that it is fair.
-static func find_problems(layout: String, level: Node2D) -> PackedStringArray:
+static func find_problems(layout: String, level: Node2D, recipe: Dictionary) -> PackedStringArray:
 	var problems := PackedStringArray()
 	var bricks := read(layout)
 	var rows := layout.strip_edges().split("\n")
-	for letter in level.recipe:
-		if _count(bricks, letter) != level.recipe[letter]:
+	for letter in [level.medium, level.rare] + recipe.keys():
+		if letter != "" and _count(bricks, letter) != recipe.get(letter, 0):
 			problems.append("%d of %s" % [_count(bricks, letter), letter])
 	var hits := count_hits(layout)
 	var normal := count_hits(level.layout)
@@ -173,7 +188,7 @@ static func find_problems(layout: String, level: Node2D) -> PackedStringArray:
 				problems.append("a lonely bomb")
 			if _get_chain(place, bricks).size() * 3 > bricks.size():
 				problems.append("a blast that is too big")
-		elif letter in level.recipe and not "f" in "".join(level.blueprints) and not letter in TARGETS: # Frost already splits the ore
+		elif letter in recipe and not "f" in "".join(level.blueprints) and not letter in TARGETS: # Frost already splits the ore
 			if _beside(place, bricks.keys()).all(func(other): return bricks[other] != letter):
 				problems.append("a lonely ore")
 	return problems

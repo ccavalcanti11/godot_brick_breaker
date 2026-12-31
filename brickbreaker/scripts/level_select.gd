@@ -20,11 +20,8 @@ const STAGE_INFO := {
 	7: "Freezers bring the frost back. Break them first.",
 	8: "It uses all three lessons. A Heated bat hurts it most.",
 }
-## The materials of each stage, from its bricks and its chest. Gold is in all of them.
-const FINDS := {
-	1: ["scrap", "crystal"], 2: ["scrap", "crystal"], 3: ["crystal", "brass"], 4: ["boss_part"],
-	5: ["scrap", "crystal", "ice"], 6: ["scrap", "crystal", "ice", "cobalt"], 7: ["scrap", "crystal", "ice", "cobalt"], 8: ["cobalt", "valve"],
-}
+## What is special about the bosses. The other stages have the ores of their world. Gold is in all of them.
+const BOSS_FINDS := {4: ["boss_part"], 8: ["cobalt", "valve"]}
 const WORLDS := [["WORLD 1: SCRAPYARD", 1, 42.0], ["WORLD 2: COOLING PLANT", Inventory.WORLD_2_STAGE, 178.0]] # Title, first stage and top
 const STAGES_IN_WORLD := 4
 const STAGE_SIZE := Vector2(80, 72)
@@ -106,6 +103,10 @@ func play(stage: int) -> void:
 	GameManager.reset_game()
 	GameManager.load_level(stage)
 
+## The materials of a stage, from its bricks and its chest. The rare ore shows once it can appear there.
+static func get_finds(stage: int) -> Array:
+	return BOSS_FINDS.get(stage, Inventory.get_ores(stage).filter(Inventory.can_appear))
+
 static func get_title(stage: int) -> String:
 	return "BOSS" if stage in GameManager.BOSS_STAGES else "STAGE %d" % stage
 
@@ -117,10 +118,11 @@ func get_exp_text(stage: int) -> String:
 ## The gear that the first piece of a material from this stage unlocks
 func get_unlocks(stage: int) -> Array[String]:
 	var keys: Array[String] = []
+	var found := get_finds(stage)
 	for slot in RobotParts.SLOTS + Items.SLOTS:
 		for key in RobotParts._get_priced_keys(slot):
 			var finds := Inventory.missing_finds(RobotParts.get_unlock_part(key)["cost"])
-			if not finds.is_empty() and finds.all(func(material): return material == "gold" or material in FINDS[stage]):
+			if not finds.is_empty() and finds.all(func(material): return material == "gold" or material in found):
 				keys.append(key)
 	return keys
 
@@ -150,7 +152,7 @@ func _draw_stage(button: Button, stage: int) -> void:
 		return
 	if cleared:
 		Kit.draw_check(button, Vector2(STAGE_SIZE.x - 14, 7))
-	var finds: Array = FINDS[stage]
+	var finds := get_finds(stage)
 	for index in finds.size():
 		Kit.draw_material(button, finds[index], Vector2(middle - finds.size() * 8.0 + 2 + index * 16.0, 46))
 
@@ -161,12 +163,14 @@ func _draw_details() -> void:
 	Kit.write_lines(self, Vector2(left, 80), 200.0, STAGE_INFO[_stage])
 	draw_rect(Rect2(left - 2, 120, 202, 1), Kit.METAL)
 	Kit.write(self, Vector2(left, 130), "YOU CAN FIND", Kit.HELP)
-	var finds: Array = FINDS[_stage] + ["gold"]
+	var finds := get_finds(_stage) + ["gold"]
 	var step := minf(50.0, 200.0 / finds.size())
 	for index in finds.size():
 		Kit.draw_material(self, finds[index], Vector2(left + index * step, 138), 2)
 		if not Inventory.has_found(finds[index]):
 			Kit.draw_tag(self, Vector2(left + index * step + minf(46.0, step), 139), "NEW")
+		elif finds[index] == Inventory.get_ores(_stage)[2] and not _stage in GameManager.BOSS_STAGES:
+			Kit.draw_tag(self, Vector2(left + index * step + minf(46.0, step), 139), "RARE", Kit.CYAN)
 	draw_rect(Rect2(left - 2, 168, 202, 1), Kit.METAL)
 	var unlocks := get_unlocks(_stage)
 	if unlocks.is_empty():

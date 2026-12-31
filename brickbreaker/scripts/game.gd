@@ -19,12 +19,13 @@ const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
-## How the pieces of each material fly: scrap drops, shards shoot out, ice splinters burst and drop, cobalt lumps fall fast, gears spin and coins jump up
+## How the pieces of each material fly: scrap drops, shards shoot out, ice splinters burst and drop, copper pipes tumble, cobalt lumps fall fast, gears spin and coins jump up
 const DEBRIS := {
 	"scrap": {"texture": preload("res://assets/sprites/debris_scrap.png"), "speed": 90.0, "spread": 150.0, "gravity": 480.0, "spin": 200.0, "time": 0.5},
 	"crystal": {"texture": preload("res://assets/sprites/debris_crystal.png"), "speed": 150.0, "spread": 180.0, "gravity": 200.0, "spin": 0.0, "time": 0.35},
 	"brass": {"texture": preload("res://assets/sprites/debris_brass.png"), "speed": 110.0, "spread": 120.0, "gravity": 380.0, "spin": 720.0, "time": 0.6},
 	"ice": {"texture": preload("res://assets/sprites/debris_ice.png"), "speed": 140.0, "spread": 180.0, "gravity": 420.0, "spin": 0.0, "time": 0.4},
+	"copper": {"texture": preload("res://assets/sprites/debris_copper.png"), "speed": 110.0, "spread": 140.0, "gravity": 520.0, "spin": 420.0, "time": 0.5},
 	"cobalt": {"texture": preload("res://assets/sprites/debris_cobalt.png"), "speed": 100.0, "spread": 100.0, "gravity": 620.0, "spin": 90.0, "time": 0.5},
 	"gold": {"texture": preload("res://assets/sprites/debris_gold.png"), "speed": 140.0, "spread": 35.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
 }
@@ -182,7 +183,7 @@ func _vary_layout(stage: int) -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
-	var made := LevelMaker.make(level, Inventory.layouts.get(stage, []), rng)
+	var made := LevelMaker.make(level, Inventory.layouts.get(stage, []), rng, Inventory.roll_ores(stage, level, rng))
 	if made:
 		level.layout = made["layout"]
 		_blueprint = made["blueprint"]
@@ -191,6 +192,8 @@ func _remember_layout() -> void:
 	if not _layout_saved and level.blueprints:
 		_layout_saved = true
 		Inventory.remember_layout(GameManager.current_level, _blueprint, level.layout)
+		if _blueprint >= 0:
+			Inventory.use_ores(GameManager.current_level, level.rare, false)
 		Inventory.save_progress()
 
 func _load_level(level_number: int) -> void:
@@ -898,6 +901,8 @@ func _end_stage(won: bool) -> void:
 	_show_loaded()
 	player.set_physics_process(false)
 	player.get_node("RobotVisual").show() # It may have been blinking
+	if _blueprint >= 0:
+		Inventory.use_ores(GameManager.current_level, level.rare, true)
 	Skills.save_progress()
 	Inventory.save_progress()
 	var result := StageResultScene.instantiate()

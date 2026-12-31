@@ -9,35 +9,40 @@ script = ExtResource("1_level")
 stage_name = "Cold start"
 layout = "..IIICCIII..
 ..IIIIIIII..
-..PII..IIP..
-.pp..CC..pp.
-.bb..bb..bb."
+..UII..IIU..
+.uu..CC..uu.
+.uu..uu..uu."
 blueprints = PackedStringArray("..#?####?#..
 ..########..
 ..##?..?##..
-..ff.??.ff..
+..#f.??.f#..
 ..ff.ff.ff..", "..########..
 ..##?##?##..
 ..########..
 ..?......?..
 ..fff..fff..
-..ff.??.ff..", "#####..#####
+..#f.??.f#..", "#####..#####
 #?##....##?#
 f#?#....#?#f
 .f#?....?#f.
-..ff....ff..
+..#f....f#..
 ?..f....f..?", "######......
 ######?.....
 ###?####....
 ?.........?.
-...fffffff..
+...f#fff#f..
 .....fff..?.", "####....####
 #?##....##?#
 ####.??.####
 .....??.....
 ff........ff
-fff......fff")
-recipe = {"P": 6, "B": 6, "C": 4}
+#ff......ff#")
+recipe = {"C": 4}
+medium = "U"
+medium_count = Vector2i(8, 10)
+rare = "K"
+rare_count = Vector2i(2, 4)
+rare_chance = 0.2
 common = "I"
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
