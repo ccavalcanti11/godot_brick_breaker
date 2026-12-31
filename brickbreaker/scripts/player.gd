@@ -34,6 +34,10 @@ signal broke_down # The last heart is gone
 @export var rage_shrink_time := 0.5 # The arms shrink over the last moments of Rage
 
 
+const TRAIL_SHADER := preload("res://scripts/dash_trail.gdshader")
+const TRAIL_LOOKS := [[Color("4cc9f0"), 3], [Color("0b7a9c"), 2], [Color("0b7a9c"), 1]] # Colour, and rows kept of every 4
+const TRAIL_LOOK_TIME := 0.06 # Seconds each look shows
+const TRAIL_GAP := 34.0 # Pixels between two copies
 const BODY_RADIUS := 23.0
 const BODY_HEIGHT := 52.0
 
@@ -58,6 +62,7 @@ var _can_dash: bool = RobotParts.get_stat("dash") > 0
 var _dash_time_left := 0.0
 var _dash_wait := 0.0
 var _dash_direction := 1.0
+var _last_copy_x := 0.0
 
 var _hit_time_left := 0.0
 var _cooldown_left := 0.0
@@ -215,24 +220,38 @@ func _dash(input: float, delta: float) -> void:
 		_dash_time_left = dash_time
 		_dash_wait = dash_delay
 		_dash_direction = signf(input)
+		_last_copy_x = INF
 		Sfx.play("swing")
 	_dash_mark.value = 1.0 - _dash_wait / dash_delay
 	if _dash_time_left <= 0.0:
 		return
 	_dash_time_left -= delta
 	velocity.x = _dash_direction * max_speed * (dash_speed if _dash_time_left > 0.0 else 1.0)
-	_leave_ghost()
+	if absf(global_position.x - _last_copy_x) >= TRAIL_GAP:
+		_last_copy_x = global_position.x
+		_leave_trail()
 
-## A fading copy of the robot behind a dash
-func _leave_ghost() -> void:
-	var ghost: Node2D = _visual.duplicate()
-	ghost.modulate = Color(0.5, 1.2, 1.6, 0.35)
-	ghost.z_index = -1
-	get_parent().add_child(ghost)
-	ghost.global_transform = _visual.global_transform
-	var tween := ghost.create_tween()
-	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
-	tween.tween_callback(ghost.queue_free)
+## A copy of the robot in flat cyan behind a dash. It gets darker and breaks up into streaks,
+## since nothing in the game fades by turning see-through.
+func _leave_trail() -> void:
+	var copy: Node2D = _visual.duplicate(0) # Only the picture, without its script
+	copy.visible = true # The robot itself may be blinking
+	copy.modulate = Color.WHITE
+	copy.z_index = -1
+	copy.add_to_group("dash_trail")
+	copy.material = ShaderMaterial.new()
+	copy.material.shader = TRAIL_SHADER
+	for part in copy.find_children("*", "CanvasItem", true, false):
+		part.use_parent_material = true
+	get_parent().add_child(copy)
+	copy.global_transform = _visual.global_transform
+	var tween := copy.create_tween()
+	for look in TRAIL_LOOKS:
+		tween.tween_callback(func():
+			copy.material.set_shader_parameter("tint", look[0])
+			copy.material.set_shader_parameter("kept_rows", look[1]))
+		tween.tween_interval(TRAIL_LOOK_TIME)
+	tween.tween_callback(copy.queue_free)
 
 func _track_balls_in_reach(delta: float) -> void:
 	var now := {}
