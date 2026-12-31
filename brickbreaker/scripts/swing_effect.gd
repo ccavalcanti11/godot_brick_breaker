@@ -11,9 +11,10 @@ const FRAME := Vector2(40, 56)
 const TIP := 1.04 # Where the tip of the weapon is, as a share of the swing's hit area
 const GRIPS := [[47.0, 38.0], [47.0, 38.0], [52.0, 46.0], [47.0, 38.0], [47.0, 38.0], [47.0, 38.0]] # Where the far and the near hand hold each one, in pixels from the tip
 const OUTLINE := Color("0c0810")
-const ARM := Color("73275c")
-const HANDS := [Color("de5c82"), Color("a8b2c6"), Color("ffcc5c")] # One per arms part
-const SHOULDER := Vector2(17, -25) # From the robot's feet
+const JOINT := Color("434c60") # From the shoulder to the elbow
+const FOREARM := Color("b03060")
+const HANDS := [Color("6a7488"), Color("a8b2c6"), Color("ff7828")] # One per arms part
+const SHOULDER := Vector2(16, -24) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
 const HEAD_SPEED := 1.3 # The bat arrives before the trail has faded
@@ -107,8 +108,9 @@ func _draw_arm(side: float, hand: Vector2) -> void:
 	var shoulder := Vector2(SHOULDER.x * side, SHOULDER.y) * _robot_scale - position
 	var elbow := (shoulder + hand) / 2.0 + Vector2(side * 5.0, 3.0) * _arm_scale
 	var arm := PackedVector2Array([shoulder, elbow, hand])
-	draw_polyline(arm, OUTLINE, 4.0 * _arm_scale + 3.0)
-	draw_polyline(arm, ARM * arm_tint, 4.0 * _arm_scale)
+	draw_polyline(arm, OUTLINE, 5.0 * _arm_scale + 2.0)
+	draw_line(shoulder, elbow, JOINT * arm_tint, 3.0 * _arm_scale)
+	draw_line(elbow, hand, FOREARM * arm_tint, 5.0 * _arm_scale)
 	var size := Vector2.ONE * roundf(5.0 * _arm_scale)
 	draw_rect(Rect2(hand - size / 2.0, size).grow(1.0), OUTLINE)
 	draw_rect(Rect2(hand - size / 2.0, size), HANDS[RobotParts.equipped["arms"]] * arm_tint)

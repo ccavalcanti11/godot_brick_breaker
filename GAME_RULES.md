@@ -188,7 +188,7 @@ predict how often a person wins, so Carlos's playtest always counts more.
 | Rule | Status |
 |---|---|
 | **A1.** The screen is 640×360 and scales by whole numbers. | Decided |
-| **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, and the ball is 16×16, plus a 1-pixel pale gold rim. | Decided |
+| **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, or 63 tall with its crest, and the ball is 16×16, plus a 1-pixel pale gold rim. | Decided |
 | **A3.** Every menu and action works with a keyboard and with Xbox, PlayStation and Nintendo controllers. | Decided |
 | **A9.** The game will be ported to mobile devices, with touch controls. Not built yet. New actions and menus must leave room for touch. | Decided |
 | **A4.** Text on screen shows the button of the device in use. | Decided |
@@ -260,7 +260,7 @@ What the colours mean (V6):
 | **V27.** No more than 3 flashes a second if they cover 20% of the screen or more. | Decided |
 | **V28.** Settings can turn off shake and flashes. | Decided |
 | **V47.** The robot has lit eyes that show its mood: calm, effort, hurt, worn out, Rage and win. | Decided |
-| **V59.** Effort is a swing or a dash, hurt is a lost heart or a lost life, and worn out is the last heart. Every head has a dark screen for the eyes, and no armour covers it. | Guideline |
+| **V59.** Effort is a swing or a dash, hurt is a lost heart or a lost life, and worn out is the last heart. The eyes have a dark outline of their own, and nothing covers them. | Guideline |
 
 **Skills**
 
@@ -278,6 +278,24 @@ breaks up into streaks.
 | **K6.** Bars are for power the player earns by playing, such as the special. Marks are for skills that recharge with time. | Decided |
 | **K7.** A skill's effect is made of cyan, hard-edged pieces, behind the robot and the ball. It ends within 0.2 seconds of the move. Gold stays for parries, and orange for fire and Rage. | Decided |
 | **K8.** With touch controls, the skill's button fills up in the same way as its mark. | Decided |
+
+**The robot and its armour**
+
+Carlos asked for these on 2026-12-31, with a sketch of the head and the armours of Mega Man X and Zero as the
+reference. The [design document][gdd] shows the drawings and the games they come from.
+
+| Rule | Status |
+|---|---|
+| **D1.** It is always the same robot. The crest, the slanted eyes, the grille, the magenta body, the dark steel joints and the glowing core show in every build. | Decided |
+| **D2.** It is a machine and not a knight or a toy. Every piece is a plate, a joint, a light or a tool, with no fur, flames or ornaments. | Decided |
+| **D3.** An armour is part of the body and has one idea behind its bonus, which can be said in one or two words. All its plates repeat that shape. | Decided |
+| **D4.** Armour changes the body only a little: plates on the shoulders, chest and knees. The crest takes the armour's colour, and nothing is added to the forehead. | Decided |
+| **D5.** The shape tells the bonus. Square and thick is protection, round is sealed, pointed is cold or quick. | Guideline |
+| **D6.** A special bonus has a visible cause, and the robot shows when it is used up. | Guideline |
+| **D7.** An armour changes at most about 40% of the robot, in one material with three or four tones. Lines inside the robot are dark violet, and only the outer edge is black. | Guideline |
+| **D8.** A part makes one change, where it works, and looks the same with every armour. | Guideline |
+| **D9.** Eyes, shoulders and hands stay in the same place in every build, so every part, weapon and face fits. | Guideline |
+| **D10.** The hit area never changes with armour. | Guideline |
 
 **Worlds**
 
@@ -438,6 +456,9 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 | Date | Decision |
 |---|---|
 | 2026-12-31 | The Heated bat itself gives off steam, and more when it hits the ball, so it looks heated (B16) |
+| 2026-12-31 | The robot's crest takes the armour's colour, instead of a V-shaped plate on the forehead (D4). Go for the new robot and its armour |
+| 2026-12-31 | Armour changes the body a little, has one idea behind its bonus and stays robotic, like the armours of Mega Man X and Zero (D1 to D4). A first version was too much like fantasy and too noisy |
+| 2026-12-31 | The robot looks less like a toy, with a head after Carlos's sketch |
 | 2026-12-31 | World 2's boss is the Pipe Snake, picked over a giant fan |
 | 2026-12-31 | Every world is its own: its mechanics, levels, boss, weapons and items all belong to it, and no two bosses feel alike (P6, X12, X13) |
 | 2026-12-31 | The Compressor is dropped as World 2's boss, because it looked and played too much like the Crusher |
