@@ -86,6 +86,7 @@ var _nets_left: int = RobotParts.get_stat("safety_nets")
 var _net: ColorRect # The glowing line below the robot while a net is left
 var _level_at_start := Skills.level()
 var _xp_gained := 0
+var _last_hearts := 0
 var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
 var _frost_explained := false # The hint shows once in a stage
@@ -126,6 +127,7 @@ func _ready() -> void:
 	player.junk_hit.connect(_on_junk_hit)
 	player.weapon_broke.connect(_on_weapon_broke)
 	player.weapon_swapped.connect(_on_weapon_swapped)
+	_last_hearts = player.hearts
 	player.hearts_changed.connect(_on_hearts_changed)
 	player.broke_down.connect(_lose_life)
 	player.coat_cracked.connect(_on_coat_cracked)
@@ -250,8 +252,10 @@ func _physics_process(delta: float) -> void:
 			_remember_layout()
 			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
 			ui.show_prompt("Hit the ball into the chest!" if chest else "")
-			if level.boss and not level.boss.has_arrived():
-				_call_boss()
+			if level.boss:
+				level.boss.keep_calm(level.boss.launch_calm)
+				if not level.boss.has_arrived():
+					_call_boss()
 	elif state == State.PLAYING:
 		stage_time += delta
 		if Input.is_action_just_pressed("special_attack") and _charge >= 1.0:
@@ -350,6 +354,9 @@ func _gain_xp(amount: int) -> void:
 		Sfx.play("special_ready", 0.0)
 
 func _on_hearts_changed(hearts: int) -> void:
+	if level.boss and hearts < _last_hearts:
+		level.boss.keep_calm(level.boss.hurt_calm)
+	_last_hearts = hearts
 	ui.update_hearts(hearts, player.max_hearts)
 	if hearts < player.max_hearts:
 		_shake = 5.0

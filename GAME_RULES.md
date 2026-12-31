@@ -95,7 +95,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
 | **B12.** What a brick shows always drops. A rare material comes from fewer bricks and higher prices, not from luck. | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
-| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
+| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
 | **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a blast. From below the ball bounces off. Only the Crusher maul gets through, in 2 hits: the first cracks the plate, and the second breaks the brick. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul are Decided |
@@ -194,59 +194,59 @@ examples and the bot's results.
 | **X15.** A boss hides until the first launch of the stage. Before that only a part of it shows, such as its head or its jaw, and then it bursts into the room before the ball can reach it. How it hides and comes in belongs to the boss (X12). | Decided |
 | **X16.** A boss stage starts with an alarm: a flashing WARNING with the boss's name, a siren and red lights on the walls. It always plays to its end, and until then no button does anything except pause. It does not come back after a lost ball. | Decided |
 
-### Proposed boss rules
+### Boss design rules
 
-Carlos asked for a complete set of boss rules on 2026-12-31, for new bosses and for the ones in the game. All of these are
-**proposed** until Carlos approves them. The [boss design guide][bosses] has the reasons, the sources, drawings, and how
-the Crusher and the Pipe Snake do on each rule. A decided rule always wins over one of these.
+Carlos asked for a complete set of boss rules on 2026-12-31, for new bosses and for the ones in the game, and approved
+these the same day. The [boss design guide][bosses] has the reasons, the sources, drawings, and how the Crusher and the
+Pipe Snake do on each rule.
 
 **The fight**
 
 | Rule | Status |
 |---|---|
-| **X18.** One sentence says what the boss is and what it does to the player, and one or two words give its character. Its entrance, moves and death all show that character. | Proposed |
-| **X19.** Phase 1 shows an attack alone. Phase 2 brings a new attack or a new defence. Phase 3 mixes what the player has met. | Proposed |
-| **X20.** A win takes about 45 to 90 seconds with the gear a player arrives with, and at least 30 with the world's best weapon. In 9 wins of 10, each attack shows up at least twice. | Proposed |
-| **X21.** A boss moves faster in each phase. Its warnings never get shorter. Carlos asked for the speed on the Crusher and the Pipe Snake. | Proposed |
+| **X18.** One sentence says what the boss is and what it does to the player, and one or two words give its character. Its entrance, moves and death all show that character. | Decided |
+| **X19.** Phase 1 shows an attack alone. Phase 2 brings a new attack or a new defence. Phase 3 mixes what the player has met. | Decided |
+| **X20.** A win takes about 45 to 90 seconds with the gear a player arrives with, and at least 30 with the world's best weapon. In 9 wins of 10, each attack shows up at least twice. | Decided |
+| **X21.** A boss moves faster in each phase. Its warnings never get shorter. Carlos asked for the speed on the Crusher and the Pipe Snake. | Decided |
 
 **Behaviour**
 
 | Rule | Status |
 |---|---|
-| **X22.** A boss repeats choose, move, warn, strike, rest. The rest lasts at least 1.5 seconds in phase 1 and 0.5 seconds in phase 2. In phase 3 the next warning may start as the last attack lands. | Proposed |
-| **X23.** The player can guess where the boss will be when the ball gets there, about half a second after the hit. A boss 128 pixels wide moves at about 100 pixels a second at most, and a long one may go faster. It never turns around without a reason that the player can see. | Proposed |
+| **X22.** A boss repeats choose, move, warn, strike, rest. The rest lasts at least 1.5 seconds in phase 1 and 0.5 seconds in phase 2. In phase 3 the next warning may start as the last attack lands. | Decided |
+| **X23.** The player can guess where the boss will be when the ball gets there, about half a second after the hit. A boss 128 pixels wide moves at about 100 pixels a second at most, and a long one may go faster. It never turns around without a reason that the player can see. | Decided |
 
 **Attacks**
 
 | Rule | Status |
 |---|---|
-| **X24.** Each attack has one clear answer that fits in a few words. A boss's 2 or 3 attacks need at least two different answers. | Proposed |
-| **X25.** From World 2 on, one attack changes the room for a while: the floor, the walls, the air or the bricks. The change always ends by itself. | Proposed |
-| **X26.** An attack may slow, bend or hold the ball. It warns first, never sends the ball faster than the stage's limit, and never costs the player the ball by itself. | Proposed |
-| **X27.** One attack costs at most one heart, even if several of its pieces touch the robot. | Proposed |
-| **X28.** At most two dangers are in play besides the ball. A group of shots counts as one, and so does a dangerous floor. | Proposed |
+| **X24.** Each attack has one clear answer that fits in a few words. A boss's 2 or 3 attacks need at least two different answers. | Decided |
+| **X25.** From World 2 on, one attack changes the room for a while: the floor, the walls, the air or the bricks. The change always ends by itself. | Decided |
+| **X26.** An attack may slow, bend or hold the ball. It warns first, never sends the ball faster than the stage's limit, and never costs the player the ball by itself. | Decided |
+| **X27.** One attack costs at most one heart, even if several of its pieces touch the robot. | Decided |
+| **X28.** At most two dangers are in play besides the ball. A group of shots counts as one, and so does a dangerous floor. | Decided |
 
 **Intelligence**
 
 | Rule | Status |
 |---|---|
-| **X29.** A boss uses only what the player can also see: never the buttons, a swing that has just started, the gear or the lives left. Its target is fixed when the warning starts, or for a thrown shot, when it leaves the boss. | Proposed |
-| **X30.** It chooses from a short list. The first attack of a phase is always the phase's new one. After that, no attack comes more than twice in a row, and none waits longer than three choices. | Proposed |
-| **X31.** It decides first, then moves into place, and then warns. | Proposed |
-| **X32.** It shows its thoughts: its eyes or head turn to the target before the warning. | Proposed |
-| **X33.** From World 3 on, it answers one habit of the player, such as always standing in one corner. It needs to see the habit three times, and gives a clear sign before it answers. | Proposed |
-| **X34.** The player can turn one of its attacks against it. | Proposed |
-| **X35.** No new warning starts for 1 second after the robot loses a heart, or for 2 seconds after a new launch. The boss never gets easier or harder in secret. | Proposed |
+| **X29.** A boss uses only what the player can also see: never the buttons, a swing that has just started, the gear or the lives left. Its target is fixed when the warning starts, or for a thrown shot, when it leaves the boss. | Decided |
+| **X30.** It chooses from a short list. The first attack of a phase is always the phase's new one. After that, no attack comes more than twice in a row, and none waits longer than three choices. | Decided |
+| **X31.** It decides first, then moves into place, and then warns. | Decided |
+| **X32.** It shows its thoughts: its eyes or head turn to the target before the warning. | Decided |
+| **X33.** From World 3 on, it answers one habit of the player, such as always standing in one corner. It needs to see the habit three times, and gives a clear sign before it answers. | Decided |
+| **X34.** The player can turn one of its attacks against it. | Decided |
+| **X35.** No new warning starts for 1 second after the robot loses a heart, or for 2 seconds after a new launch. The boss never gets easier or harder in secret. | Decided |
 
 **Defence and difficulty**
 
 | Rule | Status |
 |---|---|
-| **X36.** A defence shows what it protects and how to beat it. A stopped hit looks and sounds different from one that hurts. The player meets each defence alone before it is combined with another. The thick ice of the Pipe Snake is Carlos's exception. | Proposed |
-| **X37.** A weapon takes away at most one kind of defence. The rest of the fight stays. | Proposed |
-| **X38.** The limit of two strong hits for each swing (X17) counts for every boss with room above it. | Proposed |
-| **X39.** A later boss is harder because it asks new questions, not because it has more health or warns less. | Proposed |
-| **X40.** The body shows the damage in each phase, so the player can follow the fight without the health bar. | Proposed |
+| **X36.** A defence shows what it protects and how to beat it. A stopped hit looks and sounds different from one that hurts. The player meets each defence alone before it is combined with another. The thick ice of the Pipe Snake is Carlos's exception. | Decided |
+| **X37.** A weapon takes away at most one kind of defence. The rest of the fight stays. | Decided |
+| **X38.** The limit of two strong hits for each swing (X17) counts for every boss with room above it. | Decided |
+| **X39.** A later boss is harder because it asks new questions, not because it has more health or warns less. | Decided |
+| **X40.** The body shows the damage in each phase, so the player can follow the fight without the health bar. | Decided |
 
 ## 7. Balance targets
 
@@ -437,7 +437,7 @@ both tables before drawing or building anything for a new world, and put them in
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
 | How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
 
-The [boss design guide][bosses] proposes a longer sheet, with the boss's idea, character, attacks, answers and thinking (X18 to X40).
+The [boss design guide][bosses] has a longer sheet, with the boss's idea, character, attacks, answers and thinking (X18 to X40).
 
 **3. The test.** Take away the colours and the name. If the part could move to another world without anyone
 noticing, it does not belong to this one yet. Change what it does first, and how it looks second.
@@ -511,6 +511,10 @@ Fix these when work reaches them. Do not copy them into new content.
 | The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
+| The Crusher slams wherever it is, instead of moving over the robot first | X31 |
+| The Crusher shows its damage only with a red tint in the last phase | X40 |
+| The strongest weapons end a phase before each attack has shown twice | X20 |
+| The bot beats the Pipe Snake with the Crusher maul in only 17 of 160 fights, and with the Heated bat in 83 | Balance targets |
 
 ## Planned, not approved
 
@@ -539,8 +543,7 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 Add new ones here, with what to do until Carlos answers.
 
-- Are the boss rules X18 to X40 approved? Until then, do not apply them to anything new, and do not change the two
-  bosses to match them.
+None at the moment.
 
 ## Decision log
 
@@ -548,6 +551,9 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The boss rules X18 to X40 are approved |
+| 2026-12-31 | The Pipe Snake's last phase takes turns between breath and icicles, and the hammer gets stronger against it at the same time |
+| 2026-12-31 | Both bosses look at the robot before they attack, and wait a moment after they hurt it |
 | 2026-12-31 | The Crusher moves faster and slams its jaw more often in its second and third phases |
 | 2026-12-31 | The Pipe Snake moves faster in its second and third phases |
 | 2026-12-31 | The rules for layouts that change each run are approved (L2 to L12), with a go to build them. Coins move between marked spots, which replaces the fixed coins of 2026-12-30 (B3) |

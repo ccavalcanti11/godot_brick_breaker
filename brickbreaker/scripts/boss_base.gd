@@ -19,6 +19,9 @@ const BAT_HEIGHT := 60.0 # Above the robot's feet, where it hits the ball
 @export var death_freeze := 0.25 # Seconds it stands still and white before the last blast
 @export var chest_texture: Texture2D # Each boss leaves a chest of its own
 @export var ball_margin := 0.4 # An attack never lands this many seconds before or after the ball
+@export var look_time := 0.4 # Seconds it looks at the robot before a warning starts (rule X32)
+@export var hurt_calm := 1.0 # Seconds without a new warning after the robot loses a heart (rule X35)
+@export var launch_calm := 2.0 # The same after each launch
 
 @onready var health := max_health
 var active := false # Only acts while the ball is in play
@@ -26,6 +29,7 @@ var phase := 0
 
 var _safe_time_left := 0.0
 var _pause_left := 0.0
+var _calm_left := 0.0
 
 # --- Each boss fills these in ---
 
@@ -86,6 +90,14 @@ func _start_next_phase() -> void:
 	phase_changed.emit(phase)
 
 # --- The ball and the robot ---
+
+## It gives the robot a moment. An attack that already warns goes on.
+func keep_calm(seconds: float) -> void:
+	_calm_left = maxf(_calm_left, seconds)
+
+## `starts_in` is the time until the next warning. It is put off while the boss keeps calm.
+func _put_off(starts_in: float) -> float:
+	return maxf(starts_in, _calm_left) if starts_in > 0.0 else starts_in
 
 func _get_robot() -> Node2D:
 	return get_tree().get_first_node_in_group("player")

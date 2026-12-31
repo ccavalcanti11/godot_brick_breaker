@@ -105,6 +105,7 @@ func _initialize() -> void:
 		await _check_cobalt_plating()
 		await _check_snake()
 		await _check_snake_attacks()
+		await _check_boss_manners()
 		await _check_valve()
 		_check_blueprints()
 		await _check_varied_layouts()
@@ -1926,6 +1927,78 @@ func _check_snake() -> void:
 		await physics_frame
 	check(game.chest != null and get_nodes_in_group("junk").is_empty() and get_nodes_in_group("breath").is_empty(), "it bursts and leaves a chest")
 
+## In the last phase breath and icicles take turns, and a heavy hammer gets through frost and ice
+func _check_snake_turns() -> void:
+	var game := await _open_snake()
+	var boss: Node2D = game.level.boss
+	_next_snake_phase(boss)
+	_next_snake_phase(boss)
+	boss.set_physics_process(true)
+	var attacks := ""
+	var was_breathing := false
+	var icicles := 0
+	for i in 60 * 24:
+		game.player.hearts = 2
+		boss._calm_left = 0.0
+		await physics_frame
+		var breathes := is_instance_valid(boss.breath)
+		if breathes and not was_breathing:
+			attacks += "B"
+		was_breathing = breathes
+		var now := get_nodes_in_group("junk").size()
+		if now > 0 and icicles == 0:
+			attacks += "I"
+		icicles = now
+	check(attacks.begins_with("BIBIBI"), "breath and icicles take turns in the last phase (%s)" % attacks)
+	game = await _open_snake()
+	boss = game.level.boss
+	game.main_ball.swung = true
+	game.main_ball.smashes_ice = true
+	var health: int = boss.health
+	_strike_snake(game, boss.pieces[1])
+	check(boss.health < health and not boss.pieces[1].frosted, "the hammer hits the snake through its frost")
+	_next_snake_phase(boss)
+	_next_snake_phase(boss)
+	health = boss.health
+	_strike_snake(game, boss.pieces[1], Vector2.DOWN)
+	check(boss.pieces[1].ice == 0 and boss.health == health, "and breaks its thick ice in one hit, which hurts nothing yet")
+
+## Both bosses look at the robot before a warning (X32), and wait after a lost heart and a launch (X35)
+func _check_boss_manners() -> void:
+	_equip()
+	for number in [4, 8]:
+		var game := await open_stage(number)
+		await tap("launch_ball")
+		var boss: Node2D = game.level.boss
+		check(boss._calm_left > 1.8, "boss %d gives the robot time after a launch (%.1f)" % [number, boss._calm_left])
+		game = await open_stage(number)
+		await _hold_ball(game)
+		boss = game.level.boss
+		var warning: float = boss.warning_time if number == 4 else 0.0
+		for calm in [false, true]:
+			boss._calm_left = 0.0
+			boss._attack_in = warning + 0.1
+			if calm:
+				game.player.hearts = 2
+				game._last_hearts = 2
+				game.player.hearts_changed.emit(1)
+			await frames(9)
+			var warned: bool = boss._sprite.frame == 1 if number == 4 else not get_nodes_in_group("junk").is_empty()
+			check(warned != calm, "boss %d %s" % [number, "waits after the robot loses a heart" if calm else "attacks when its time has come"])
+			boss.clear_junk()
+			await frames(3)
+		boss._calm_left = 0.0
+		boss._attack_in = warning + 1.0
+		if number == 8:
+			boss._shake_left = 0.0
+		await frames(12)
+		var rests: bool = boss._gaze == Vector2.ZERO if number == 4 else not boss._is_looking()
+		game.player.global_position.x = 470.0
+		boss._attack_in = warning + 0.3
+		await frames(6)
+		var looks: bool = boss._gaze.x > 0.0 if number == 4 else boss._is_looking()
+		check(rests and looks, "boss %d turns its eyes to the robot just before the warning" % number)
+
 func _check_snake_attacks() -> void:
 	_equip()
 	var game := await _open_snake()
@@ -1975,6 +2048,7 @@ func _check_snake_attacks() -> void:
 	player.velocity.x = 200.0
 	await frames(3)
 	check(on_ice > player.velocity.x + 20.0, "the robot slides on it (%.0f, and %.0f without)" % [on_ice, player.velocity.x])
+	await _check_snake_turns()
 	# A real ball never gets stuck in the walls while the whole snake goes by, also at its fastest
 	for last_phase in [false, true]:
 		game = await open_stage(8)
@@ -2013,7 +2087,7 @@ func _check_valve() -> void:
 	var heated: Array = [parts.get_boss_damage()]
 	gm.current_level = 4
 	heated.append(parts.get_boss_damage())
-	check(hammer == [3, 2] and heated == [6, 3], "each weapon is strongest against the boss of its own world %s %s" % [hammer, heated])
+	check(hammer == [3, 3] and heated == [6, 3], "the hammer is strong against every boss, and the Heated bat most against the one of its own world %s %s" % [hammer, heated])
 	Inventory.clear()
 	Inventory.stages_cleared = 6
 	check("valve" not in Inventory.known_materials(), "the valve stays hidden until the snake's stage opens")
