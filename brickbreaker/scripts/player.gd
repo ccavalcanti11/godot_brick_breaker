@@ -125,6 +125,7 @@ func _ready() -> void:
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
 	_swing_effect.finished.connect(func(): _visual.show_arms(not _swing_effect.winding))
+	_visual.facing = aim
 	_equip_weapon()
 	_set_size(1.0)
 	_dash_mark.visible = _can_dash
@@ -274,6 +275,8 @@ func _physics_process(delta: float) -> void:
 
 	if input != 0.0:
 		aim = signf(input)
+	if not _swing_effect.is_playing(): # A swing keeps its side to the end, and so does the robot
+		_visual.facing = aim
 	_still = input == 0.0
 	var target_tilt := clampf(velocity.x / max_speed, -1.5, 1.5) * tilt_amount
 	_visual.rotation_degrees = lerpf(_visual.rotation_degrees, target_tilt, tilt_speed * delta)
