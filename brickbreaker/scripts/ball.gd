@@ -40,6 +40,7 @@ var is_rage_ball := false
 var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
 var boss_damage := 1 # Multiplier against the boss, also set by the weapon
+var boss_hits := 0 # Times it hurt the boss since the last swing. The Pipe Snake only takes the first few at full strength.
 var brick_power := 0 # The ball goes through bricks this weak (see brick.gd), also set by the weapon
 var melts_frost := false # Its heat takes frost off before the hit, also set by the weapon
 var piercing := false: # While on, the ball smashes through bricks without bouncing
@@ -261,6 +262,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 ## Called by the robot when its swing connects.
 func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
 	swung = true
+	boss_hits = 0
 	if parried:
 		bonus_damage = RobotParts.get_stat("parry_damage")
 		_update_color()

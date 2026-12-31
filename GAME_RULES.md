@@ -183,6 +183,7 @@ them, the way to draw a blueprint, and examples. Not built yet.
 | **X7.** Every shot can be dodged, and smashed or parried. Beams and floor hazards can only be dodged, so they get the longest warning. The Crusher's slam is the exception: a swing or a parry also answers it (R7). | Guideline |
 | **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
 | **X9.** The fight never stalls: a protected side may stop the whole hit only while other sides can still be hurt. The Pipe Snake's steel belly stops every weapon but the Crusher maul, which takes a plate off in 2 hits. | Decided |
+| **X17.** A swing is worth two strong hits on the Pipe Snake. If the ball keeps bouncing between it and the ceiling, later hits lose the weapon's bonus against bosses until the next swing (P1). | Decided |
 | **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
 | **X12.** No two bosses feel like the same fight. A boss differs from every earlier one in its look, its mechanics and its attacks. A new colour on an old body is not a new boss. | Decided |
 | **X13.** A boss is made of its world: its body, its attacks and its weak points come from the world's machines, materials and rule. | Decided |
@@ -492,6 +493,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | A ball stuck between the ceiling and the Pipe Snake must not eat its health with one swing (X17) |
 | 2026-12-31 | Bricks are placed at random in each run, inside a pattern drawn by hand, because the stages felt stale (L1). This replaces the part of B11 that said a stage always looks the same |
 | 2026-12-31 | The Crusher maul was too strong in World 2, so it needs 2 hits to break cobalt through its steel plate (B17) |
 | 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |
