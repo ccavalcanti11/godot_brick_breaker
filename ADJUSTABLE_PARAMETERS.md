@@ -179,8 +179,8 @@ At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the def
 | Crusher maul | goes through | goes through | goes through | 3 |
 | Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
-Cobalt (`CobaltBrick`) breaks in 1 hit from above or the side. Its plate stops a ball from below, unless `brick_power`
-is 2 or more. A brick has a plate when its scene has a `bare_texture`, the picture without it.
+Cobalt (`CobaltBrick`) breaks in 1 hit from above or the side. Its plate stops a ball from below. With
+`brick_power` 2, the Crusher maul, the first hit cracks the plate (`cracked_texture`) and the second breaks the brick. A brick has a plate when its scene has a `bare_texture`, the picture without it.
 
 A freezer (`FreezerBrick`) has 2 health and gives 3 ice. `freeze_interval` (6) is how many seconds pass between two
 times it puts the frost back, and `freeze_warning` (1, on the level) is how long it glows before. It only counts while
@@ -339,6 +339,8 @@ Stages 6 and 7, played the same way:
 | 6 | Heated bat, scrap plating | 28 of 40 | 36 s |
 | 7 | Spiked bat, scrap plating | 52 of 80 | 43 s |
 | 7 | Heated bat, scrap plating | 27 of 40 | 38 s |
+| 6 | Crusher maul, scrap plating | 68 of 80 (72 before its 2 hits on cobalt) | 27 s |
+| 7 | Crusher maul, scrap plating | 67 of 80 (67 before) | 31 s |
 
 In stage 5, with scrap plating and no skills, 80 games each: spiked bat 60, the same with 3 Thermal balls 70, Heated bat 77. Against
 the Crusher the Heated bat wins as often as the spiked bat (24 of 78 and 24 of 80).

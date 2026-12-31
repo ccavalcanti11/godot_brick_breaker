@@ -1616,13 +1616,25 @@ func _check_plates() -> void:
 	brick = plates.call(game)[0]
 	game.level.blast(brick.global_position, 10.0, 2)
 	check(brick.health <= 0, "a blast breaks it")
+	var ball_after_crack: Node2D
 	for power in [1, 2]:
 		game = await open_stage(6)
 		brick = plates.call(game)[0]
+		for each in game.level.get_node("Bricks").get_children(): # Or the ball bounces between two rows
+			if each.position.y > brick.position.y:
+				each.free()
 		var ball := await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
 		ball.brick_power = power
 		await frames(8)
-		check(is_instance_valid(brick) == (power == 1), "from below, only a weapon that goes through crystal gets past the plate (%d)" % power)
+		check(is_instance_valid(brick) and brick.plate_cracked_open == (power == 2) and ball.direction.y > 0.0, "from below the plate stops the first hit of every weapon, and only the maul cracks it (%d)" % power)
+	ball_after_crack = await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
+	ball_after_crack.brick_power = 1
+	await frames(8)
+	check(is_instance_valid(brick), "a cracked plate still stops the other weapons")
+	ball_after_crack = await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
+	ball_after_crack.brick_power = 2
+	await frames(8)
+	check(not is_instance_valid(brick), "and the maul's second hit breaks the brick")
 	game = await open_stage(6)
 	var last: Array = plates.call(game).slice(0, 3)
 	for each in game.level.get_node("Bricks").get_children():

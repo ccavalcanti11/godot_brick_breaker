@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/cobalt_brick.png" id="2_tex"]
 [ext_resource type="Texture2D" uid="uid://cx2i5ht2qwjs0" path="res://assets/sprites/brick_cracks.png" id="3_cracks"]
 [ext_resource type="Texture2D" path="res://assets/sprites/cobalt_bare.png" id="4_bare"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cobalt_cracked.png" id="5_cracked"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_brick"]
 size = Vector2(32, 16)
@@ -16,6 +17,7 @@ points = 400
 pierce_power = 2
 drop = "cobalt"
 bare_texture = ExtResource("4_bare")
+cracked_texture = ExtResource("5_cracked")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_brick")

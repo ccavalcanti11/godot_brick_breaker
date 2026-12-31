@@ -96,7 +96,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
-| **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a blast. From below the ball bounces off, unless the weapon also goes through crystal. Pierce and the sniper ball go through. | Guideline |
+| **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a blast. From below the ball bounces off. Only the Crusher maul gets through, in 2 hits: the first cracks the plate, and the second breaks the brick. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul are Decided |
 | **B18.** A freezer takes 2 hits and gives 3 ice. Every 6 seconds it glows for 1 second, and then puts the frost back on the scrap and crystal bricks that touch it. It never brings back a brick, and its frost gives no points. | Guideline |
 
 ## 4. Stages
@@ -458,6 +458,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The Crusher maul was too strong in World 2, so it needs 2 hits to break cobalt through its steel plate (B17) |
 | 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |
 | 2026-12-31 | The Pipe Snake's steel belly stops every bat, and only the Crusher maul cracks it, in 2 hits. This replaces the half damage from below (X9). Its freezer brings the ice back every 3 seconds instead of 6, because the last phase felt easier than the others |
 | 2026-12-31 | No button cuts the boss's WARNING short (X16) |
