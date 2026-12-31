@@ -10,6 +10,8 @@ const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part", "ice", "co
 const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw", "ice": "Ice", "cobalt": "Cobalt", "valve": "Snake valve"}
 ## A material stays a secret until the first stage that gives it is open.
 const FIRST_STAGES := {"ice": WORLD_2_STAGE, "cobalt": 6, "valve": 8}
+## The stage where the player can first get each material, to say where to look for it
+const FOUND_IN := {"scrap": 1, "gold": 1, "crystal": 1, "brass": 3, "boss_part": 4, "ice": WORLD_2_STAGE, "cobalt": 6, "valve": 8}
 const BOSS_PARTS := ["boss_part", "valve"]
 
 ## What the treasure chest of each stage holds, every time the stage is cleared
@@ -26,6 +28,7 @@ const CHESTS := {
 
 static var amounts := {}
 static var crafted := {} # "slot/index" of each crafted item ("weapon/1/2" is a second spiked bat), and the uses it has left (-1 = never breaks)
+static var unlocked := {} # Everything the workshop can make by now (keys such as "weapon/2" and "ball/saw"), and whether the player has looked at it
 static var stages_cleared := 0
 static var layouts := {} # The last two layouts of each stage, newest last, so the next one is different
 static var saving_enabled := true # The automatic checks turn this off to protect the player's progress
@@ -41,6 +44,14 @@ static func known_materials() -> Array:
 static func knows(cost: Dictionary) -> bool:
 	var known := known_materials()
 	return cost.keys().all(func(material): return material in known)
+
+## The first one of a material unlocks what is made from it. `amounts` keeps a material after the last one is spent.
+static func has_found(material: String) -> bool:
+	return amounts.has(material)
+
+## The materials of a price that the player has never had
+static func missing_finds(cost: Dictionary) -> Array:
+	return cost.keys().filter(func(material): return not has_found(material))
 
 static func add(material: String, count: int) -> void:
 	amounts[material] = amount(material) + count
@@ -76,6 +87,7 @@ static func is_unlocked(stage: int) -> bool:
 static func clear() -> void:
 	amounts = {}
 	crafted = {}
+	unlocked = {}
 	stages_cleared = 0
 	layouts = {}
 
@@ -83,9 +95,10 @@ static func save_progress() -> void:
 	if not saving_enabled:
 		return
 	var file := ConfigFile.new()
-	file.set_value("progress", "version", 3)
+	file.set_value("progress", "version", 4)
 	file.set_value("progress", "amounts", amounts)
 	file.set_value("progress", "crafted", crafted)
+	file.set_value("progress", "unlocked", unlocked)
 	file.set_value("progress", "stages_cleared", stages_cleared)
 	file.set_value("progress", "layouts", layouts)
 	file.save(SAVE_PATH)
@@ -95,6 +108,7 @@ static func load_progress() -> void:
 	if file.load(SAVE_PATH) == OK:
 		amounts = file.get_value("progress", "amounts", {})
 		crafted = file.get_value("progress", "crafted", {})
+		unlocked = file.get_value("progress", "unlocked", {})
 		stages_cleared = file.get_value("progress", "stages_cleared", 0)
 		layouts = file.get_value("progress", "layouts", {})
 		_convert(file.get_value("progress", "version", 1))

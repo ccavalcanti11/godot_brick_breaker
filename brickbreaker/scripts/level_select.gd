@@ -22,6 +22,7 @@ func _ready() -> void:
 	if Inventory.is_unlocked(GameManager.WORLD_2_STAGE):
 		_show_second_world()
 	$Materials.show_owned()
+	$WorkshopButton.text = "WORKSHOP: NEW GEAR" if RobotParts.has_news() else "WORKSHOP"
 	$SkillsButton.text = Skills.button_text()
 	$RobotLevel.text = "Robot level %d" % Skills.level()
 	$ExpLabel.text = Skills.progress_text()

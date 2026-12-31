@@ -2,7 +2,9 @@ extends CanvasLayer
 ## Shown when a stage is won or lost.
 
 const Skills = preload("res://scripts/skills.gd")
+const UnlockPanel = preload("res://scripts/unlock_panel.gd")
 
+var _news: UnlockPanel # On top of the results until the player closes it
 var _ready_to_leave := false # Not yet while a button may still be held from playing
 
 @onready var _title: Label = $Center/VBoxContainer/Title
@@ -27,7 +29,7 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	_show_loot(_chest, $Center/VBoxContainer/ChestTitle, chest)
 	for item in items:
 		$Center/VBoxContainer/ChestTitle.text += "   +1 %s" % item["name"]
-	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else "WORKSHOP"
+	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else ("WORKSHOP: NEW GEAR" if RobotParts.has_news() else "WORKSHOP")
 	_next.visible = has_next
 	$Center/VBoxContainer/SkillsButton.text = Skills.button_text()
 	match GameManager.current_level + 1:
@@ -36,8 +38,19 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 		_: _next.text = "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button
 	await get_tree().create_timer(0.4).timeout
+	if _news:
+		await _news.closed
+		_news = null
+		$Center.show()
 	_ready_to_leave = true
 	(_next if has_next else (_stages if won else _retry)).grab_focus()
+
+## What the materials of this stage unlocked in the workshop comes before the results. Call it before show_result().
+func show_unlocks(keys: Array[String]) -> void:
+	$Center.hide()
+	_news = UnlockPanel.new()
+	add_child(_news)
+	_news.show_keys(keys)
 
 func show_exp(gained: int, level_before: int) -> void:
 	var stage := GameManager.current_level
