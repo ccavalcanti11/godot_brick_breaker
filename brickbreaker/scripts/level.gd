@@ -124,6 +124,15 @@ func _blast_bricks(at: Vector2, damage: int, reaches: Callable) -> void:
 	blasting = false
 	blast_over.emit(at)
 
+## A thermal ball takes the frost off every brick whose middle is inside a circle. It breaks nothing.
+func melt(at: Vector2, radius: float) -> void:
+	blasting = true # So one number adds up all the frost
+	for brick in $Bricks.get_children():
+		if brick.frosted and brick.global_position.distance_to(at) <= radius:
+			brick.crack_frost()
+	blasting = false
+	blast_over.emit(at)
+
 ## A saw ball cuts the bricks above, below and beside the one it hit, but not the diagonal ones.
 ## Returns where they are.
 func saw(center: Node2D, damage: int) -> Array[Vector2]:

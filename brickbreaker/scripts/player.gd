@@ -289,6 +289,7 @@ func _hit_balls_in_reach() -> void:
 		ball.swing_damage = RobotParts.get_stat("weapon_damage")
 		ball.boss_damage = RobotParts.get_stat("boss_damage")
 		ball.brick_power = RobotParts.get_stat("brick_power")
+		ball.melts_frost = RobotParts.get_stat("melts_frost")
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried)
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
 		Sfx.play("parry" if parried else "swing_hit")

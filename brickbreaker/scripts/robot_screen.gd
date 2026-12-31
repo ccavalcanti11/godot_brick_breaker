@@ -67,7 +67,7 @@ func _show_carried_weapons() -> void:
 
 func _change(slot: String, step: int) -> void:
 	if slot in Items.SLOTS:
-		_shown[slot] = wrapi(_shown[slot] + step, 0, Items.ITEMS[slot].size())
+		_shown[slot] = Items.get_next(slot, _shown[slot], step)
 		Items.select(slot, _shown[slot])
 		Sfx.play("block")
 		_refresh()

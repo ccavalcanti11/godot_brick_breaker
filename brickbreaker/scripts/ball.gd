@@ -41,6 +41,7 @@ var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
 var boss_damage := 1 # Multiplier against the boss, also set by the weapon
 var brick_power := 0 # The ball goes through bricks this weak (see brick.gd), also set by the weapon
+var melts_frost := false # Its heat takes frost off before the hit, also set by the weapon
 var piercing := false: # While on, the ball smashes through bricks without bouncing
 	set(value):
 		piercing = value
@@ -89,7 +90,7 @@ func make_special(new_item: Dictionary) -> void:
 		_normal_texture = _sprite.texture
 	item = new_item
 	_item_hits = item["hits"]
-	_sprite.texture = Items.ball_texture(item["frame"])
+	_sprite.texture = Items.ball_texture(item.get("ball_frame", item["frame"]))
 	_update_color()
 	if is_sniper():
 		_boost = sniper_speed
@@ -152,6 +153,8 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		_bounce_off_boss(body, collision.get_normal())
 		return
 
+	if melts_frost and body.get("frosted"):
+		body.crack_frost()
 	if (piercing or is_sniper()) and body.has_method("hit") and body.breakable:
 		add_collision_exception_with(body)
 		_idle_bounces = 0
@@ -237,6 +240,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	swing_damage = 1
 	boss_damage = 1
 	brick_power = 0
+	melts_frost = false
 	_set_direction(Vector2(
 		direction.x + offset * block_offset_influence + push * block_velocity_influence,
 		-maxf(absf(direction.y), 0.3)))

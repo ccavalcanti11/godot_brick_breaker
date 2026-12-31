@@ -4,7 +4,7 @@ extends RefCounted
 ## A used item is gone, also when the stage is lost. The workshop makes new ones.
 ## Everything is static, so any script can use it after preloading this file.
 ## To add an item, add it to ITEMS. Its `frame` is its place in items.png,
-## and for a ball also in special_balls.png.
+## and for a ball also in special_balls.png, unless it has a `ball_frame`.
 
 const Inventory = preload("res://scripts/inventory.gd")
 const SHEET_PATH := "res://assets/sprites/items.png" # Loaded when needed: this file is read before new pictures are imported
@@ -31,6 +31,10 @@ const ITEMS := {
 			"info": "A fast shot along a line, through every brick\nBest for gear bricks   Boss: +10 damage",
 			"hits": 1, "boss_damage": 10,
 			"cost": {"crystal": 4, "gold": 6}},
+		{"id": "thermal", "name": "Thermal ball", "frame": 5, "ball_frame": 4, "carry": 3, "color": "ff7828",
+			"info": "Melts all the frost around the first hit\nBest for frozen walls   Boss: +6 damage",
+			"hits": 1, "melt_radius": 80.0, "boss_damage": 6,
+			"cost": {"ice": 6, "scrap": 4, "gold": 4}},
 	],
 	"repair": [
 		{"id": "patch", "name": "Patch kit", "frame": 3, "carry": 2, "color": "ff7a7a",
@@ -79,6 +83,15 @@ static func _find(id: String) -> Array: # [slot, index]
 			if ITEMS[slot][index]["id"] == id:
 				return [slot, index]
 	return []
+
+## The item a number of steps away, without the ones made from a material the player does not know yet
+static func get_next(slot: String, index: int, step: int) -> int:
+	var next := index
+	for i in ITEMS[slot].size():
+		next = wrapi(next + step, 0, ITEMS[slot].size())
+		if amount(ITEMS[slot][next]["id"]) > 0 or Inventory.knows(ITEMS[slot][next]["cost"]):
+			return next
+	return index
 
 # --- Getting items ---
 

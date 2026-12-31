@@ -86,6 +86,7 @@ func _initialize() -> void:
 		await _check_bombs()
 		await _check_frost()
 		await _check_world_2()
+		await _check_ice_gear()
 		await _check_sliding_row()
 		await _check_last_bricks()
 		await _check_coins()
@@ -697,7 +698,7 @@ func _check_crafting() -> void:
 				if parts.can_craft(slot, index):
 					payable.append("%s/%d" % [slot, index])
 		if stage == 3:
-			check(payable.size() == total - 1 and "weapon/4" not in payable, "every item but the boss's own can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
+			check(payable.size() == total - 2 and "weapon/4" not in payable and "weapon/5" not in payable, "every item but the boss's and World 2's can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
 		else:
 			check(payable == expected[stage], "after stage %d the player can craft %s, with %s" % [stage, payable, Inventory.amounts])
 		if stage == 1:
@@ -802,8 +803,8 @@ func _count_hits(weapon: int, points: int, pierce := false) -> int:
 
 func _check_brick_power() -> void:
 	# Hits for a red, purple and golden brick, a bomb and a coin block. 0 is straight through.
-	var expected := [[1, 2, 3, 1, 0], [0, 2, 3, 1, 0], [0, 2, 3, 1, 0], [0, 1, 2, 1, 0], [0, 0, 3, 1, 0]]
-	for weapon in 5:
+	var expected := [[1, 2, 3, 1, 0], [0, 2, 3, 1, 0], [0, 2, 3, 1, 0], [0, 1, 2, 1, 0], [0, 0, 3, 1, 0], [0, 2, 3, 1, 0]]
+	for weapon in 6:
 		var hits := []
 		for points in [100, 250, 500, 150, 200]:
 			hits.append(await _count_hits(weapon, points))
@@ -1367,6 +1368,62 @@ func _check_world_2() -> void:
 	Items.clear()
 	Inventory.clear()
 
+## What the player can make from ice: a bat that melts frost, and a ball that melts a wide circle of it
+func _check_ice_gear() -> void:
+	Items.clear()
+	check("weapon/5" not in parts.get_choices(0) and Items.get_next("ball", 2, 1) == 0 and Items.get_next("ball", 0, -1) == 2, "the workshop hides ice gear before World 2 opens")
+	Inventory.stages_cleared = 4
+	check("weapon/5" in parts.get_choices(0) and Items.get_next("ball", 2, 1) == 3, "and offers it afterwards")
+	Inventory.amounts = {"ice": 51, "crystal": 10, "scrap": 4, "gold": 44}
+	Items.select("ball", 3)
+	check(parts.craft("weapon", 5) and Items.craft(Items.get_selected("ball")) and Inventory.amounts.values().all(func(left): return left == 0), "ice pays for both %s" % Inventory.amounts)
+
+	for drop in ["scrap", "crystal"]:
+		var game := await open_stage(5)
+		var ball := await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+		await frames(6) # Late enough not to be a parry
+		while game.player._time_in_reach.is_empty():
+			await physics_frame
+		await frames(5)
+		await tap("player_hit")
+		while game.swings == 0 or not ball.is_physics_processing():
+			await physics_frame
+		var bricks: Array = game.level.get_node("Bricks").get_children()
+		var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == drop)[0]
+		for brick in bricks:
+			if brick != target and brick.position.x == target.position.x:
+				brick.free()
+		var score: int = gm.current_score
+		ball.global_position = target.global_position + Vector2(0, 24)
+		ball._set_direction(Vector2.UP)
+		await frames(8)
+		if drop == "scrap":
+			check(not is_instance_valid(target) and ball.direction.y < 0.0 and gm.current_score == score + 150, "the Heated bat sends the ball through frosted scrap (%d)" % (gm.current_score - score))
+		else:
+			check(not target.frosted and target.health == 1 and ball.direction.y > 0.0, "and melts frosted crystal and cracks it in one hit")
+	_equip()
+
+	var game := await open_stage(5)
+	var ball := await _shoot(game)
+	check(ball.item["id"] == "thermal" and Items.amount("thermal") == 0 and ball._sprite.texture.region.position.x == 72.0, "the Thermal ball has its own drawing")
+	var bricks: Array = game.level.get_node("Bricks").get_children()
+	var target: Node2D = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+	var near: Array = bricks.filter(func(brick): return brick.frosted and brick.position.distance_to(target.position) <= 80.0)
+	var before: int = game.level.bricks_left
+	ball.global_position = target.global_position + Vector2(0, 24)
+	ball._set_direction(Vector2.UP)
+	while not ball.item.is_empty():
+		await physics_frame
+	await frames(1)
+	check(near.size() == 4 and near.all(func(brick): return not brick.frosted) and game.level.bricks_left == before, "it melts the frost around its first hit and breaks nothing (%d)" % near.size())
+	check(bricks.filter(func(brick): return brick.frosted).size() == 6, "frost further away stays")
+	check(game.level.get_children().any(func(node): return node.get_script() == game.HeatRing), "a ring shows how far the heat reaches")
+	await frames(20)
+	check(not game.level.get_children().any(func(node): return node.get_script() == game.HeatRing), "and then it is gone")
+	Skills.clear()
+	Items.clear()
+	Inventory.clear()
+
 func _check_sliding_row() -> void:
 	var game := await open_stage(3)
 	var row: Array = game.level._sliding_rows[0]["bricks"]
@@ -1756,7 +1813,7 @@ func _check_special_balls() -> void:
 	check(ball.current_speed() < 300.0 and ball.direction.y > 0.0, "it comes back from the wall as a normal ball")
 
 	# The boss takes the extra damage once for each hit
-	for id in ["explosive", "saw", "sniper"]:
+	for id in ["explosive", "saw", "sniper", "thermal"]:
 		Items.clear()
 		_carry(id, 1)
 		game = await open_stage(4)

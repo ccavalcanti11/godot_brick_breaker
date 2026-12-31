@@ -67,10 +67,10 @@ func resist() -> void:
 ## Breaks the brick at once, with its frost.
 func smash() -> void:
 	if frosted:
-		_crack_frost()
+		crack_frost()
 	hit(health)
 
-func _crack_frost() -> void:
+func crack_frost() -> void:
 	melt()
 	Sfx.play("frost_crack")
 	frost_cracked.emit(FROST_POINTS, global_position)
@@ -80,7 +80,7 @@ func hit(damage := 1) -> void:
 	if health <= 0:
 		return
 	if frosted:
-		_crack_frost()
+		crack_frost()
 		_flash()
 		return
 	if not breakable:
