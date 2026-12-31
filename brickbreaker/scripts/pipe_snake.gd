@@ -45,6 +45,7 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var fewest_pieces := 4
 @export var speed := 42.0 # At full length
 @export var last_speed := 84.0 # At its shortest
+@export var phase_speeds: Array[float] = [1.0, 1.5, 1.8] # Multiply its speed in each phase
 @export var peek := 68.0 # How far its head looks out before the launch
 @export var peek_speed := 36.0
 @export var entrance := 250.0 # How far it shoots into the room at the launch
@@ -144,7 +145,7 @@ func _shoot_out(delta: float) -> void:
 		arrived.emit(get_head_place())
 
 func get_speed() -> float:
-	return lerpf(last_speed, speed, inverse_lerp(fewest_pieces, most_pieces, pieces.size() - 1))
+	return lerpf(last_speed, speed, inverse_lerp(fewest_pieces, most_pieces, pieces.size() - 1)) * phase_speeds[phase]
 
 ## Each piece covers a part of the way, counted from the start of the upper row. At a wall it is on both rows.
 func _place_pieces() -> void:

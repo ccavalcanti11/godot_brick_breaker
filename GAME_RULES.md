@@ -487,6 +487,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The Pipe Snake moves faster in its second and third phases |
 | 2026-12-31 | The rules for layouts that change each run are approved (L2 to L12), with a go to build them. Coins move between marked spots, which replaces the fixed coins of 2026-12-30 (B3) |
 | 2026-12-31 | A ball stuck between the ceiling and the Pipe Snake must not eat its health with one swing (X17) |
 | 2026-12-31 | Bricks are placed at random in each run, inside a pattern drawn by hand, because the stages felt stale (L1). This replaces the part of B11 that said a stage always looks the same |
