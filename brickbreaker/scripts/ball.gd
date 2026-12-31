@@ -154,7 +154,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		return
 
 	if melts_frost and body.get("frosted"):
-		body.crack_frost()
+		body.melt_frost()
 	if (piercing or is_sniper()) and body.has_method("hit") and body.breakable:
 		add_collision_exception_with(body)
 		_idle_bounces = 0

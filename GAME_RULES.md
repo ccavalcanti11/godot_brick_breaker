@@ -88,6 +88,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
+| **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. | Guideline |
 
 ## 4. Stages
 
@@ -394,6 +395,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Melting and breaking frost need a clearer sign, with a heat wave for the Heated bat and the Thermal ball (B16) |
 | 2026-12-31 | The scenery must not look like something the ball can hit, so the clamps on the Cooling Plant's pipes are gone (V58) |
 | 2026-12-31 | Go for the two items made from ice: the Heated bat and the Thermal ball |
 | 2026-12-31 | Go for World 2's first stage, stage 5, where frost cracks only from a ball that was swung at (B13) |

@@ -11,6 +11,7 @@ const SOUNDS := {
 	"clank": "res://assets/sounds/clank.wav",
 	"frost_block": "res://assets/sounds/frost_block.wav",
 	"frost_crack": "res://assets/sounds/frost_crack.wav",
+	"frost_melt": "res://assets/sounds/frost_melt.wav",
 	"brick_break": "res://assets/sounds/bottle-break-2.wav",
 	"special_ready": "res://assets/sounds/special_ready.wav",
 	"dash_ready": "res://assets/sounds/dash_ready.wav",

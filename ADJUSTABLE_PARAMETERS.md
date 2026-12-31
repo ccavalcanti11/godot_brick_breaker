@@ -180,6 +180,17 @@ whole hit from a ball the bat has hit, a blast or a Rage ball, and gives `FROST_
 Any other ball bounces off. The last bricks of a stage lose their frost. A brick type can be frosted once its scene has
 a `frost_texture`, with the same number of drawings as its own picture. Scrap bales and crystal clusters have one.
 
+A cold hit breaks frost into shards with a small shake. Heat melts it: a heat wave bends the picture, and drops and
+steam come off the brick. These values change only the look, and are on the Game node in the Inspector:
+
+| Name | Now | What it does |
+|---|---|---|
+| `bat_wave_reach` | 30 | How far the Heated bat's wave goes, in pixels. Keep it near one brick, because it melts only the brick it hits |
+| `bat_wave_time` | 0.25 | Seconds until that wave is at its full size |
+| `thermal_wave_time` | 0.35 | The same for the Thermal ball. Its wave reaches as far as `melt_radius`, and each brick turns bare as the wave passes |
+
+The number of shards, drops and steam puffs is in `FROST_BITS`, in `scripts/game.gd`.
+
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
 ## Boss: `scenes/Boss.tscn`

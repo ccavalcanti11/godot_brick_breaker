@@ -1397,6 +1397,8 @@ func _check_ice_gear() -> void:
 		ball.global_position = target.global_position + Vector2(0, 24)
 		ball._set_direction(Vector2.UP)
 		await frames(8)
+		check(game.level.get_children().any(func(node): return node.get_script() == game.HeatWave)
+				and game.level.get_children().any(func(node): return node is CPUParticles2D and node.texture == game.FROST_BITS["steam"]["texture"]), "melting frost sends out a heat wave and steams")
 		if drop == "scrap":
 			check(not is_instance_valid(target) and ball.direction.y < 0.0 and gm.current_score == score + 150, "the Heated bat sends the ball through frosted scrap (%d)" % (gm.current_score - score))
 		else:
@@ -1417,9 +1419,10 @@ func _check_ice_gear() -> void:
 	await frames(1)
 	check(near.size() == 4 and near.all(func(brick): return not brick.frosted) and game.level.bricks_left == before, "it melts the frost around its first hit and breaks nothing (%d)" % near.size())
 	check(bricks.filter(func(brick): return brick.frosted).size() == 6, "frost further away stays")
-	check(game.level.get_children().any(func(node): return node.get_script() == game.HeatRing), "a ring shows how far the heat reaches")
-	await frames(20)
-	check(not game.level.get_children().any(func(node): return node.get_script() == game.HeatRing), "and then it is gone")
+	check(game.level.get_children().any(func(node): return node.get_script() == game.HeatWave), "a heat wave shows how far it reaches")
+	await frames(35)
+	check(near.all(func(brick): return not is_instance_valid(brick) or brick._sprite.texture == brick._bare_texture), "every melted brick shows bare once the wave has passed")
+	check(not game.level.get_children().any(func(node): return node.get_script() == game.HeatWave), "and then it is gone")
 	Skills.clear()
 	Items.clear()
 	Inventory.clear()
@@ -2138,6 +2141,7 @@ func _play_stage(number: int) -> void:
 		junk_distance = randf_range(66.0, 105.0))
 	var frost := [0, 0] # Layers cracked, and balls that bounced off
 	game.level.frost_cracked.connect(func(_points, _at): frost[0] += 1)
+	game.level.frost_melted.connect(func(_points, _at, _delay): frost[0] += 1)
 	game.level.frost_held.connect(func(_at): frost[1] += 1)
 	if number == 4:
 		game.level.boss.slammed.connect(func(_at):
