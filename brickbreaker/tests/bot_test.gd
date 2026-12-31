@@ -7,6 +7,7 @@ extends SceneTree
 ##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
 ##   ... -- play 4 7 1 2 head=1 defend clumsy  (other items, and how the bot plays)
 ##   ... -- play 4 7 1 2 skills=net,heart,legs:2  (the same with learned skills)
+##   ... -- play 4 7 1 2 power  (the bot holds the button and tries to let go on gold)
 ##   ... -- play 4 7 0 2 weapons=3,2,1  (the same with several weapons, swapped during the fight)
 ##   ... -- play 4 7 1 2 items=sniper:3,patch:2  (the same with consumables)
 ##   ... -- play 2 7 1 1 varied  (a new layout, as from the second try on)
@@ -71,6 +72,7 @@ func _initialize() -> void:
 	else:
 		await _check_no_swing_before_launch()
 		await _check_swing()
+		await _check_hold()
 		await _check_bat_meets_ball()
 		await _check_straight_swing()
 		await _check_side_contact()
@@ -192,8 +194,15 @@ func tap(action: String) -> void:
 	Input.action_release(action)
 	await frames(1)
 
+## Lets go of the ball at the start, or a moment after losing one
+func launch() -> void:
+	while current_scene.player._launch_wait_left > 0.0:
+		await physics_frame
+	await tap("player_hit")
+	current_scene.player._cooldown_left = 0.0 # The checks swing right after it
+
 func _release_all() -> void:
-	for action in ["move_left", "move_right", "player_hit", "launch_ball", "special_attack", "use_ball", "use_repair", "weapon_next", "weapon_previous"]:
+	for action in ["move_left", "move_right", "player_hit", "special_attack", "use_ball", "use_repair", "weapon_next", "weapon_previous"]:
 		if InputMap.has_action(action): # The first stage adds the last four
 			Input.action_release(action)
 
@@ -219,7 +228,7 @@ func open_stage(number: int, skip_warning := true) -> Node:
 ## Puts the ball in play at a chosen place and direction
 func place_ball(game: Node, at: Vector2, dir: Vector2) -> Node:
 	if game.state == 0:
-		await tap("launch_ball")
+		await launch()
 	await _wait_for_boss(game, at)
 	game.main_ball.global_position = at
 	game.main_ball._set_direction(dir)
@@ -228,15 +237,82 @@ func place_ball(game: Node, at: Vector2, dir: Vector2) -> Node:
 
 func _check_no_swing_before_launch() -> void:
 	var game := await open_stage(1)
-	await tap("player_hit")
-	check(game.player._cooldown_left == 0.0, "no swing before the first launch")
+	Input.action_press("player_hit")
+	await frames(20)
+	check(game.state == 0 and game.player._cooldown_left == 0.0 and game.player._swing_effect.winding, "holding the button winds up before the launch, and nothing flies yet")
+	Input.action_release("player_hit")
+	await frames(2)
+	check(game.state == 1 and game.player._hit_time_left == 0.0 and not game.main_ball.swung, "letting go launches the ball, which is not a hit with the weapon")
 	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 	await frames(20)
 	await tap("player_hit")
-	check(game.state == 0 and game.player._cooldown_left == 0.0, "no swing before relaunching after a lost ball")
-	await tap("launch_ball")
+	check(game.state == 0 and game.player._cooldown_left == 0.0, "a late swing at a lost ball does not launch the next one")
+	await launch()
 	await tap("player_hit")
 	check(game.player._cooldown_left > 0.0, "swinging works after launch")
+
+## Holding the button winds the bat up, and letting go on gold gives a power hit.
+func _check_hold() -> void:
+	# The ball falls from far away while the button is held, and comes into reach just after it is let go
+	var speeds := []
+	for share in [0.5, 0.85]:
+		var game := await open_stage(1)
+		var player: Node2D = game.player
+		var ball := await place_ball(game, Vector2(320, 200), Vector2.UP)
+		for i in 25:
+			ball.global_position = player.global_position + Vector2(0, -170)
+			ball._set_direction(Vector2.DOWN)
+			await physics_frame
+		Input.action_press("player_hit")
+		while player.get_power_share() < share:
+			ball.global_position = player.global_position + Vector2(0, -170)
+			ball._set_direction(Vector2.DOWN)
+			await physics_frame
+		check(player._cooldown_left == 0.0 and player._power_bar.visible and player._swing_effect.winding, "holding winds up and does not swing yet")
+		check(player.is_power_ready() == (share > 0.7), "the bar is gold only near its top (%.2f)" % player.get_power_share())
+		ball.global_position = player.global_position + Vector2(0, -105)
+		await frames(1)
+		Input.action_release("player_hit")
+		while game.swings == 0 or not ball.is_physics_processing():
+			await physics_frame
+		speeds.append(ball.current_speed() / ball.speed)
+		check(ball.bonus_damage == int(share > 0.7) and game.parries == 0, "let go at %.2f: %d extra damage" % [share, ball.bonus_damage])
+		check(not player._power_bar.visible and not player._swing_effect.winding, "the bar goes away with the swing")
+	check(speeds[0] < 1.51 and speeds[1] > 1.85, "a power hit is faster %s" % [speeds])
+
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	await launch()
+	_hold_ball(game)
+	await frames(30)
+	Input.action_press("player_hit")
+	await frames(47)
+	check(player.is_power_ready(), "the bar reaches the gold")
+	await frames(10)
+	check(not player.is_power_ready() and player.get_power_share() < 0.3, "holding on too long empties the bar, and it fills again")
+	game.pause()
+	await frames(2)
+	Input.action_release("player_hit")
+	root.get_tree().paused = false
+	await frames(3)
+	check(player._cooldown_left == 0.0 and not player.is_winding_up(), "letting go during a pause does not swing")
+	game = await open_stage(1)
+	Input.action_press("player_hit")
+	while not game.player.is_power_ready():
+		await physics_frame
+	Input.action_release("player_hit")
+	await frames(2)
+	check(game.state == 1 and game.main_ball.current_speed() > game.main_ball.speed * 1.25 and game.main_ball.bonus_damage == 1, "the launch can be a power hit too")
+	for key in [KEY_SPACE, KEY_F]:
+		game = await open_stage(1)
+		for pressed in [true, false]:
+			var event := InputEventKey.new()
+			event.physical_keycode = key
+			event.keycode = key
+			event.pressed = pressed
+			Input.parse_input_event(event)
+			await frames(3)
+		check(game.state == 1, "%s launches" % OS.get_keycode_string(key))
 
 ## An early swing used to finish its arc before the ball came, and then jump back to it.
 func _check_bat_meets_ball() -> void:
@@ -249,6 +325,7 @@ func _check_bat_meets_ball() -> void:
 			await frames(4) # The ball leaves the reach of the bat
 			ball.global_position = player.global_position + Vector2(x, -y)
 			ball._set_direction(Vector2.DOWN)
+			await frames(2) # So the robot sees it move
 			Input.action_press("player_hit")
 			await frames(2)
 			var last := 0.0
@@ -338,7 +415,7 @@ func _check_rage_robot() -> void:
 	var game := await open_stage(1)
 	var player: Node2D = game.player
 	var reach: Vector2 = player._weapon_hitbox.shape.size
-	await tap("launch_ball")
+	await launch()
 	for i in 10:
 		game._add_charge(0.1)
 	await tap("special_attack")
@@ -364,7 +441,7 @@ func _check_special_ends_with_the_ball() -> void:
 	for core in [0, 1]:
 		_equip(0, 0, 0, core)
 		var game := await open_stage(1)
-		await tap("launch_ball")
+		await launch()
 		for i in 13:
 			game._add_charge(0.1)
 		await tap("special_attack")
@@ -376,7 +453,7 @@ func _check_special_ends_with_the_ball() -> void:
 		var special: String = parts.get_stat("special")
 		check(game.state == 0 and game.ball_container.get_child_count() == 1, "%s: only the new ball is left after losing the main ball" % special)
 		check(not game.player.raging and not game.special_active and game.special_bar.value == 0.0, "%s ends when the main ball is lost" % special)
-		await tap("launch_ball") # Relaunch at once, before the next Rage ball was due
+		await launch() # Relaunch at once, before the next Rage ball was due
 		for i in 60:
 			game.main_ball.global_position = Vector2(320, 200)
 			await physics_frame
@@ -390,7 +467,7 @@ func _check_parts() -> void:
 	check(player.max_speed == 420.0 and player._acceleration == 1200.0, "legs change speed and acceleration")
 	check(player._reach == 1.3 and player._hit_cooldown == 0.6, "arms change reach and time between swings")
 	check(player._parry_window == 0.09, "the visor makes a parry easier")
-	await tap("launch_ball")
+	await launch()
 	for i in 12:
 		game._add_charge(0.1)
 	game.main_ball.global_position = Vector2(208, 120)
@@ -401,7 +478,7 @@ func _check_parts() -> void:
 	check(before - game.level.bricks_left >= 2 and game.main_ball.direction.y < 0.0, "Pierce smashes through bricks without bouncing")
 	_equip(0, 0, 0, 2)
 	game = await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	game._add_charge(0.1)
 	check(is_equal_approx(game._charge, 0.15), "the core changes how fast the bar fills")
 	for i in 7:
@@ -610,7 +687,7 @@ func _check_side_contact() -> void:
 
 func _check_special_bar_and_rage() -> void:
 	var game := await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	await tap("special_attack")
 	check(not game.player.raging, "Rage needs a full bar")
 	for i in 10:
@@ -636,7 +713,7 @@ func _check_special_bar_and_rage() -> void:
 
 func _check_pause() -> void:
 	var game := await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	await send_action("pause")
 	check(paused, "pause stops the game")
 	await send_action("pause")
@@ -665,7 +742,7 @@ func _check_game_over_and_retry() -> void:
 func _check_stage_clear() -> void:
 	for stage in [1, 2, 3]:
 		var game: Node = await open_stage(1) if stage == 1 else current_scene
-		await tap("launch_ball")
+		await launch()
 		for brick in game.level.get_node("Bricks").get_children():
 			if brick.breakable:
 				brick.hit(9)
@@ -682,7 +759,7 @@ func _wait_for_chest(game: Node) -> void:
 	await frames(5)
 	while not game.ui._banner.visible: # The boss explodes first
 		await physics_frame
-	await tap("launch_ball")
+	await launch()
 	check(game.chest == null and not game.main_ball.launched
 			and game.main_ball.global_position.is_equal_approx(game.player.get_ball_rest_position()),
 			"the ball waits on the robot under '%s'" % game.ui._banner.text)
@@ -693,7 +770,7 @@ func _wait_for_chest(game: Node) -> void:
 ## Hits the ball into the treasure chest and waits for the results
 func _open_chest(game: Node) -> void:
 	await _wait_for_chest(game)
-	await tap("launch_ball")
+	await launch()
 	check(game.state == 4 and not game.has_node("StageResult"), "the ball is launched at the chest before the results")
 	await frames(40)
 	for unlocked in [false, true]:
@@ -783,12 +860,12 @@ func _check_eyes() -> void:
 	game._lose_life()
 	await frames(3)
 	check(eyes.frame == mood.HURT, "a lost life hurts")
-	await tap("launch_ball")
+	await launch()
 	game._on_stage_won()
 	await frames(60)
 	check(eyes.frame == mood.WIN, "a cleared stage makes the robot happy")
 	game = await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	gm.current_lives = 1
 	game._lose_life()
 	await frames(60)
@@ -823,7 +900,7 @@ func _check_robot_sheets() -> void:
 
 func _check_materials() -> void:
 	var game := await open_stage(3)
-	await tap("launch_ball")
+	await launch()
 	var count := {100: 0, 150: 0, 200: 0, 250: 0, 500: 0}
 	for brick in game.level.get_node("Bricks").get_children():
 		if brick.breakable:
@@ -835,7 +912,7 @@ func _check_materials() -> void:
 	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 	await frames(20)
 	check(gm.current_lives == lives and game.state == 0, "losing the ball costs nothing once the chest is there")
-	await tap("launch_ball")
+	await launch()
 	await tap("player_hit")
 	check(game.state == 4, "the ball can be launched again at the chest")
 	check(not game.found.has("scrap") and game.found["crystal"] == count[250], "crystal clusters give crystal and nothing else (%d of %d)" % [game.found["crystal"], count[250]])
@@ -843,7 +920,7 @@ func _check_materials() -> void:
 	check(Inventory.amount("brass") == game.found["brass"] + 3 and Inventory.amount("gold") == 50 + 5 * count[200], "the chest adds gold and material")
 	Inventory.clear()
 	game = await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	for brick in game.level.get_node("Bricks").get_children().slice(0, 5):
 		brick.hit(9)
 	game._end_stage(false)
@@ -913,7 +990,7 @@ func _check_varied_layouts() -> void:
 	await place_ball(game, Vector2(320, 300), Vector2.UP)
 	game._on_ball_lost(game.main_ball)
 	await frames(30)
-	await tap("launch_ball")
+	await launch()
 	check(game.level.layout == second and Inventory.layouts[2].size() == 2, "a lost ball does not change it")
 	Inventory.clear()
 	Inventory.stages_cleared = 8
@@ -986,7 +1063,7 @@ func _check_crafting() -> void:
 	for stage in [1, 2, 3]:
 		var game := await open_stage(stage)
 		check(not parts.can_craft_new() or stage > 1, "nothing can be crafted before stage 1")
-		await tap("launch_ball")
+		await launch()
 		for brick in game.level.get_node("Bricks").get_children():
 			if brick.breakable:
 				brick.hit(9)
@@ -1291,7 +1368,7 @@ func _check_swapping() -> void:
 	game = await open_stage(1)
 	await _press_pad(JOY_BUTTON_DPAD_DOWN)
 	check(game.loaded.get("id") == "saw", "down on the D-pad loads the special ball")
-	await tap("launch_ball")
+	await launch()
 	game.player.take_hit()
 	await _press_pad(JOY_BUTTON_DPAD_UP)
 	check(game.player.hearts == 2, "up on the D-pad uses the repair kit")
@@ -1356,7 +1433,7 @@ func _check_unlock_news() -> void:
 	parts.find_unlocks()
 	Inventory.unlocked = {"weapon/1": true, "armour/1": true, "ball/explosive": true, "repair/patch": true}
 	var game := await open_stage(2)
-	await tap("launch_ball")
+	await launch()
 	game._pick_up("scrap", Vector2(300, 200))
 	check(game.ui._unlock == null, "a material the player knows is no news")
 	game._pick_up("crystal", Vector2(300, 200))
@@ -1394,7 +1471,7 @@ func _check_boss_entrance() -> void:
 		var warning: Control = game.ui.warning
 		var place: float = game.player.position.x
 		_carry("thermal", 1)
-		for action in ["launch_ball", "player_hit", "use_ball", "weapon_next", "special_attack"]:
+		for action in ["player_hit", "use_ball", "weapon_next", "special_attack"]:
 			await tap(action)
 		Input.action_press("move_right")
 		await frames(10)
@@ -1410,7 +1487,7 @@ func _check_boss_entrance() -> void:
 			check(boss._sprite.region_rect.size.y < 64.0, "only the Crusher's jaw shows")
 		else:
 			check(boss.pieces.all(func(piece): return boss.get_places(piece.start, 30.0).is_empty() or piece == boss.pieces[0]), "only the snake's head shows")
-		await tap("launch_ball")
+		await launch()
 		var count := 0
 		while not boss.has_arrived() and count < 200:
 			count += 1
@@ -1523,7 +1600,7 @@ func _wait_for_boss(game: Node, at: Vector2) -> void:
 
 ## Keeps the ball out of the way, so only the boss acts
 func _hold_ball(game: Node) -> void:
-	await tap("launch_ball")
+	await launch()
 	game.main_ball.launched = false
 	game.main_ball.collision_layer = 0
 	while game.level.boss and not game.level.boss.has_arrived():
@@ -1658,7 +1735,7 @@ func _check_slam() -> void:
 func _defend_after(wait: int) -> Node:
 	_give_item("weapon", 1)
 	var game := await open_stage(4)
-	await tap("launch_ball")
+	await launch()
 	game.main_ball.launched = false # Keeps the ball out of the way, resting on the robot
 	game.main_ball.collision_layer = 0
 	await frames(3)
@@ -1736,7 +1813,7 @@ func _check_radar() -> void:
 
 func _check_bombs() -> void:
 	var game := await open_stage(3)
-	await tap("launch_ball")
+	await launch()
 	game.main_ball.launched = false
 	var bombs := _find_bricks(game, 150)
 	var pair := bombs.filter(func(bomb): return absf(bomb.position.x - 320.0) < 20.0 and bomb.position.y < 100.0)
@@ -1761,7 +1838,7 @@ func _check_frost() -> void:
 	await frames(2)
 	var frosted: Array = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted)
 	check(frosted.size() == 10, "stage 5 starts with frosted bricks (%d)" % frosted.size())
-	await tap("launch_ball")
+	await launch()
 	var score: int = gm.current_score
 	while game.main_ball.direction.y < 0.0:
 		await physics_frame
@@ -1802,7 +1879,7 @@ func _check_frost() -> void:
 	check(game.level.bricks_left <= before - 2 and ball.direction.y < 0.0, "the Pierce special goes through frost and brick")
 
 	game = await open_stage(5)
-	await tap("launch_ball")
+	await launch()
 	game.main_ball.launched = false
 	var brick: Node2D = game.level.get_node("Bricks").get_children().filter(func(each): return each.frosted)[-1]
 	game.level.blast(brick.global_position, 10.0, 2)
@@ -1839,7 +1916,7 @@ func _check_world_2() -> void:
 	await frames(5)
 	game = current_scene
 	check(gm.current_level == 5 and game.level.stage_name == "Cold start", "and the button starts stage 5")
-	await tap("launch_ball")
+	await launch()
 	var ice := _find_bricks(game, 100).filter(func(brick): return brick.drop == "ice")
 	for brick in game.level.get_node("Bricks").get_children():
 		brick.smash()
@@ -1937,7 +2014,7 @@ func _send_ball(game: Node, brick: Node2D, from: Vector2) -> Node2D:
 
 func _check_plates() -> void:
 	var game := await open_stage(6)
-	await tap("launch_ball")
+	await launch()
 	while game.main_ball.direction.y < 0.0:
 		await physics_frame
 	check(not game.found.has("cobalt") and game._plate_explained, "the first launch meets a steel plate, and a hint says where to hit")
@@ -2048,7 +2125,7 @@ func _check_cobalt_plating() -> void:
 	var game := await open_stage(6)
 	var player: Node2D = game.player
 	var armour: Sprite2D = player.get_node("RobotVisual/Core")
-	await tap("launch_ball")
+	await launch()
 	check(player.hearts == 4 and armour.frame_coords.y == 3, "the cobalt plating wears a coat of frost")
 	player.take_hit()
 	check(player.hearts == 4 and armour.frame_coords.y == 4 and not player.take_hit(), "which takes the first hit")
@@ -2227,7 +2304,7 @@ func _check_boss_manners() -> void:
 	_equip()
 	for number in [4, 8]:
 		var game := await open_stage(number)
-		await tap("launch_ball")
+		await launch()
 		var boss: Node2D = game.level.boss
 		check(boss._calm_left > 1.8, "boss %d gives the robot time after a launch (%.1f)" % [number, boss._calm_left])
 		game = await open_stage(number)
@@ -2312,7 +2389,7 @@ func _check_snake_attacks() -> void:
 	for last_phase in [false, true]:
 		game = await open_stage(8)
 		boss = game.level.boss
-		await tap("launch_ball")
+		await launch()
 		if last_phase:
 			while not boss.has_arrived():
 				await physics_frame
@@ -2404,7 +2481,7 @@ func _check_coins() -> void:
 		var game := await open_stage(stage)
 		var coins := _find_bricks(game, 200)
 		check(coins.size() == (2 if stage == 4 else 4), "stage %d starts with its coin blocks (%d)" % [stage, coins.size()])
-		await tap("launch_ball")
+		await launch()
 		game.main_ball.launched = false
 		var left: int = game.level.bricks_left
 		coins[0].hit()
@@ -2418,7 +2495,7 @@ func _check_skill_points() -> void:
 	check(Skills.xp_for(1) == 4000 and Skills.xp_for(2) == 10000, "each skill point needs more experience than the last")
 	Skills.add_xp(3950, 4)
 	var game := await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	check(Skills.free_points() == 0, "no skill point yet")
 	_find_bricks(game, 100)[0].hit()
 	await frames(3)
@@ -2426,7 +2503,7 @@ func _check_skill_points() -> void:
 	game._end_stage(false)
 	check(Skills.xp == 4050, "losing keeps the experience")
 	game = await open_stage(4)
-	await tap("launch_ball")
+	await launch()
 	game.level.boss.hit(5)
 	check(Skills.xp == 4550, "hurting the boss gives experience")
 	game.level.boss.hit(1, false)
@@ -2456,7 +2533,7 @@ func _check_skill_points() -> void:
 ## Breaks every brick of a stage, or beats its boss, without the chest
 func _farm(stage: int) -> Node:
 	var game := await open_stage(stage)
-	await tap("launch_ball")
+	await launch()
 	for brick in game.level.get_node("Bricks").get_children():
 		if brick.breakable:
 			brick.hit(9)
@@ -2631,7 +2708,7 @@ func _shoot(game: Node) -> Node2D:
 func _check_loading() -> void:
 	Items.clear()
 	var game := await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	await tap("use_ball")
 	check(game.loaded.is_empty(), "nothing to load without a special ball")
 	_carry("saw", 2)
@@ -2756,7 +2833,7 @@ func _check_special_balls() -> void:
 	await frames(2)
 	var golden := _brick_at(game, 272, 56)
 	check(golden != null and golden.health == 3, "there is a golden brick in the way")
-	await tap("launch_ball")
+	await launch()
 	await place_ball(game, game.player.global_position + Vector2(20, -115), Vector2.DOWN)
 	await tap("use_ball")
 	await frames(1)
@@ -2810,7 +2887,7 @@ func _check_special_balls() -> void:
 func _check_repairs() -> void:
 	_carry("patch", 1)
 	var game := await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	await tap("use_repair")
 	check(Items.amount("patch") == 1, "a repair is not wasted at full hearts")
 	game.player.take_hit()
@@ -2823,7 +2900,7 @@ func _check_repairs() -> void:
 	_give_item("armour", 2)
 	_carry("overhaul", 1)
 	game = await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	for i in 3:
 		game.player._safe_time_left = 0.0
 		game.player.take_hit()
@@ -2838,7 +2915,7 @@ func _check_item_supply() -> void:
 	Items.clear()
 	_carry("patch", 2)
 	var game := await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	game.player.take_hit()
 	await tap("use_repair")
 	game._end_stage(false)
@@ -2847,7 +2924,7 @@ func _check_item_supply() -> void:
 	await frames(5)
 	game = current_scene
 	check(Items.amount("patch") == 1, "starting over does not either")
-	await tap("launch_ball")
+	await launch()
 	game.player.take_hit()
 	await tap("use_repair")
 	gm.go_to_main_menu()
@@ -2865,7 +2942,7 @@ func _check_item_supply() -> void:
 	check(Items.amount("saw") == 0 and game.loaded.is_empty(), "three used balls are gone in the next try")
 	_carry("patch", 2)
 	game = await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	game.player.take_hit()
 	await tap("use_repair")
 	for brick in game.level.get_node("Bricks").get_children():
@@ -2884,7 +2961,7 @@ func _check_item_supply() -> void:
 	game = await open_stage(1)
 	var boxes: Control = game.ui._quick_slots
 	check(not boxes._get_item("ball")[2] and not boxes._get_item("repair")[2], "a new game shows no ball or repair box")
-	await tap("launch_ball")
+	await launch()
 	for brick in game.level.get_node("Bricks").get_children():
 		brick.hit(9)
 	await _wait_for_chest(game)
@@ -2908,7 +2985,7 @@ func _check_item_supply() -> void:
 	_carry("saw", 1)
 	Items.use("saw") # An empty slot takes the ball from the chest, which must not show early either
 	game = await open_stage(1)
-	await tap("launch_ball")
+	await launch()
 	for brick in game.level.get_node("Bricks").get_children():
 		brick.hit(9)
 	await _wait_for_chest(game)
@@ -3047,6 +3124,7 @@ func _check_controllers() -> void:
 	check(player._cooldown_left > 0.0, "the left button swings")
 	player._cooldown_left = 0.0
 	await _tilt(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _tilt(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	check(player._cooldown_left > 0.0, "so does the right trigger")
 	await _tilt(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	player.hearts = 1
@@ -3162,12 +3240,13 @@ func _check_touch() -> void:
 	var game := await open_stage(1)
 	var player: Node2D = game.player
 	var touch: Node = game.ui.touch
-	check(Controls.kind == Controls.TOUCH and "LAUNCH" in game.ui.prompt_label.text and not "{" in game.ui.prompt_label.text, "with touch the prompt names the buttons on screen")
+	check(Controls.kind == Controls.TOUCH and "SWING" in game.ui.prompt_label.text and not "{" in game.ui.prompt_label.text, "with touch the prompt names the buttons on screen")
 	var swing: Vector2 = touch.get_place("swing")
 	await _finger(1, swing)
 	await _finger(1, swing, false)
-	check(game.state == 1 and player._cooldown_left == 0.0, "the big button launches first")
+	check(game.state == 1, "the big button launches too")
 	_hold_ball(game)
+	await frames(20)
 	var pad: Rect2 = touch._pad
 	await _finger(0, pad.get_center() - Vector2(30, 0))
 	await frames(20)
@@ -3179,8 +3258,10 @@ func _check_touch() -> void:
 	await frames(30)
 	check(player.velocity.x > 200.0, "sliding back turns around")
 	await _finger(1, swing)
-	check(player._cooldown_left > 0.0 and player.velocity.x > 200.0, "then the big button swings, while the robot moves")
+	await frames(45)
+	check(player.is_power_ready() and touch._get_share("swing") > 0.7 and player._cooldown_left == 0.0, "holding the big button fills it, while the robot moves")
 	await _finger(1, swing, false)
+	check(player._cooldown_left > 0.0 and player._powered, "lifting the finger on gold swings with power")
 	await _finger(0, pad.get_center(), false)
 	await frames(30)
 	check(player.velocity.x == 0.0, "lifting the thumb stops the robot")
@@ -3288,6 +3369,10 @@ func _play_stage(number: int) -> void:
 	var swings_seen := 0
 	var swaps := 0
 	var defends := OS.get_cmdline_user_args().has("defend")
+	var tries_power := OS.get_cmdline_user_args().has("power")
+	var powers := [0]
+	var hold_time := 0.65 # Seconds before the ball arrives when it presses the button
+	game.player.weapon_hit.connect(func(_ball, _parried, powered): powers[0] += int(powered))
 	var clumsy := OS.get_cmdline_user_args().has("clumsy") # Closer to a new player
 	var junk_distance := 90.0
 	var dodge_after := 0.4 # Seconds the bot takes to see the stripes of a slam
@@ -3313,7 +3398,7 @@ func _play_stage(number: int) -> void:
 			break
 		chest_frames += int(game.chest != null)
 		if game.state == 0:
-			await tap("launch_ball")
+			await launch()
 			continue
 		if game.state == 3:
 			await physics_frame
@@ -3325,6 +3410,7 @@ func _play_stage(number: int) -> void:
 			error = randf_range(-1.0, 1.0) * (42.0 if clumsy else 20.0)
 			wants_swing = randf() < (0.8 if clumsy else 0.9)
 			swing_distance = randf_range(66.0, 125.0) # Early, late or just right
+			hold_time = 0.65 + randf_range(-0.2, 0.2) * (1.0 if clumsy else 0.5)
 			var places: Array[int] = parts.get_usable_places()
 			if places.size() > 1: # The widest weapon for a ball it will not reach well, or else the strongest
 				var value := func(place: int) -> float:
@@ -3387,7 +3473,13 @@ func _play_stage(number: int) -> void:
 		if absf(gap) > 6.0:
 			Input.action_press("move_right" if gap > 0.0 else "move_left")
 		var near: bool = ball.global_position.y > player.global_position.y - swing_distance
-		if ((falling and near and wants_swing) or defend) and i % 2 == 0:
+		var arrives := (player.global_position.y - swing_distance - ball.global_position.y) / maxf(ball.direction.y * ball.current_speed(), 1.0)
+		if tries_power and falling and wants_swing and not near and not defend:
+			if arrives < hold_time:
+				Input.action_press("player_hit")
+		elif tries_power and player._holding:
+			Input.action_release("player_hit")
+		elif ((falling and near and wants_swing) or defend) and i % 2 == 0:
 			Input.action_press("player_hit")
 		else:
 			Input.action_release("player_hit")
@@ -3429,6 +3521,7 @@ func _play_stage(number: int) -> void:
 	print("weapon swaps %d, hits left on each %s" % [swaps, parts.loadout.map(func(key): return parts.get_weapon_uses(key))])
 	if frost[0] + frost[1] > 0:
 		print("frost cracked %d, held %d" % frost)
+	print("power hits %d" % powers[0])
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

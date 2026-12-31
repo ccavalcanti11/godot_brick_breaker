@@ -3,8 +3,8 @@ extends Node
 ## MenuNavigation adds this node when the game starts. The rest is static, so any script can use it
 ## after preloading this file.
 ##
-## Text on screen names an action in braces: Controls.fill("{launch_ball}: launch") gives
-## "SPACE: launch" on a keyboard, the icon of the right button on a controller, and the word on the
+## Text on screen names an action in braces: Controls.fill("{player_hit}: swing") gives
+## "F: swing" on a keyboard, the icon of the right button on a controller, and the word on the
 ## button of a touch screen (see touch_controls.gd).
 ## Nodes in the "hints" group get a call to refresh_hints() when the player changes device.
 
@@ -20,8 +20,7 @@ const DPAD_ICON := 27
 ## quick_slots.gd): weapons to the sides, the repair above and the special ball below. The left and
 ## right arrow keys move the robot, so on the keyboard up and down swap weapons.
 const ACTIONS := {
-	"launch_ball": {"name": "SPACE", "touch": "LAUNCH", "buttons": [JOY_BUTTON_A]},
-	"player_hit": {"name": "F", "touch": "SWING", "buttons": [JOY_BUTTON_X], "trigger": JOY_AXIS_TRIGGER_RIGHT},
+	"player_hit": {"name": "F", "touch": "SWING", "keys": [KEY_SPACE], "buttons": [JOY_BUTTON_X, JOY_BUTTON_A], "trigger": JOY_AXIS_TRIGGER_RIGHT},
 	"special_attack": {"name": "R", "touch": "READY", "buttons": [JOY_BUTTON_Y]},
 	"dash": {"name": "SHIFT", "touch": "DASH", "keys": [KEY_SHIFT], "buttons": [JOY_BUTTON_B], "trigger": JOY_AXIS_TRIGGER_LEFT},
 	"use_ball": {"name": "Q", "touch": "its button", "keys": [KEY_Q], "buttons": [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_LEFT_SHOULDER]},

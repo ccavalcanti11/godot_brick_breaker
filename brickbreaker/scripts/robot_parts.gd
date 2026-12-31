@@ -23,6 +23,9 @@ const SLOTS := ["weapon", "armour", "head", "arms", "legs", "core", "back"]
 const BASE := {
 	"parry_window": 0.05, # Seconds
 	"swing_boost": 1.5, # Ball speed multiplier
+	"power_window": 0.3, # Share of the strength bar that is gold, where letting go gives a power hit
+	"power_boost": 1.35, # Multiplies the speed of a power hit
+	"power_damage": 1, # Damage a power hit adds to the next hit
 	"swing_reach": 1.0, # Multiplier
 	"swing_cooldown": 0.5, # Seconds
 	"max_speed": 320.0, # Pixels per second

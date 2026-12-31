@@ -42,6 +42,7 @@ const BACK := Color("2b3350")
 const RIM := Color("6a7488")
 const LIGHT := Color("dfe7f2")
 const FILL := Color("0b7a9c")
+const GOLD_FILL := Color("d68e22")
 const READY := Color("4cc9f0")
 const GOLD := Color("ffcc5c")
 const SWING := Color("73275c")
@@ -132,8 +133,6 @@ func _touch(finger: int, at: Vector2) -> void:
 		return
 	_fingers[finger] = button
 	var action: String = ACTIONS.get(button, "player_hit")
-	if button == "swing" and _is_waiting():
-		action = "launch_ball"
 	_held[button] = action
 	Input.action_press(action)
 
@@ -173,9 +172,6 @@ func _move(way: float) -> void:
 			Input.action_press(side[0], side[1])
 		elif Input.is_action_pressed(side[0]):
 			Input.action_release(side[0])
-
-func _is_waiting() -> bool:
-	return game.state == game.State.READY
 
 # --- Drawing ---
 
@@ -221,12 +217,10 @@ func _draw_button(button: String) -> void:
 	draw_circle(at, radius, GOLD if pressed else (READY if share >= 1.0 else RIM))
 	draw_circle(at, radius - 1.5, SWING if button == "swing" else BACK)
 	if share > 0.0:
-		_draw_fill(at, radius - 1.5, minf(share, 1.0))
+		_draw_fill(at, radius - 1.5, minf(share, 1.0), GOLD_FILL if button == "swing" and game.player.is_power_ready() else FILL)
 	var label := button.to_upper()
 	match button:
 		"swing":
-			if _is_waiting():
-				label = "LAUNCH"
 			_draw_weapon(RobotParts.get_held(), at + Vector2(0, -6), 1.0)
 			_draw_uses(at + Vector2(0, 30))
 		"swap":
@@ -246,18 +240,19 @@ func _draw_button(button: String) -> void:
 	var low := 23.0 if button == "swing" else (15.0 if button in ["ball", "repair", "swap"] else 3.0)
 	_write(label, at + Vector2(0, low))
 
-## How full a button is: the special bar, or the dash on its way back (rule K8). Below 0 it has nothing to fill.
+## How full a button is: the special bar, or the dash on its way back (rule K8), or the strength bar. Below 0 it has nothing to fill.
 func _get_share(button: String) -> float:
 	match button:
 		"special": return game.special_bar.value
 		"dash": return game.player.get_dash_share()
+		"swing": return minf(game.player.get_power_share(), 0.99) if game.player.is_winding_up() else -1.0
 	return -1.0
 
 ## The circle fills up from below, row by row.
-func _draw_fill(at: Vector2, radius: float, share: float) -> void:
+func _draw_fill(at: Vector2, radius: float, share: float, color: Color) -> void:
 	for row in range(ceili(radius - radius * 2.0 * share), floori(radius)):
 		var half := floorf(sqrt(maxf(0.0, radius * radius - row * row)))
-		draw_rect(Rect2(at.x - half, at.y + row, half * 2.0, 1), FILL)
+		draw_rect(Rect2(at.x - half, at.y + row, half * 2.0, 1), color)
 
 func _draw_weapon(key: String, at: Vector2, size: float) -> void:
 	var box := WEAPON_FRAME * size
