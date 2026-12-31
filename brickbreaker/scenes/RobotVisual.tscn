@@ -59,4 +59,4 @@ hframes = 3
 [node name="Armour" type="Sprite2D" parent="."]
 texture = ExtResource("6_armour")
 offset = Vector2(0, -29)
-hframes = 3
+hframes = 5

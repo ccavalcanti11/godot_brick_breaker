@@ -10,6 +10,8 @@ const STAGE_INFO := {
 	3: "Crystal bricks, and gear bricks for brass",
 	4: "Craft a weapon first: it makes the ball hurt the boss much more",
 	5: "Ice bricks for ice. Frost only cracks from a ball you swing at",
+	6: "Cobalt under steel plates: get the ball behind the wall",
+	7: "Freezers bring the frost back. Break them first",
 }
 ## How far the rest of the screen moves, up and down, to make room for the second world
 const ROOM_ABOVE := 36.0

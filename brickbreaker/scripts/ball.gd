@@ -175,6 +175,9 @@ func _bounce(collision: KinematicCollision2D) -> void:
 	_idle_bounces += 1
 	if body.get("frosted") and not swung:
 		body.resist() # It counts as a bounce without progress
+	elif body.has_method("is_shielded") and body.is_shielded(collision.get_normal()):
+		body.deflect()
+		_strike_special(body) # A blast still reaches around the plate
 	elif body.has_method("hit"):
 		if body.breakable:
 			_idle_bounces = 0

@@ -47,7 +47,7 @@ const ITEMS := {
 }
 
 ## Items in the treasure chest of each stage, every time it is cleared
-const GIFTS := {1: ["explosive", "patch"], 2: ["saw"], 3: ["sniper"], 4: ["overhaul"], 5: ["explosive"]}
+const GIFTS := {1: ["explosive", "patch"], 2: ["saw"], 3: ["sniper"], 4: ["overhaul"], 5: ["explosive"], 6: ["thermal"], 7: ["sniper", "patch"]}
 
 static var counts := {} # How many of each item the player owns, by id
 static var selected := {"ball": 0, "repair": 0}

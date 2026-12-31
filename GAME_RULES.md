@@ -41,6 +41,13 @@ document's speeds were set for an older screen size, so do not copy them.
 - **P5. One world.** Every world and level feels like part of the same place, never like a separate game. This
   covers worlds, levels, bosses, items, weapons and robot parts.
 
+- **P6. Every world is its own.** Everything in a world belongs to that world: its mechanics, level design, boss,
+  weapons and items all come from the same idea. Each is unique and distinct, so the player never feels like
+  they are beating the same boss again.
+
+P5 and P6 work together. P5 keeps the setting, the art style and the controls the same everywhere. P6 makes what
+the player sees, does and fears new in each world. [Section 9](#9-designing-a-new-world) shows how to check it.
+
 To follow P5, check each new design against these **guidelines**:
 
 - It fits the setting: a robot built from salvaged parts, in a world of machines and materials.
@@ -89,6 +96,8 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. | Guideline |
+| **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a blast. From below the ball bounces off, unless the weapon also goes through crystal. Pierce and the sniper ball go through. | Guideline |
+| **B18.** A freezer takes 2 hits and gives 3 ice. Every 6 seconds it glows for 1 second, and then puts the frost back on the scrap and crystal bricks that touch it. It never brings back a brick, and its frost gives no points. | Guideline |
 
 ## 4. Stages
 
@@ -151,6 +160,9 @@ redesigned stage.
 | **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
 | **X9.** A hit on a protected side still does half damage, so the fight never stalls. | Guideline |
 | **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
+| **X12.** No two bosses feel like the same fight. A boss differs from every earlier one in its look, its mechanics and its attacks. A new colour on an old body is not a new boss. | Decided |
+| **X13.** A boss is made of its world: its body, its attacks and its weak points come from the world's machines, materials and rule. | Decided |
+| **X14.** Compare a new boss with every earlier one on the five points of the boss table in section 9. It must differ on at least four, and always on shape and on how it is hurt. | Guideline |
 | **X11.** A beaten boss explodes, and its chest looks different from a stage's chest. | Decided |
 
 ## 7. Balance targets
@@ -295,7 +307,39 @@ breaks up into streaks.
 | **V45.** Fingers never cover the field. On long phones the screen gets wider and the field stays the same. | Guideline |
 | **V46.** Phones have a larger text setting. | Guideline |
 
-## 9. Code
+## 9. Designing a new world
+
+Carlos decided P6, X12 and X13 on 2026-12-31. This section is how to follow them, and it is a **guideline**. Fill in
+both tables before drawing or building anything for a new world, and put them in the pull request.
+
+**1. One idea holds the world together.** Write it in one sentence. Then every part has to answer to it:
+
+| Part | The question to answer | World 1: Scrapyard | World 2: Cooling Plant |
+|---|---|---|---|
+| Idea | What is this place, in one sentence? | Old machines are crushed for their metal | Everything is kept frozen |
+| Rule | What does the player learn only here? | Swing, aim and set off bombs | Frost cracks only from a ball that was swung at |
+| Bricks | What does each one make the player do? | Bombs clear a wall, sliding rows need timing | Cobalt breaks from above, freezers bring frost back |
+| Levels | What shape could only be a level of this world? | Heaps of scrap with bombs inside | Walls with a way round, to get behind the plates |
+| Gear | How does it use the world's rule? | Heavy, spiked, made to smash | The Heated bat melts frost, and the Cobalt plating wears a coat of it |
+| Boss | Which machine of this place is it? | A press that crushes scrap | Not chosen yet |
+| Scenery and sound | What do you see and hear only here? | Clanking metal. Its room, with gears and heaps of scrap, is not drawn yet | Pipes, fans, icicles, cracking ice |
+
+**2. The boss is a new fight.** Fill in a column for the new boss, and compare it with all the others (X14):
+
+| Point | The Crusher |
+|---|---|
+| Shape, filled in with black | A tall block with a wide jaw |
+| How it moves | Side to side, and stops to slam |
+| How it is hurt | Anywhere, and twice as much while its jaw is out |
+| How it attacks | Throws junk at the robot, and slams its jaw into the floor |
+| How it changes as it loses | Same body, faster and angrier |
+
+**3. The test.** Take away the colours and the name. If the part could move to another world without anyone
+noticing, it does not belong to this one yet. Change what it does first, and how it looks second.
+
+Older bricks may come back in a new world (P5), but the new world's own bricks and rule lead every one of its stages.
+
+## 10. Code
 
 These are **guidelines** that keep new content cheap to add. The game uses Godot 4.8 (**decided**).
 
@@ -321,7 +365,7 @@ A new stage touches all of these today:
 - `_play_stage` in `tests/bot_test.gd`, which treats stage 4 as the boss
 - for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
 
-## 10. How to work
+## 11. How to work
 
 1. **Research first.** For a new system, look at how other games solve it, and say what was taken from them.
    Carlos has asked for this on most features.
@@ -341,6 +385,7 @@ Before merging, check that the change:
 
 - [ ] supports a pillar and breaks none
 - [ ] feels like part of the same world as the rest of the game (P5)
+- [ ] belongs to its own world, and is not an earlier level, boss or item in new colours (P6, X12)
 - [ ] follows the style rules, when it changes something on screen
 - [ ] breaks no decided rule, and explains any guideline it departs from
 - [ ] builds nothing from the planned list without Carlos's go
@@ -365,14 +410,14 @@ The study and the style guide propose these. Carlos has not approved them one by
 is built.
 
 1. **Make room for more worlds:** one list for all stage data.
-2. **World 2, stages 6 and 7:** plated and freezer bricks, and the cobalt material.
-3. **World 2's boss:** the Compressor, with three phases.
-4. **Quiet moments:** a magnet pulse to bend the ball.
+2. **World 2's boss:** Carlos turned down the first plan, the Compressor, because it was too much like the Crusher.
+   The new one is being chosen.
+3. **Quiet moments:** a magnet pulse to bend the ball.
 
-World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Stage 5, with ice and frosted
-bricks, the Heated bat and the Thermal ball are in the game. The Heated bat still needs its bonus against World 2's
-boss when that boss exists (G10). The drawings of the cobalt and freezer bricks are in the [style guide][style], not in the
-game. How those two behave, the other stages, the prices and the boss still need a go.
+World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Its three stages,
+with ice, frost, plated cobalt and freezers, are in the game, and so are the Heated bat, the Thermal ball and the Cobalt
+plating. The Heated bat still needs its bonus against World 2's
+boss when that boss exists (G10).
 
 Worlds 3 to 5 (Greenhouse, Foundry, The Core) are ideas only.
 
@@ -395,6 +440,9 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Every world is its own: its mechanics, levels, boss, weapons and items all belong to it, and no two bosses feel alike (P6, X12, X13) |
+| 2026-12-31 | The Compressor is dropped as World 2's boss, because it looked and played too much like the Crusher |
+| 2026-12-31 | Go for the rest of World 2: stages 6 and 7, and a new boss |
 | 2026-12-31 | Melting and breaking frost need a clearer sign, with a heat wave for the Heated bat and the Thermal ball (B16) |
 | 2026-12-31 | The scenery must not look like something the ball can hit, so the clamps on the Cooling Plant's pipes are gone (V58) |
 | 2026-12-31 | Go for the two items made from ice: the Heated bat and the Thermal ball |

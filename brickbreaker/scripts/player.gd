@@ -6,6 +6,7 @@ signal junk_hit(at: Vector2, parried: bool) # Emitted when the swing connects wi
 signal weapon_swapped
 signal weapon_broke(weapon_name: String)
 signal hearts_changed(hearts: int)
+signal coat_cracked # The frost on the plating took a hit
 signal broke_down # The last heart is gone
 
 # Movement
@@ -50,6 +51,11 @@ var max_speed: float = RobotParts.get_stat("max_speed")
 
 var max_hearts: int = RobotParts.get_stat("hearts")
 var hearts := max_hearts
+
+var frost_coat := false: # On the cobalt plating. It takes the first hit of each life.
+	set(value):
+		frost_coat = value
+		_visual.set_frost_coat(value)
 
 var _acceleration: float = RobotParts.get_stat("acceleration")
 var _hit_boost: float = RobotParts.get_stat("swing_boost")
@@ -130,6 +136,12 @@ func get_ball_rest_position() -> Vector2:
 func take_hit() -> bool:
 	if raging or _safe_time_left > 0.0 or hearts == 0:
 		return false
+	if frost_coat:
+		frost_coat = false
+		_safe_time_left = RobotParts.get_stat("safe_time")
+		Sfx.play("frost_crack")
+		coat_cracked.emit()
+		return false
 	hearts -= 1
 	_safe_time_left = RobotParts.get_stat("safe_time")
 	Sfx.play("robot_hit")
@@ -148,6 +160,7 @@ func repair(count: int, safe_seconds := 0.0) -> bool:
 	return true
 
 func refill_hearts() -> void:
+	frost_coat = RobotParts.get_stat("frost_coat")
 	hearts = max_hearts
 	hearts_changed.emit(hearts)
 

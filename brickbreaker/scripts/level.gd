@@ -1,7 +1,8 @@
 extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
-##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   I = ice   . = empty
+##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   I = ice
+##   K = cobalt, plated below   Z = freezer   . = empty
 ## A small letter is the same brick under frost, such as b for frosted scrap.
 ## A row that starts with ~ slides from side to side.
 
@@ -10,6 +11,8 @@ signal brick_destroyed(points: int, at: Vector2, color: Color, drop: String, cou
 signal frost_cracked(points: int, at: Vector2)
 signal frost_melted(points: int, at: Vector2, delay: float)
 signal frost_held(at: Vector2) # A ball that was not swung at bounced off frost
+signal plate_held(at: Vector2) # A ball bounced off a steel plate
+signal refrozen(at: Vector2) # A freezer put the frost back on this brick
 signal cleared
 signal exploded(at: Vector2)
 signal blast_over(at: Vector2) # Every brick in reach has been hit
@@ -27,6 +30,8 @@ const BRICKS := {
 	"C": preload("res://scenes/CoinBrick.tscn"),
 	"S": preload("res://scenes/SolidBrick.tscn"),
 	"I": preload("res://scenes/IceBrick.tscn"),
+	"K": preload("res://scenes/CobaltBrick.tscn"),
+	"Z": preload("res://scenes/FreezerBrick.tscn"),
 }
 
 @export var stage_name := ""
@@ -39,11 +44,15 @@ const BRICKS := {
 @export var blast_delay := 0.09 # Seconds before a bomb hurts its neighbors, so a chain can be seen
 @export var last_bricks := 3 # With this many left, they glow and the bat aims for them
 
+@export var freeze_warning := 1.0 # Seconds a freezer glows before it blows
+
 var bricks_left := 0
+var running := false # Freezers only count while the ball is in play
 var boss: Node2D
 var blasting := false # While a blast is breaking bricks
 
 var _sliding_rows: Array[Dictionary] = []
+var _freezers := {} # Seconds until each one blows
 
 func _ready() -> void:
 	boss = get_node_or_null("Boss")
@@ -80,6 +89,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	for row in _sliding_rows:
 		_slide(row, delta)
+	if running:
+		_run_freezers(delta)
 
 func _slide(row: Dictionary, delta: float) -> void:
 	var bricks: Array = row["bricks"].filter(func(brick): return is_instance_valid(brick))
@@ -92,6 +103,30 @@ func _slide(row: Dictionary, delta: float) -> void:
 	for brick in bricks:
 		brick.position.x += row["direction"] * slide_speed * delta
 
+## A freezer glows, and then puts the frost back on the bricks that touch it. It never brings back a brick.
+func _run_freezers(delta: float) -> void:
+	for freezer in _freezers.keys():
+		if not is_instance_valid(freezer) or freezer.health <= 0:
+			_freezers.erase(freezer)
+			continue
+		var before: float = _freezers[freezer]
+		_freezers[freezer] -= delta
+		if before > freeze_warning and _freezers[freezer] <= freeze_warning:
+			freezer.show_charge(true)
+		elif _freezers[freezer] <= 0.0:
+			_freezers[freezer] = freezer.freeze_interval
+			freezer.show_charge(false)
+			_freeze_around(freezer)
+
+func _freeze_around(freezer: Node2D) -> void:
+	for brick in $Bricks.get_children():
+		if _touches(brick.global_position - freezer.global_position) and brick.can_refreeze():
+			brick.refreeze()
+			refrozen.emit(brick.global_position)
+
+func _touches(way: Vector2) -> bool:
+	return absf(way.x) < cell_size.x * 1.6 and absf(way.y) < cell_size.y * 1.6
+
 func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 	var brick := scene.instantiate()
 	brick.position = at
@@ -102,6 +137,9 @@ func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 		brick.frost_cracked.connect(frost_cracked.emit)
 		brick.frost_melted.connect(frost_melted.emit)
 		brick.frost_held.connect(frost_held.emit)
+		brick.plate_held.connect(plate_held.emit)
+	if brick.freeze_interval > 0.0:
+		_freezers[brick] = brick.freeze_interval
 	if brick.blast_damage > 0:
 		brick.destroyed.connect(func(_points, place, _color, _drop, _count): _explode(place, brick.blast_damage))
 	return brick
@@ -112,7 +150,7 @@ func _explode(at: Vector2, damage: int) -> void:
 	var tween := create_tween()
 	tween.tween_interval(blast_delay)
 	tween.tween_callback(func():
-		_blast_bricks(at, damage, func(distance): return distance.x < cell_size.x * 1.6 and distance.y < cell_size.y * 1.6))
+		_blast_bricks(at, damage, _touches))
 
 ## An explosive ball hurts every brick whose middle is inside a circle.
 func blast(at: Vector2, radius: float, damage: int) -> void:
@@ -170,9 +208,13 @@ func aim_at_last_bricks(from: Vector2, direction: Vector2) -> Vector2:
 
 func _show_last_bricks() -> void:
 	last_bricks_reached.emit()
+	for freezer in _freezers:
+		if is_instance_valid(freezer):
+			freezer.show_charge(false)
+	_freezers.clear()
 	for brick in $Bricks.get_children():
 		if brick.breakable and brick.health > 0:
-			brick.melt() # Nothing protects the last bricks (rule S7)
+			brick.strip() # Nothing protects the last bricks (rule S7)
 			var glow := brick.create_tween().set_loops()
 			glow.tween_property(brick, "modulate", Color(1.9, 1.9, 1.9), 0.3)
 			glow.tween_property(brick, "modulate", Color.WHITE, 0.3)

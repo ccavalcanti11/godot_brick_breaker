@@ -39,6 +39,7 @@ const BASE := {
 	"weapon_cooldown": 1.0, # Multiplies swing_cooldown
 	"safe_time": 1.0, # Seconds after a hit when nothing can hurt the robot
 	"junk_damage": 1, # Damage of boss junk sent back by a parry
+	"frost_coat": false, # The first hit of each life costs no heart
 	"weapon_slots": 1, # Weapons the robot carries, up to CARRIED_WEAPONS
 	"radar": false, # Marks where the ball will land
 	# Only skills change these (see skills.gd)
@@ -82,6 +83,9 @@ const PARTS := {
 		{"name": "Brass plating", "info": "+ 4 hearts\n+ Safe for twice as long after a hit",
 			"stats": {"hearts": 4, "safe_time": 2.0},
 			"cost": {"scrap": 20, "crystal": 8, "brass": 8, "gold": 50}},
+		{"name": "Cobalt plating", "info": "+ 4 hearts\n+ A coat of frost takes the first hit of each life",
+			"stats": {"hearts": 4, "frost_coat": true},
+			"cost": {"ice": 40, "cobalt": 8, "gold": 60}},
 	],
 	"head": [
 		{"name": "Standard", "info": "Balanced", "stats": {}},
