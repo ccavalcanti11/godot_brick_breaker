@@ -1733,7 +1733,26 @@ func _check_snake() -> void:
 	# Phase 3: the freezer
 	_next_snake_phase(boss)
 	var freezer: Node2D = boss.get_freezer()
-	check(boss.phase == 2 and freezer != null and not boss.pieces[1].plated, "the last phase shows a freezer and has no plates")
+	check(boss.phase == 2 and freezer != null and boss.pieces[1].plated and boss.pieces.all(func(each): return each.frosted and each.ice == 2), "the last phase has a freezer, plates, and ice on the whole body")
+	health = boss.health
+	var belly: Node2D = boss.pieces[1]
+	ball.swung = false
+	check(not _strike_snake(game, belly, Vector2.DOWN, 4) and belly.ice == 2, "a ball that was not swung at does nothing to the ice below")
+	ball.swung = true
+	_strike_snake(game, belly, Vector2.DOWN, 4)
+	_strike_snake(game, belly, Vector2.DOWN, 4)
+	check(belly.ice == 0 and belly.frosted and boss.health == health, "from below, two hits only break the ice")
+	_strike_snake(game, belly, Vector2.DOWN, 4)
+	check(boss.health == health - 2, "and then the steel still lets only half through")
+	_strike_snake(game, belly, Vector2.UP, 4)
+	check(not belly.frosted and boss.health == health - 2, "from above one hit cracks the frost")
+	_strike_snake(game, belly, Vector2.UP, 4)
+	check(boss.health == health - 6, "and then all of a hit gets through")
+	ball.melts_frost = true
+	_strike_snake(game, boss.pieces[3], Vector2.DOWN, 4)
+	check(boss.pieces[3].ice == 0 and boss.health == health - 8, "the Heated bat melts the ice below and hits the steel at once")
+	ball.melts_frost = false
+	boss.health = health
 	for each in boss.pieces:
 		each.frosted = false
 	boss._run_freezer(boss.freeze_interval)

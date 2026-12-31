@@ -4,7 +4,8 @@ extends "res://scripts/boss_base.gd"
 ## Until the launch only its head looks out of the pipe. Then it shoots into the room.
 ##   1. Frost covers it, as in stage 5. It shakes icicles off the ceiling.
 ##   2. Steel plates protect its belly, as in stage 6. Its breath turns part of the floor into slippery ice.
-##   3. A freezer in its body brings the frost back, as in stage 7. The icicles fall more often.
+##   3. It wears everything at once: plates below, thick ice under them and frost on top. A freezer in its body
+##      brings the ice back, as in stage 7. The icicles fall more often.
 ## Every hit takes from the same health. As that goes down it loses pieces from its tail, so it gets shorter and faster.
 
 signal frost_cracked(points: int, at: Vector2)
@@ -19,6 +20,8 @@ const IcicleScene = preload("res://scenes/Icicle.tscn")
 const Breath = preload("res://scripts/snake_breath.gd")
 const HeadSheet = preload("res://assets/sprites/snake_head.png")
 const BodySheet = preload("res://assets/sprites/snake_body.png")
+const IceBodySheet = preload("res://assets/sprites/snake_ice_body.png") # Plated, freezer and tail: whole and cracked
+const IceHeadSheet = preload("res://assets/sprites/snake_ice_head.png")
 const MouthTexture = preload("res://assets/sprites/pipe_mouth.png")
 
 const LEFT := 128.0 # Inner sides of the walls, as in level.gd
@@ -26,12 +29,13 @@ const RIGHT := 512.0
 const ROWS := [66.0, 128.0] # Middle of the row it crosses to the right, and of the one it comes back on
 const HEAD_SIZE := Vector2(78, 60)
 const BODY_SIZE := Vector2(38, 36)
+const ICE_DROP := Vector2(0, 8) # Its icicles hang this far below a piece
 const BODY_STEP := 34.0 # From one piece to the next. The rubber between them is under the next one.
 const HIDDEN_FRONT := 13.0 # Its nose is just behind the mouth of the pipe
 const PLATE_PHASE := 1
 const FREEZER_PHASE := 2
 const FREEZER_PLACE := 2 # Pieces behind the head
-const PHASE_TEXTS := ["", "STEEL BELLY! HIT IT FROM ABOVE", "BREAK ITS FREEZER!"]
+const PHASE_TEXTS := ["", "STEEL BELLY! HIT IT FROM ABOVE", "ICE AND STEEL! HIT IT FROM ABOVE"]
 const HINT := "Swing at the ball to crack its frost. Icicles can be smashed too!"
 const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 
@@ -48,6 +52,7 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
 @export var breath_interval := 3.4 # Seconds from one breath to the next
 @export var plate_share := 0.5 # Share of the damage that gets through a plate
+@export var ice_layers := 2 # Hits from below until the ice there is gone, in the last phase
 @export var freezer_health := 2 # Hits from the ball
 @export var freeze_interval := 6.0
 @export var freeze_warning := 1.0
@@ -162,21 +167,30 @@ func get_head_place() -> Vector2:
 ## The ball touched one of its pieces. Returns whether that did anything.
 func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 	var at: Vector2 = ball.global_position
-	if piece.frosted:
-		if ball.item.get("id", "") == "thermal":
-			for each in pieces:
-				_take_frost(each, true)
-		elif ball.melts_frost:
-			_take_frost(piece, true)
+	var special: bool = ball.piercing or not ball.item.is_empty() # Goes through frost, ice and plates
+	var from_below := normal.y > 0.7
+	if from_below and phase == FREEZER_PHASE: # The frost on top is not in the way here
+		if piece.ice > 0:
+			if not (ball.melts_frost or special or ball.swung):
+				Sfx.play("frost_block")
+				frost_held.emit(at)
+				return false
+			if not (ball.melts_frost or special):
+				_crack_ice(piece)
+				return true
+			_melt_or_break(piece, ball)
+	elif piece.frosted:
+		if ball.item.get("id", "") == "thermal" or ball.melts_frost:
+			_melt_or_break(piece, ball)
 		elif not ball.swung:
 			Sfx.play("frost_block")
 			frost_held.emit(at)
 			return false
 		else:
 			_take_frost(piece, false)
-			if not ball.piercing and ball.item.is_empty():
+			if not special:
 				return true # Frost takes the whole hit
-	if piece.plated and normal.y > 0.7 and ball.brick_power < 2 and not ball.piercing and ball.item.is_empty():
+	if piece.plated and from_below and ball.brick_power < 2 and not special:
 		damage = maxi(1, floori(damage * plate_share)) # Never nothing, so the fight cannot stall (rule X9)
 		plate_held.emit(at)
 	if piece.kind == "freezer" and _pause_left <= 0.0 and _safe_time_left <= 0.0:
@@ -189,6 +203,34 @@ func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 			_break_freezer(piece)
 		_lose_pieces()
 	return hurt
+
+## What heat or a special ball does to the frost and the ice of a piece. A Thermal ball melts the whole snake bare.
+func _melt_or_break(piece: Node2D, ball: Node2D) -> void:
+	if ball.item.get("id", "") == "thermal":
+		for each in pieces:
+			_take_frost(each, true)
+			_take_ice(each, true)
+	else:
+		_take_frost(piece, ball.melts_frost)
+		_take_ice(piece, ball.melts_frost)
+
+## One layer of the ice below breaks. The drawing shows the cracks.
+func _crack_ice(piece: Node2D) -> void:
+	piece.ice -= 1
+	piece.flash = 0.12
+	Sfx.play("frost_crack")
+	frost_cracked.emit(0, piece.get_middle() + Vector2(0, 18))
+
+func _take_ice(piece: Node2D, melted: bool) -> void:
+	if piece.ice == 0:
+		return
+	if melted:
+		piece.ice = 0
+		piece.flash = 0.12
+		frost_melted.emit(0, piece.get_middle() + Vector2(0, 18), 0.0)
+	else:
+		piece.ice = 1
+		_crack_ice(piece)
 
 func _take_frost(piece: Node2D, melted: bool) -> void:
 	if not piece.frosted:
@@ -225,11 +267,12 @@ func _on_phase_started() -> void:
 		if phase == PLATE_PHASE:
 			_take_frost(piece, false)
 			piece.plated = piece.kind == "pipe"
-		else:
-			piece.plated = false
 	if phase == FREEZER_PHASE:
 		pieces[FREEZER_PLACE].kind = "freezer"
-		_freeze_in = freeze_warning
+		pieces[FREEZER_PLACE].plated = false
+		_freeze_in = freeze_interval
+		for piece in pieces:
+			_cover_in_ice(piece)
 
 # --- Its freezer ---
 
@@ -238,6 +281,14 @@ func get_freezer() -> Node2D:
 		if piece.kind == "freezer":
 			return piece
 	return null
+
+func _cover_in_ice(piece: Node2D) -> void:
+	if piece.frosted and piece.ice == ice_layers:
+		return
+	piece.frosted = true
+	piece.ice = ice_layers
+	piece.flash = 0.12
+	refrozen.emit(piece.get_middle())
 
 func _run_freezer(delta: float) -> void:
 	var freezer := get_freezer()
@@ -249,13 +300,11 @@ func _run_freezer(delta: float) -> void:
 		_freeze_in = freeze_interval
 		freezer.glowing = false
 		for piece in pieces:
-			if not piece.frosted and piece != freezer:
-				piece.frosted = true
-				piece.flash = 0.12
-				refrozen.emit(piece.get_middle())
+			if piece != freezer: # So it stays open once the ball has got through to it
+				_cover_in_ice(piece)
 
 func _break_freezer(freezer: Node2D) -> void:
-	said.emit("NO MORE FROST!", freezer.get_middle() + Vector2(0, 40))
+	said.emit("NO MORE ICE!", freezer.get_middle() + Vector2(0, 40))
 	_blow_up(freezer)
 
 # --- Attacks ---
@@ -308,6 +357,10 @@ func _draw_snake() -> void:
 			_view.draw_set_transform(at + Vector2(size.x if flipped else 0.0, 0), 0.0, Vector2(-1 if flipped else 1, 1))
 			_view.draw_texture_rect_region(HeadSheet if is_head else BodySheet, Rect2(Vector2.ZERO, size),
 					Rect2(Vector2(frame * size.x, 0), size), Color(2.5, 2.5, 2.5) if piece.flash > 0.0 else Color.WHITE)
+			if piece.ice > 0:
+				var ice_frame := int(piece.ice < ice_layers) + (0 if is_head else 2 * ["pipe", "freezer", "tail"].find(piece.kind))
+				_view.draw_texture_rect_region(IceHeadSheet if is_head else IceBodySheet, Rect2(Vector2.ZERO, size + ICE_DROP),
+						Rect2(Vector2(ice_frame * size.x, 0), size + ICE_DROP), Color(2.5, 2.5, 2.5) if piece.flash > 0.0 else Color.WHITE)
 	_view.draw_set_transform(Vector2.ZERO)
 	for y in ROWS:
 		for x in [LEFT, RIGHT - MouthTexture.get_width()]:
@@ -320,7 +373,9 @@ func _get_body_frame(piece: Node2D) -> int:
 	match piece.kind:
 		"tail": return 13 if piece.frosted else 12
 		"freezer": return 11 if piece.frosted else (10 if piece.glowing else 9)
-	return piece.drawing + (3 if piece.frosted else (6 if piece.plated else 0))
+	if piece.plated:
+		return piece.drawing + (14 if piece.frosted else 6)
+	return piece.drawing + (3 if piece.frosted else 0)
 
 # --- The end ---
 
