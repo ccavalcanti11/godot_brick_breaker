@@ -43,6 +43,7 @@ var boss_damage := 1 # Multiplier against the boss, also set by the weapon
 var boss_hits := 0 # Times it hurt the boss since the last swing. The Pipe Snake only takes the first few at full strength.
 var brick_power := 0 # The ball goes through bricks this weak (see brick.gd), also set by the weapon
 var melts_frost := false # Its heat takes frost off before the hit, also set by the weapon
+var smashes_ice := false # It hits a boss through its frost and breaks thick ice in one go, also set by the weapon
 var piercing := false: # While on, the ball smashes through bricks without bouncing
 	set(value):
 		piercing = value
@@ -253,6 +254,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	boss_damage = 1
 	brick_power = 0
 	melts_frost = false
+	smashes_ice = false
 	_set_direction(Vector2(
 		direction.x + offset * block_offset_influence + push * block_velocity_influence,
 		-maxf(absf(direction.y), 0.3)))

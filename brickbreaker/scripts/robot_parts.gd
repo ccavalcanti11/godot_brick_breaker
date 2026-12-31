@@ -37,6 +37,7 @@ const BASE := {
 	"home": 1, # The world a weapon comes from
 	"brick_power": 0, # After a swing, the ball goes through bricks that need this much power or less (see brick.gd)
 	"melts_frost": false, # After a swing, the ball cracks frost and still hits the brick below
+	"smashes_ice": false, # After a swing, the ball hits a boss through its frost and breaks its thick ice in one go
 	"weapon_reach": 1.0, # Multiplies swing_reach
 	"weapon_cooldown": 1.0, # Multiplies swing_cooldown
 	"safe_time": 1.0, # Seconds after a hit when nothing can hurt the robot
@@ -68,11 +69,11 @@ const PARTS := {
 		{"name": "Long blade", "info": "+ x4 damage to the Crusher, x3 to others\n+ Wider swing   + Ball goes through scrap bricks",
 			"stats": {"boss_damage": 4, "away_damage": 3, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "gold": 35}, "repair": {"scrap": 8, "crystal": 3, "gold": 10}},
-		{"name": "Heavy hammer", "info": "+ x6 damage to the Crusher, x4 to others\n+ x2 to bricks, through scrap  - Slow after a miss",
-			"stats": {"weapon_damage": 2, "boss_damage": 3, "away_damage": 2, "brick_power": 1, "weapon_cooldown": 1.4}, "uses": 50,
+		{"name": "Heavy hammer", "info": "+ x6 damage to every boss, also through frost\n+ x2 to bricks, through scrap  - Slow after a miss",
+			"stats": {"weapon_damage": 2, "boss_damage": 3, "away_damage": 3, "brick_power": 1, "weapon_cooldown": 1.4, "smashes_ice": true}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "brass": 7, "gold": 50}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
-		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 to the Crusher, x3 to others  - Slow after a miss",
-			"stats": {"boss_damage": 4, "away_damage": 3, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
+		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 damage to every boss  - Slow after a miss",
+			"stats": {"boss_damage": 4, "away_damage": 4, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"boss_part": 1, "scrap": 25, "brass": 7, "gold": 40}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
 		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below at once\n+ Through scrap and ice   + x6 to the plant's boss",
 			"stats": {"home": 2, "boss_damage": 6, "away_damage": 3, "brick_power": 1, "melts_frost": true}, "uses": 50,

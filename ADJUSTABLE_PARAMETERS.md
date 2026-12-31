@@ -48,8 +48,8 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 |---|---|---|
 | Stage 1 | Spiked bat (boss x3), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
-| Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
-| The Crusher | Crusher maul (boss x4, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
+| Stage 3 | Heavy hammer (x6 to every boss, goes through a boss's frost and breaks its thick ice in one hit with `smashes_ice`), Brass plating (4 hearts), cores | The strongest gear |
+| The Crusher | Crusher maul (x4 to every boss, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
 | Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
 | Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop hides it until stage 6 is open |
 | The Pipe Snake | Freeze core (slows the ball and stops a boss for 3 seconds) | One win gives the valve it needs. It also costs 8 cobalt and 60 gold |
@@ -234,6 +234,8 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `death_freeze` | 0.25 | Seconds it stands still and white before the last blast |
 | `chest_texture` | boss_chest.png | The chest it leaves: closed, open and empty, 72×64 each |
 | `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
+| `look_time` | 0.4 | Seconds it looks at the robot before a warning |
+| `hurt_calm` / `launch_calm` | 1 / 2 | Seconds without a new warning after the robot loses a heart, and after each launch |
 | `hidden_part` / `lurk_speed` | 74 / 32 | Pixels of it above the ceiling before the launch, and how fast its jaw sinks into view |
 | `drop_speedup` | 1500 | How hard it falls into the room at the launch |
 
@@ -263,15 +265,15 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 | Crusher maul, brass plating | | 29 of 40 |
 
 With the faster last two phases, at 160 fights each: heavy hammer and brass plating 129 (132 before), spiked bat and
-scrap plating 60 (58 before).
+scrap plating 60 (58 before). With its eyes on the robot and the waits: 133 and 64.
 
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).
 
 ## The Pipe Snake: `scenes/PipeSnake.tscn`
 
-It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze`, `chest_texture` and `ball_margin` with
-the Crusher.
+It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze`, `chest_texture`, `ball_margin`,
+`look_time`, `hurt_calm` and `launch_calm` with the Crusher.
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -280,7 +282,10 @@ the Crusher.
 | `peek` / `peek_speed` | 68 / 36 | How far its head looks out of the pipe before the launch, and how fast it gets there |
 | `entrance` / `entrance_speed` | 250 / 380 | How far it shoots into the room at the launch, and how fast |
 | `phase_speeds` | 1, 1.5, 1.8 | Multiply its speed in each phase |
-| `icicle_interval` / `last_icicle_interval` | 4 / 2.8 | Seconds between icicles, in the first and the last phase |
+| `icicle_interval` | 4 | Seconds between icicles, in the first phase |
+| `last_icicle_interval` / `last_breath_interval` | 2.8 / 2 | In the last phase, seconds from the icicles to the next breath, and from the end of a breath to the next icicles |
+| `last_ice_time` | 2.5 | Seconds the floor stays icy after a breath, in the last phase |
+| `shake_time` | 0.4 | Seconds its head shakes when icicles come loose |
 | `icicle_gap` | 104 | Pixels between two icicles |
 | `breath_interval` | 3.4 | Seconds between two breaths |
 | `full_hits` | 2 | Hits at full strength after each swing. Later bounces lose the weapon's `boss_damage`. Special balls and Pierce keep theirs |
@@ -293,7 +298,7 @@ the Crusher.
 |---|---|---|
 | 100% to 60% | Frost on every piece (stage 5) | Three icicles, one of them over the robot |
 | 60% to 25% | Plates below stop every hit: hit it from above, or on the head, or break them with the Crusher maul (stage 6) | Cold breath, which leaves ice on the floor |
-| 25% to 0% | All of it at once: thick ice and steel below, and frost on top. A freezer brings the ice back until it breaks (stage 7) | Icicles more often |
+| 25% to 0% | All of it at once: thick ice and steel below, and frost on top. A freezer brings the ice back until it breaks (stage 7) | Breath and icicles, in turns |
 
 `scenes/Icicle.tscn` has `warning_time` (0.9), `fall_speedup` (420), `max_speed` (330) and `return_speed` (380, after a
 parry). `scripts/snake_breath.gd` has `warning_time` (1.2), `blow_time` (0.6), `ice_time` (5) and `grip` (0.22, the share
@@ -303,12 +308,12 @@ Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without ski
 
 | Gear | Wins | Middle time of a win |
 |---|---|---|
-| Spiked bat, scrap plating | 5 of 80 | 59 s |
-| Spiked bat, Cobalt plating | 18 of 80 | 72 s |
-| Heavy hammer, Cobalt plating | 29 of 160 (76 before the ice, the hard plates, `full_hits` and `phase_speeds`) | 51 s |
-| Crusher maul, Cobalt plating | 49 of 160 (39 of 80 before) | 58 s |
-| Heated bat, scrap plating | 96 of 160 (126 before) | 27 s |
-| Heated bat, Cobalt plating | 72 of 80 | 26 s |
+| Spiked bat, scrap plating | 5 of 80, not measured again | 59 s |
+| Spiked bat, Cobalt plating | 18 of 80, not measured again | 72 s |
+| Heavy hammer, Cobalt plating | 81 of 160 (29 before `smashes_ice` and x6) | 43 s |
+| Crusher maul, Cobalt plating | 17 of 160 (49 before the last phase took turns) | 55 s |
+| Heated bat, scrap plating | 83 of 160 (96 before the last phase took turns) | 34 s |
+| Heated bat, Cobalt plating | 56 of 80 (72 before) | 34 s |
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level8.tscn`
 

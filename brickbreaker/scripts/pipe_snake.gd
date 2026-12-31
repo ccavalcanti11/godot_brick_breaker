@@ -5,7 +5,8 @@ extends "res://scripts/boss_base.gd"
 ##   1. Frost covers it, as in stage 5. It shakes icicles off the ceiling.
 ##   2. Steel plates protect its belly, as in stage 6. Its breath turns part of the floor into slippery ice.
 ##   3. It wears everything at once: plates below, thick ice under them and frost on top. A freezer in its body
-##      brings the ice back, as in stage 7. The icicles fall more often.
+##      brings the ice back, as in stage 7. Breath and icicles take turns.
+## Its eye turns to the robot before each attack.
 ## Every hit takes from the same health. As that goes down it loses pieces from its tail, so it gets shorter and faster.
 
 signal frost_cracked(points: int, at: Vector2)
@@ -23,6 +24,7 @@ const HeadSheet = preload("res://assets/sprites/snake_head.png")
 const BodySheet = preload("res://assets/sprites/snake_body.png")
 const IceBodySheet = preload("res://assets/sprites/snake_ice_body.png") # Plated, freezer and tail: whole and cracked
 const IceHeadSheet = preload("res://assets/sprites/snake_ice_head.png")
+const EyeSheet = preload("res://assets/sprites/snake_eye.png") # The eye without its needle: calm and angry
 const MouthTexture = preload("res://assets/sprites/pipe_mouth.png")
 
 const LEFT := 128.0 # Inner sides of the walls, as in level.gd
@@ -39,6 +41,9 @@ const FREEZER_PHASE := 2
 const FREEZER_PLACE := 2 # Pieces behind the head
 const PHASE_TEXTS := ["", "STEEL BELLY! HIT IT FROM ABOVE", "ICE AND STEEL! HIT IT FROM ABOVE"]
 const HINT := "Swing at the ball to crack its frost. Icicles can be smashed too!"
+const EYE_PLACE := Vector2(21, 18) # Of the eye in the head's drawing
+const PUPIL_GAZE := 3.0 # Pixels the pupil moves towards the robot
+const DARK := Color("0c0810")
 const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 
 @export var most_pieces := 9 # Behind the head, with the tail
@@ -51,7 +56,10 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var entrance := 250.0 # How far it shoots into the room at the launch
 @export var entrance_speed := 380.0
 @export var icicle_interval := 4.0 # Seconds
-@export var last_icicle_interval := 2.8 # In the last phase
+@export var last_icicle_interval := 2.8 # From the icicles to the next breath, in the last phase
+@export var last_breath_interval := 2.0 # From the end of a breath to the next icicles, in the last phase
+@export var last_ice_time := 2.5 # How long the floor stays icy after a breath, in the last phase
+@export var shake_time := 0.4 # How long its head shakes when icicles come loose
 @export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
 @export var breath_interval := 3.4 # Seconds from one breath to the next
 @export var full_hits := 2 # Hits at full strength after each swing. Later bounces lose what the weapon adds against a boss.
@@ -69,6 +77,8 @@ var _attack_in := 0.0
 var _freeze_in := 0.0
 var _freezer_hits := 0
 var _mouth_open := false
+var _breathes_next := false # In the last phase, breath and icicles take turns
+var _shake_left := 0.0
 var _weak_hit := false
 var _weak_explained := false
 var _view: Control # Cuts the drawing off at the walls
@@ -111,12 +121,14 @@ func _physics_process(delta: float) -> void:
 	_safe_time_left = maxf(0.0, _safe_time_left - delta)
 	for piece in pieces:
 		piece.flash = maxf(0.0, piece.flash - delta)
+	_shake_left = maxf(0.0, _shake_left - delta)
 	_view.queue_redraw()
 	if not active:
 		if _front < peek:
 			_front = minf(peek, _front + peek_speed * delta)
 			_place_pieces()
 		return
+	_calm_left = maxf(0.0, _calm_left - delta)
 	if not has_arrived():
 		_shoot_out(delta)
 		return
@@ -129,10 +141,10 @@ func _physics_process(delta: float) -> void:
 	_mouth_open = false
 	_front += get_speed() * delta
 	_place_pieces()
-	_attack_in -= delta
-	if _attack_in > 0.0:
+	_attack_in = _put_off(_attack_in) - delta
+	if _attack_in > 0.0 or _calm_left > 0.0:
 		return
-	if phase == PLATE_PHASE:
+	if _breathes_next:
 		_try_to_breathe()
 	else:
 		_drop_icicles()
@@ -182,7 +194,10 @@ func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 				frost_held.emit(at)
 				return false
 			if not (ball.melts_frost or special):
-				_crack_ice(piece)
+				if ball.smashes_ice:
+					_take_ice(piece, false)
+				else:
+					_crack_ice(piece)
 				return true
 			_melt_or_break(piece, ball)
 	elif piece.frosted:
@@ -194,7 +209,7 @@ func strike(piece: Node2D, ball: Node2D, normal: Vector2, damage: int) -> bool:
 			return false
 		else:
 			_take_frost(piece, false)
-			if not special:
+			if not (special or ball.smashes_ice):
 				return true # Frost takes the whole hit
 	if piece.plated and from_below and not special:
 		if ball.brick_power < PLATE_POWER:
@@ -292,6 +307,7 @@ func _blow_up(piece: Node2D) -> void:
 func _on_phase_started() -> void:
 	_lose_pieces()
 	_attack_in = 1.2
+	_breathes_next = phase == PLATE_PHASE or phase == FREEZER_PHASE
 	for piece in pieces:
 		if phase == PLATE_PHASE:
 			_take_frost(piece, false)
@@ -343,7 +359,9 @@ func _break_freezer(freezer: Node2D) -> void:
 
 ## Three icicles come loose. One is over the robot, and the others leave it room on both sides.
 func _drop_icicles() -> void:
-	_attack_in = last_icicle_interval if phase == FREEZER_PHASE else icicle_interval
+	_breathes_next = phase == FREEZER_PHASE
+	_attack_in = last_icicle_interval if _breathes_next else icicle_interval
+	_shake_left = shake_time
 	Sfx.play("frost_block", 0.0)
 	var x := clampf(_get_robot().global_position.x, LEFT + 24.0, RIGHT - 24.0)
 	for side in [0, -1, 1]:
@@ -360,10 +378,13 @@ func _try_to_breathe() -> void:
 	var head := get_head_place()
 	if head.x < LEFT + 60.0 or head.x > RIGHT - 60.0:
 		return
-	_attack_in = breath_interval
+	_breathes_next = phase == PLATE_PHASE
+	_attack_in = breath_interval if _breathes_next else last_breath_interval
 	_mouth_open = true
 	breath = Breath.new()
 	breath.boss = self
+	if phase == FREEZER_PHASE:
+		breath.ice_time = last_ice_time
 	breath.position = Vector2(head.x + (22.0 if head.y == ROWS[0] else -22.0), head.y + 34.0)
 	breath.floor_y = _get_robot().global_position.y
 	get_parent().add_child(breath)
@@ -385,10 +406,14 @@ func _draw_snake() -> void:
 		var frame := _get_head_frame() if is_head else _get_body_frame(piece)
 		for place in get_places(piece.start, size.x):
 			var at := Vector2(place["x"], ROWS[place["row"]] - (28.0 if is_head else 18.0)).round() - _view.position
+			if is_head and _shake_left > 0.0:
+				at.x += 1.0 if fmod(_shake_left, 0.1) < 0.05 else -1.0
 			var flipped: bool = place["row"] == 1
 			_view.draw_set_transform(at + Vector2(size.x if flipped else 0.0, 0), 0.0, Vector2(-1 if flipped else 1, 1))
 			_view.draw_texture_rect_region(HeadSheet if is_head else BodySheet, Rect2(Vector2.ZERO, size),
 					Rect2(Vector2(frame * size.x, 0), size), Color(2.5, 2.5, 2.5) if piece.flash > 0.0 else Color.WHITE)
+			if is_head and _is_looking():
+				_draw_eye(place, flipped)
 			if piece.ice > 0:
 				var ice_frame := int(piece.ice < ice_layers) + (0 if is_head else 2 * ["pipe", "freezer", "tail"].find(piece.kind))
 				_view.draw_texture_rect_region(IceHeadSheet if is_head else IceBodySheet, Rect2(Vector2.ZERO, size + ICE_DROP),
@@ -397,6 +422,22 @@ func _draw_snake() -> void:
 	for y in ROWS:
 		for x in [LEFT, RIGHT - MouthTexture.get_width()]:
 			_view.draw_texture(MouthTexture, Vector2(x, y - 27.0) - _view.position)
+
+## From just before an attack until its breath is over
+func _is_looking() -> bool:
+	return active and has_arrived() and _pause_left <= 0.0 and (_attack_in < look_time or _shake_left > 0.0 or is_instance_valid(breath))
+
+## The needle of its gauge becomes a pupil that turns to the robot, or to the place it breathes on.
+func _draw_eye(place: Dictionary, flipped: bool) -> void:
+	var angry := phase == FREEZER_PHASE or _mouth_open
+	_view.draw_texture_rect_region(EyeSheet, Rect2(EYE_PLACE, Vector2(17, 17)), Rect2(17.0 * int(angry), 0, 17, 17))
+	var target: Vector2 = Vector2(breath.position.x, breath.floor_y) if is_instance_valid(breath) else _get_robot().global_position
+	var way := Vector2(place["x"] + HEAD_SIZE.x / 2.0, ROWS[place["row"]]).direction_to(target)
+	if flipped:
+		way.x = -way.x
+	var at := (EYE_PLACE + Vector2(8, 8) + way * PUPIL_GAZE).round()
+	_view.draw_rect(Rect2(at - Vector2(2, 1), Vector2(5, 3)), DARK)
+	_view.draw_rect(Rect2(at - Vector2(1, 2), Vector2(3, 5)), DARK)
 
 func _get_head_frame() -> int:
 	return int(_mouth_open) + 2 * int(phase == FREEZER_PHASE or _mouth_open) + 4 * int(pieces[0].frosted)

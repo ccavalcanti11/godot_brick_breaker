@@ -5,7 +5,7 @@ extends "res://scripts/boss_base.gd"
 ##   2. It stops and slams its jaw into the floor below it (see boss_press.gd). Until the jaw is
 ##      back, the ball hurts it twice as much.
 ##   3. It takes turns: two pieces of junk at once, and then a slam. It moves fastest here.
-## Attacks wait when they would land together with the ball.
+## Attacks wait when they would land together with the ball. Its eyes turn to the robot before each one.
 
 signal slammed(at: Vector2)
 signal open_hit # The ball struck it while the jaw was out
@@ -22,6 +22,10 @@ const PHASE_TEXTS := ["", "LEAVE THE STRIPES, THEN HIT IT!", "IT IS ANGRY!"]
 const HINT := "Swing at the junk to smash it. Perfect timing sends it back!"
 const PARTICLE_COLORS := ["b03060", "ffcc5c", "a8b2c6"] # Its body, its stripes and its steel
 const NO_JAW_FRAME := 2 # In the sprite, while the jaw is out
+const EYES := [Rect2(38, 30, 13, 11), Rect2(76, 30, 13, 11)] # The lit part of each eye, in a frame of the sprite
+const SOCKET := Color("2a1020")
+const GAZE := Vector2(3, 2) # Most pixels its eyes move to a side, and down
+const GAZE_SPEED := 40.0
 
 @export var speed := 45.0
 @export var travel := 128.0 # How far it goes to each side of the middle
@@ -43,6 +47,8 @@ var _slams_next := false # In the last phase, junk and slams take turns
 var _above := 0.0 # Pixels of it that are still above the ceiling
 var _drop_speed := 0.0
 var _press: Area2D # The jaw while it slams
+var _gaze := Vector2.ZERO # Pixels its eyes are away from their place
+var _eyes := Node2D.new()
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _middle := position.x
@@ -50,6 +56,8 @@ var _press: Area2D # The jaw while it slams
 
 func _ready() -> void:
 	_attack_in = attack_interval
+	_eyes.draw.connect(_draw_eyes)
+	_sprite.add_child(_eyes)
 	_hide_above(_sprite.texture.get_height())
 
 func has_arrived() -> bool:
@@ -107,15 +115,35 @@ func _on_phase_started() -> void:
 		tween.tween_property(_sprite, "position", start + Vector2(randf_range(-3, 3), randf_range(-2, 2)), phase_pause / 11.0)
 	tween.tween_property(_sprite, "position", start, phase_pause / 11.0)
 
+## Its eyes follow the robot from just before a warning until the attack starts. During a slam they look down.
+func _look(delta: float) -> void:
+	var wanted := Vector2.ZERO
+	if is_open():
+		wanted = Vector2(0, GAZE.y)
+	elif active and has_arrived() and _pause_left <= 0.0 and _attack_in < look_time + (0.0 if _slams_next else warning_time):
+		wanted = Vector2(clampf((_get_robot().global_position.x - global_position.x) / 30.0, -1.0, 1.0) * GAZE.x, GAZE.y)
+	_gaze = _gaze.move_toward(wanted, GAZE_SPEED * delta)
+	_eyes.visible = has_arrived()
+	_eyes.queue_redraw()
+
+func _draw_eyes() -> void:
+	var frame := Vector2(_sprite.frame * _sprite.texture.get_width() / float(_sprite.hframes), 0)
+	for eye: Rect2 in EYES:
+		_eyes.draw_rect(Rect2(eye.position + _sprite.offset, eye.size), SOCKET)
+	for eye: Rect2 in EYES:
+		_eyes.draw_texture_rect_region(_sprite.texture, Rect2(eye.position + _sprite.offset + _gaze.round(), eye.size), Rect2(eye.position + frame, eye.size))
+
 func _color() -> Color:
 	return Color(1.3, 0.85, 0.8) if is_angry() else Color.WHITE
 
 func _physics_process(delta: float) -> void:
 	_safe_time_left = maxf(0.0, _safe_time_left - delta)
+	_look(delta)
 	if not active:
 		if _above > hidden_part:
 			_hide_above(maxf(hidden_part, _above - lurk_speed * delta))
 		return
+	_calm_left = maxf(0.0, _calm_left - delta)
 	if not has_arrived():
 		_drop_in(delta)
 		return
@@ -129,7 +157,8 @@ func _physics_process(delta: float) -> void:
 		position.x = _middle + _direction * travel
 		_direction = -_direction
 
-	_attack_in -= delta
+	var warning := 0.0 if _slams_next else warning_time
+	_attack_in = _put_off(_attack_in - warning) + warning - delta
 	if _slams_next:
 		_sprite.frame = 0
 		if _attack_in <= 0.0:
