@@ -1430,6 +1430,10 @@ func _check_skill_effects() -> void:
 			await physics_frame
 			fastest = maxf(fastest, game.player.velocity.x)
 		Input.action_release("dash")
+		var trail := get_nodes_in_group("dash_trail")
+		check(trail.is_empty() != can_dash and trail.all(func(copy): return copy.modulate.a == 1.0 and copy.z_index < game.player.z_index), "a dash leaves a solid trail behind the robot (%d)" % trail.size())
+		await frames(12)
+		check(get_nodes_in_group("dash_trail").is_empty(), "and it is gone at once")
 		check((fastest > 700.0) == can_dash, "the dash %s (%.0f)" % ["is a fast burst" if can_dash else "has to be learned", fastest])
 		if can_dash:
 			check(game.player.velocity.x <= 320.0, "the dash ends at normal speed")
