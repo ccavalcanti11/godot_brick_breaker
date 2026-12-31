@@ -62,37 +62,37 @@ const BASE := {
 ## a weapon that does something no other one can.
 const PARTS := {
 	"weapon": [
-		{"name": "Starting bat", "info": "Fine for bricks\n- No bonus against the boss", "stats": {}},
-		{"name": "Spiked bat", "info": "+ x3 damage to the Crusher, x2 to other bosses\n+ Ball goes through scrap bricks",
+		{"name": "Starting bat", "info": "Never breaks\n- No bonus against bosses", "stats": {}},
+		{"name": "Spiked bat", "info": "+ Hits the Crusher x3, other bosses x2\n+ Goes through scrap bricks",
 			"stats": {"boss_damage": 3, "away_damage": 2, "brick_power": 1}, "uses": 50,
 			"cost": {"scrap": 25, "gold": 20}, "repair": {"scrap": 8, "gold": 5}},
-		{"name": "Long blade", "info": "+ x4 damage to the Crusher, x3 to others\n+ Wider swing   + Ball goes through scrap bricks",
+		{"name": "Long blade", "info": "+ Hits the Crusher x4, other bosses x3\n+ Goes through scrap bricks\n+ Wider swing",
 			"stats": {"boss_damage": 4, "away_damage": 3, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "gold": 35}, "repair": {"scrap": 8, "crystal": 3, "gold": 10}},
-		{"name": "Heavy hammer", "info": "+ x6 damage to every boss, also through frost\n+ x2 to bricks, through scrap  - Slow after a miss",
+		{"name": "Heavy hammer", "info": "+ Hits every boss x6, even through frost\n+ Hits bricks x2, goes through scrap\n- Slow to swing again after a miss",
 			"stats": {"weapon_damage": 2, "boss_damage": 3, "away_damage": 3, "brick_power": 1, "weapon_cooldown": 1.4, "smashes_ice": true}, "uses": 50,
 			"cost": {"scrap": 20, "crystal": 10, "brass": 7, "gold": 50}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
-		{"name": "Crusher maul", "info": "+ Ball goes through scrap and crystal\n+ x4 damage to every boss  - Slow after a miss",
+		{"name": "Crusher maul", "info": "+ Goes through scrap and crystal bricks\n+ Hits every boss x4\n- Slow to swing again after a miss",
 			"stats": {"boss_damage": 4, "away_damage": 4, "brick_power": 2, "weapon_cooldown": 1.4}, "uses": 50,
 			"cost": {"boss_part": 1, "scrap": 25, "brass": 7, "gold": 40}, "repair": {"scrap": 8, "brass": 2, "gold": 15}},
-		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below at once\n+ Through scrap and ice   + x6 to the plant's boss",
+		{"name": "Heated bat", "info": "+ Melts frost and hits the brick below\n+ Goes through scrap and ice bricks\n+ Hits the Pipe Snake x6, others x3",
 			"stats": {"home": 2, "boss_damage": 6, "away_damage": 3, "brick_power": 1, "melts_frost": true}, "uses": 50,
 			"cost": {"ice": 45, "crystal": 10, "gold": 40}, "repair": {"ice": 12, "gold": 10}},
 	],
 	"armour": [
-		{"name": "None", "info": "2 hearts", "stats": {}},
-		{"name": "Scrap plating", "info": "+ 3 hearts\nCheap protection from the ball and the junk", "stats": {"hearts": 3},
+		{"name": "None", "info": "No protection, but 2 hearts", "stats": {}},
+		{"name": "Scrap plating", "info": "+ 3 hearts instead of 2", "stats": {"hearts": 3},
 			"cost": {"scrap": 25, "gold": 20}},
-		{"name": "Brass plating", "info": "+ 4 hearts\n+ Safe for twice as long after a hit",
+		{"name": "Brass plating", "info": "+ 4 hearts instead of 2\n+ Safe for twice as long after a hit",
 			"stats": {"hearts": 4, "safe_time": 2.0},
 			"cost": {"scrap": 20, "crystal": 8, "brass": 8, "gold": 50}},
-		{"name": "Cobalt plating", "info": "+ 4 hearts\n+ A coat of frost takes the first hit of each life",
+		{"name": "Cobalt plating", "info": "+ 4 hearts instead of 2\n+ Frost takes the first hit of each life",
 			"stats": {"hearts": 4, "frost_coat": true},
 			"cost": {"ice": 40, "cobalt": 8, "gold": 60}},
 	],
 	"head": [
-		{"name": "Standard", "info": "Balanced", "stats": {}},
-		{"name": "Focus visor", "info": "+ Easier to parry\n+ Junk sent back deals 5 damage to the boss",
+		{"name": "Standard", "info": "No bonus and no downside", "stats": {}},
+		{"name": "Focus visor", "info": "+ Easier to parry\n+ Junk sent back hurts the boss x5",
 			"stats": {"parry_window": 0.09, "junk_damage": 5},
 			"cost": {"scrap": 10, "crystal": 8, "gold": 25}},
 		{"name": "Radar helm", "info": "+ Shows where the ball will land",
@@ -100,7 +100,7 @@ const PARTS := {
 			"cost": {"scrap": 10, "crystal": 6, "gold": 20}},
 	],
 	"arms": [
-		{"name": "Standard", "info": "Balanced", "stats": {}},
+		{"name": "Standard", "info": "No bonus and no downside", "stats": {}},
 		{"name": "Long arms", "info": "+ Wider swing\n- Slower to swing again",
 			"stats": {"swing_reach": 1.3, "swing_cooldown": 0.6},
 			"cost": {"scrap": 10, "crystal": 6, "gold": 20}},
@@ -109,7 +109,7 @@ const PARTS := {
 			"cost": {"scrap": 10, "crystal": 6, "gold": 20}},
 	],
 	"legs": [
-		{"name": "Standard", "info": "Balanced", "stats": {}},
+		{"name": "Standard", "info": "No bonus and no downside", "stats": {}},
 		{"name": "Wheels", "info": "+ Higher top speed, to reach far balls\n- Slower to start and turn",
 			"stats": {"max_speed": 420.0, "acceleration": 1200.0},
 			"cost": {"scrap": 10, "crystal": 6, "gold": 20}},
@@ -118,20 +118,20 @@ const PARTS := {
 			"cost": {"scrap": 10, "crystal": 6, "gold": 20}},
 	],
 	"core": [
-		{"name": "Rage core", "info": "Rage: throws 5 extra balls\nand nothing can hurt the robot", "stats": {}},
-		{"name": "Pierce core", "info": "Pierce: ball smashes through bricks\n+ and deals double damage to the boss",
+		{"name": "Rage core", "info": "Rage: throws 5 extra balls\nNothing can hurt the robot meanwhile", "stats": {}},
+		{"name": "Pierce core", "info": "Pierce: the ball smashes through bricks\n+ Double damage to bosses",
 			"stats": {"special": "pierce"},
 			"cost": {"scrap": 10, "crystal": 8, "brass": 5, "gold": 30}},
 		{"name": "Turbo core", "info": "+ Bar fills faster\n- Rage throws only 3 balls",
 			"stats": {"rage_balls": 3, "charge_rate": 1.5},
 			"cost": {"scrap": 10, "crystal": 8, "brass": 5, "gold": 30}},
-		{"name": "Freeze core", "info": "Freeze: slows the ball for 3 seconds,\nand a boss stands still and cannot attack",
+		{"name": "Freeze core", "info": "Freeze: slows the ball for 3 seconds\n+ A boss stands still and cannot attack",
 			"stats": {"special": "freeze"},
 			"cost": {"valve": 1, "cobalt": 8, "gold": 60}},
 	],
 	"back": [
 		{"name": "None", "info": "Room for a weapon rack", "stats": {}},
-		{"name": "Weapon rack", "info": "+ 1 more weapon slot,\nto swap weapons during a stage",
+		{"name": "Weapon rack", "info": "+ One more weapon slot\n+ Swap weapons during a stage",
 			"stats": {"weapon_slots": 2},
 			"cost": {"scrap": 15, "crystal": 8, "gold": 25}},
 	],
@@ -236,18 +236,27 @@ func get_new_copy(kind: int) -> String:
 			return _copy_key(kind, number)
 	return ""
 
-## What the player can put in a place: the starting bat, the weapons not carried elsewhere,
-## and a new one of each kind.
-func get_choices(place: int) -> Array[String]:
-	var keys: Array[String] = [""]
-	for kind in range(1, PARTS["weapon"].size()):
-		for key in get_copies(kind) + [get_new_copy(kind)]:
-			var elsewhere := loadout.find(key)
-			if key != "" and not Inventory.crafted.has(key) and not Inventory.knows(get_key_cost(key)):
-				continue
-			if key != "" and (elsewhere == -1 or elsewhere == place or elsewhere >= get_slot_count()):
-				keys.append(key)
-	return keys
+## What the workshop can do for a kind of weapon in a place, and with which one of them: "equip", "repair", "craft",
+## "more" for one more of the same, or nothing. A weapon in another place only moves when no more can be made.
+func get_offer(place: int, kind: int) -> Dictionary:
+	if kind == 0:
+		return {"key": "", "act": "" if loadout[place] == "" else "equip"}
+	var copies := get_copies(kind)
+	var spare := ""
+	for key in copies:
+		var elsewhere := loadout.find(key)
+		if (elsewhere == -1 or elsewhere >= get_slot_count()) and (spare == "" or get_weapon_uses(key) > get_weapon_uses(spare)):
+			spare = key
+	var here := loadout[place]
+	if here in copies and not (get_weapon_uses(here) == 0 and get_weapon_uses(spare) > 0):
+		if is_worn(here):
+			return {"key": here, "act": "repair"}
+		return {"key": get_new_copy(kind), "act": "more"} if get_new_copy(kind) != "" else {"key": here, "act": ""}
+	if spare != "":
+		return {"key": spare, "act": "equip" if get_weapon_uses(spare) != 0 else "repair"}
+	if copies.is_empty():
+		return {"key": get_new_copy(kind), "act": "craft"}
+	return {"key": get_new_copy(kind), "act": "more"} if get_new_copy(kind) != "" else {"key": copies[0], "act": "equip"}
 
 func carry_weapon(place: int, key: String) -> void:
 	var elsewhere := loadout.find(key)

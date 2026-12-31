@@ -8,6 +8,7 @@ signal frost_held(at: Vector2) # A ball that was not swung at bounced off
 signal plate_held(at: Vector2) # A ball bounced off the steel plate below
 signal plate_cracked(at: Vector2) # A heavy weapon broke it, so its next hit goes through
 
+const Settings = preload("res://scripts/settings.gd")
 const FROST_POINTS := 50
 
 @export var health := 1
@@ -97,7 +98,7 @@ func melt_frost(delay := 0.0) -> void:
 	var tween := create_tween()
 	tween.tween_interval(maxf(delay, 0.001))
 	tween.tween_callback(func(): _sprite.texture = frost_texture if frosted else _bare_texture)
-	tween.tween_property(_sprite, "modulate", Color.WHITE, 0.3).from(Color(2.4, 1.4, 0.7))
+	tween.tween_property(_sprite, "modulate", Color.WHITE, 0.3).from(Settings.flash(Color(2.4, 1.4, 0.7)))
 
 ## Nothing protects the brick any more.
 func strip() -> void:
@@ -165,5 +166,5 @@ func hit(damage := 1) -> void:
 		_flash()
 
 func _flash() -> void:
-	_sprite.modulate = Color(2.5, 2.5, 2.5)
+	_sprite.modulate = Settings.flash(Color(2.5, 2.5, 2.5))
 	create_tween().tween_property(_sprite, "modulate", Color.WHITE, 0.15)

@@ -5,10 +5,15 @@ extends Node
 
 const Controls = preload("res://scripts/controls.gd")
 const PhoneScreen = preload("res://scripts/phone_screen.gd")
+const Settings = preload("res://scripts/settings.gd")
+const Kit = preload("res://scripts/menu_kit.gd")
 const EXTRA_KEYS := {"ui_up": KEY_W, "ui_down": KEY_S, "ui_left": KEY_A, "ui_right": KEY_D}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # The pause menu needs it too
+	Settings.load_settings()
+	Kit.apply_text_size()
+	Sfx.refresh_volume()
 	add_child(Controls.new())
 	add_child(PhoneScreen.new())
 	for action in EXTRA_KEYS:

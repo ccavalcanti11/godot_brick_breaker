@@ -1,6 +1,8 @@
 extends Node
 ## Plays sound effects from anywhere: Sfx.play("block").
 
+const Settings = preload("res://scripts/settings.gd")
+
 const SOUNDS := {
 	"block": "res://assets/sounds/block.wav",
 	"wall": "res://assets/sounds/wall.wav",
@@ -49,9 +51,14 @@ func _ready() -> void:
 		_streams[sound] = load(SOUNDS[sound])
 	for i in VOICES:
 		var voice := AudioStreamPlayer.new()
-		voice.volume_db = effects_volume_db
 		add_child(voice)
 		_players.append(voice)
+	refresh_volume()
+
+## Call this after the volume in the settings changes.
+func refresh_volume() -> void:
+	for voice in _players:
+		voice.volume_db = effects_volume_db + Settings.get_volume_db()
 
 func play(sound: String, pitch_variation := 0.06) -> void:
 	var voice := _players[_next]

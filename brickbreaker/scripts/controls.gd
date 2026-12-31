@@ -31,6 +31,8 @@ const ACTIONS := {
 	"weapon_1": {"name": "1", "keys": [KEY_1, KEY_KP_1], "buttons": []},
 	"weapon_2": {"name": "2", "keys": [KEY_2, KEY_KP_2], "buttons": []},
 	"weapon_3": {"name": "3", "keys": [KEY_3, KEY_KP_3], "buttons": []},
+	"tab_previous": {"name": "Q", "keys": [KEY_Q], "buttons": [JOY_BUTTON_LEFT_SHOULDER]}, # Between the stages, the workshop and the skills
+	"tab_next": {"name": "E", "keys": [KEY_E], "buttons": [JOY_BUTTON_RIGHT_SHOULDER]},
 	"pause": {"name": "Esc", "buttons": [JOY_BUTTON_START]},
 }
 
@@ -38,12 +40,11 @@ const ACTIONS := {
 const OTHER_HINTS := {
 	"move": ["A / D or arrows", [STICK_ICON]],
 	"weapon_swap": ["Up / down", [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]],
-	"menu_move": ["Arrows or WASD", [DPAD_ICON]],
-	"menu_rows": ["Up / down", [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]],
-	"menu_change": ["Left / right", [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]],
+	"menu_move": ["Arrows", [DPAD_ICON]],
 }
 
 const ICON_FONT := "res://assets/fonts/button_icons.fnt"
+const FONTS := ["res://assets/fonts/silkscreen.res", "res://assets/fonts/jersey_10.ttf"]
 const FIRST_ICON := 0xE000 # Each kind of controller has 32 places in the icon font
 const KINDS := ["xbox", "playstation", "nintendo"]
 const TOUCH := "touch"
@@ -72,7 +73,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # The pause menu needs it too
 	kind = _get_own_kind()
 	Input.ignore_joypad_on_unfocused_application = true
-	ThemeDB.get_project_theme().default_font.fallbacks = [load(ICON_FONT)] as Array[Font]
+	for font: Font in FONTS.map(func(path): return load(path)):
+		font.fallbacks = [load(ICON_FONT)] as Array[Font]
 	_create_actions()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for device in Input.get_connected_joypads():
@@ -168,7 +170,6 @@ func _get_own_kind() -> String:
 func _set_kind(new_kind: String) -> void:
 	if new_kind != kind:
 		kind = new_kind
-		get_tree().set_group("touch_only", "visible", kind == TOUCH)
 		get_tree().call_group("hints", "refresh_hints")
 
 # --- Actions ---
