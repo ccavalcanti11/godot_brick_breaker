@@ -1,14 +1,13 @@
 extends Node2D
 ## Draws the robot from its equipped parts. Used in the game and on the robot screen.
+## The armour is part of the body: the head, core and legs sheets have a column for each part and a row
+## for each armour, in the order of RobotParts.PARTS. So a new armour is one more row in those three.
 
 enum Mood { CALM, EFFORT, HURT, WORN_OUT, RAGE, WIN } # The frames of robot_eyes.png
 
 const SHOULDER := Vector2(17, -26)
 const HAND := Vector2(3, 13) # From the shoulder
 const COBALT_PLATING := 3 # Its place in RobotParts.PARTS
-## Where the eyes go on each head, from the robot's feet. A head's picture only has the dark screen,
-## so a new head needs a screen of at least 11x4 pixels and a place here.
-const EYE_SPOTS := [Vector2(-6, -42), Vector2(-6, -41), Vector2(-6, -41)]
 const BOB_TIME := 0.33 # Seconds per idle step
 
 ## Shows the weapon in the hand. In a stage it hides with the arms during a swing, which draws both.
@@ -20,9 +19,9 @@ var mood := Mood.CALM:
 		_eyes.frame = value
 
 var _time := 0.0
-var _coat_cracked := false # The cobalt plating without its frost has a picture of its own, the last one
+var _coat_cracked := false # The cobalt plating without its frost has a row of its own, the last one
 
-@onready var _layers := {"back": $Back, "legs": $Legs, "core": $Core, "head": $Head, "armour": $Armour}
+@onready var _layers := {"back": $Back, "legs": $Legs, "core": $Core, "head": $Head}
 @onready var _eyes: Sprite2D = $Head/Eyes
 
 func _ready() -> void:
@@ -32,10 +31,12 @@ func _ready() -> void:
 ## The workshop passes the parts it is showing. Otherwise these are the equipped ones.
 func refresh(parts: Dictionary = RobotParts.equipped) -> void:
 	for slot in _layers:
-		_layers[slot].frame = parts[slot]
-	if _coat_cracked and parts["armour"] == COBALT_PLATING:
-		$Armour.frame = COBALT_PLATING + 1
-	_eyes.position = EYE_SPOTS[parts["head"]]
+		_layers[slot].frame_coords.x = parts[slot]
+	var armour: int = parts["armour"]
+	if _coat_cracked and armour == COBALT_PLATING:
+		armour += 1
+	for slot in ["legs", "core", "head"]:
+		_layers[slot].frame_coords.y = armour
 	$Arms/Weapon.visible = holds_weapon
 	$Arms/Weapon.frame = parts["weapon"]
 	# The arms sheet has a left and a right half for each part
@@ -67,4 +68,3 @@ func _process(delta: float) -> void:
 	$Head.position.y = down * 2
 	$Arms.position.y = down
 	$Core.position.y = down
-	$Armour.position.y = down

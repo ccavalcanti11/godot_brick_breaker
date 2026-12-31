@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" uid="uid://def11gj22hndk" path="res://assets/sprites/robot_arms.png" id="3_arms"]
 [ext_resource type="Texture2D" uid="uid://daxir8341rn5v" path="res://assets/sprites/robot_core.png" id="4_core"]
 [ext_resource type="Texture2D" uid="uid://cnd6elcg80b5g" path="res://assets/sprites/robot_head.png" id="5_head"]
-[ext_resource type="Texture2D" path="res://assets/sprites/robot_armour.png" id="6_armour"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_weapon.png" id="7_weapon"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_back.png" id="8_back"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_eyes.png" id="9_eyes"]
@@ -22,6 +21,7 @@ hframes = 2
 texture = ExtResource("2_legs")
 offset = Vector2(0, -29)
 hframes = 3
+vframes = 5
 
 [node name="Arms" type="Node2D" parent="."]
 
@@ -51,19 +51,16 @@ hframes = 6
 texture = ExtResource("4_core")
 offset = Vector2(0, -29)
 hframes = 4
+vframes = 5
 
 [node name="Head" type="Sprite2D" parent="."]
 texture = ExtResource("5_head")
 offset = Vector2(0, -29)
 hframes = 3
+vframes = 5
 
 [node name="Eyes" type="Sprite2D" parent="Head"]
-position = Vector2(-6, -42)
+position = Vector2(-15, -45)
 texture = ExtResource("9_eyes")
 centered = false
 hframes = 6
-
-[node name="Armour" type="Sprite2D" parent="."]
-texture = ExtResource("6_armour")
-offset = Vector2(0, -29)
-hframes = 5
