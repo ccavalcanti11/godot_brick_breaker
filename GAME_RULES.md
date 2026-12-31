@@ -351,7 +351,7 @@ both tables before drawing or building anything for a new world, and put them in
 |---|---|---|
 | Shape, filled in with black | A tall block with a wide jaw | A long chain of pipes with a head, on two rows |
 | How it moves | Side to side, and stops to slam | One way only: into the wall, and out of it on the other row |
-| How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, then its freezer has to break |
+| How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above. At the end it wears frost, steel and thick ice below at once, until its freezer breaks |
 | How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
 | How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
@@ -458,6 +458,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The Pipe Snake's last phase is a bit harder: steel belly, thick ice below that takes several hits, and frost on top. From above a hit still does full damage |
 | 2026-12-31 | A boss hides until the ball is launched, and a flashing WARNING comes before it, after Mega Man Zero (X15, X16) |
 | 2026-12-31 | The Heated bat itself gives off steam, and more when it hits the ball, so it looks heated (B16) |
 | 2026-12-31 | The robot's crest takes the armour's colour, instead of a V-shaped plate on the forehead (D4). Go for the new robot and its armour |

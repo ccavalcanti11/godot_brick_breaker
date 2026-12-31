@@ -279,6 +279,7 @@ the Crusher.
 | `icicle_gap` | 104 | Pixels between two icicles |
 | `breath_interval` | 3.4 | Seconds between two breaths |
 | `plate_share` | 0.5 | Share of the damage that gets through a plate |
+| `ice_layers` | 2 | Hits from below until the ice there is gone, in the last phase |
 | `freezer_health` | 2 | Hits until its freezer breaks |
 | `freeze_interval` / `freeze_warning` | 6 / 1 | Seconds between two freezes, and of glowing before one |
 
@@ -286,7 +287,7 @@ the Crusher.
 |---|---|---|
 | 100% to 60% | Frost on every piece (stage 5) | Three icicles, one of them over the robot |
 | 60% to 25% | Plates below: hit it from above, or on the head (stage 6) | Cold breath, which leaves ice on the floor |
-| 25% to 0% | A freezer brings the frost back until it breaks (stage 7) | Icicles more often |
+| 25% to 0% | All of it at once: thick ice and steel below, and frost on top. A freezer brings the ice back until it breaks (stage 7) | Icicles more often |
 
 `scenes/Icicle.tscn` has `warning_time` (0.9), `fall_speedup` (420), `max_speed` (330) and `return_speed` (380, after a
 parry). `scripts/snake_breath.gd` has `warning_time` (1.2), `blow_time` (0.6), `ice_time` (5) and `grip` (0.22, the share
@@ -298,9 +299,9 @@ Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without ski
 |---|---|---|
 | Spiked bat, scrap plating | 5 of 80 | 59 s |
 | Spiked bat, Cobalt plating | 18 of 80 | 72 s |
-| Heavy hammer, Cobalt plating | 76 of 160 | 51 s |
+| Heavy hammer, Cobalt plating | 76 of 160 (60 with the icy last phase) | 51 s |
 | Crusher maul, Cobalt plating | 39 of 80 | 58 s |
-| Heated bat, scrap plating | 126 of 160 | 27 s |
+| Heated bat, scrap plating | 126 of 160 (130 with the icy last phase) | 27 s |
 | Heated bat, Cobalt plating | 72 of 80 | 26 s |
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level8.tscn`

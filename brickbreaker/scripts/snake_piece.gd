@@ -10,6 +10,7 @@ var kind := "pipe" # Or head, freezer or tail
 var drawing := 0 # Which of the pipes it is
 var frosted := false
 var plated := false
+var ice := 0 # Layers below, in the last phase
 var glowing := false # The freezer is about to blow
 var flash := 0.0 # Seconds it still shows white
 var start := 0.0 # Where its back is along both rows
