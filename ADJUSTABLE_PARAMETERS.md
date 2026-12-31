@@ -98,7 +98,7 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 |---|---|---|
 | `deceleration` | 2100 | How fast the robot stops |
 | `dash_speed` / `dash_time` | 2.4 / 0.14 | Dash: multiplies the top speed, for this many seconds |
-| `dash_delay` | 1.2 | Seconds before the next dash. The arrows at the robot's feet follow it |
+| `dash_delay` | 1.2 | Seconds before the next dash. The arrows at the robot's feet follow it, and vanish `READY_TIME` (1 second, in `scripts/dash_mark.gd`) after it ends |
 | `TRAIL_LOOKS` / `TRAIL_LOOK_TIME` / `TRAIL_GAP` | 3 looks / 0.06 / 34 | Colours of the dash trail, seconds each one shows, and pixels between copies. These are constants in `scripts/player.gd` |
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |

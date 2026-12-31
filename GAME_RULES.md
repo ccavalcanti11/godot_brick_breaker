@@ -251,14 +251,14 @@ What the colours mean (V6):
 **Skills**
 
 These describe the skills the player triggers, and how they look in play. Carlos asked for them on 2026-12-31. The
-dash is the first example: arrows at the robot's feet go dark, fill up, and light up again, and its cyan trail breaks
-up into streaks.
+dash is the first example: arrows at the robot's feet go dark, fill up, light up again and vanish, and its cyan trail
+breaks up into streaks.
 
 | Rule | Status |
 |---|---|
 | **K1.** A skill that needs time to recharge shows it next to the robot, not in a side panel. The mark appears only once the skill is learned (A5). | Decided |
 | **K2.** Marks sit beside the feet, on both sides, so a wall never hides both. They stay out of the space above the robot, where the bat meets the ball, and are drawn behind the robot and the ball. | Decided |
-| **K3.** A mark has four looks. Used: dark, from the next frame. Recharging: it fills up in steel grey. Ready again: a white flash of about 8 frames and a small jump. Ready: lit and still. | Decided |
+| **K3.** A mark has four looks. Used: dark, from the next frame. Recharging: it fills up in steel grey. Ready again: a white flash of about 8 frames and a small jump. Ready: lit and still for 1 second, and then it vanishes until the skill is used again. | Decided |
 | **K4.** A mark's shape says what the skill does, such as arrows for the dash. It is never round, red or pale gold, because those belong to the ball. | Decided |
 | **K5.** A skill that is ready again also has its own short, quiet sound. It never shakes or freezes the game, and never flashes the robot's body, which means it was hurt. | Decided |
 | **K6.** Bars are for power the player earns by playing, such as the special. Marks are for skills that recharge with time. | Decided |
@@ -396,6 +396,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 | Date | Decision |
 |---|---|
 | 2026-12-31 | Go for World 2's first stage, stage 5, where frost cracks only from a ball that was swung at (B13) |
+| 2026-12-31 | To avoid visual noise, a skill's mark vanishes 1 second after the skill is ready, until it is used again (K3) |
 | 2026-12-31 | World 1's gear and coin bricks follow the same pattern as scrap and crystal: the material is set in the wall (V57) |
 | 2026-12-31 | The rules for how skills look, sound and recharge are approved (K1 to K8) |
 | 2026-12-31 | The dash shows when it is ready, with a mark close to the robot. The look of skills becomes a set of proposed rules (K1 to K8) |

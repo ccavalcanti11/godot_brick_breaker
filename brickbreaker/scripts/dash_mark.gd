@@ -1,6 +1,7 @@
 extends Node2D
 ## The arrows at both sides of the robot's feet. They go dark when it dashes, fill up outwards
-## while the dash recharges, and light up when it is ready again.
+## while the dash recharges, and light up when it is ready again. A moment later they vanish
+## until the next dash, so they are only on screen when they say something new.
 
 const INNER := 28.0 # From the middle of the robot to the first arrow, at normal size
 const HEIGHT := -8.0 # The middle of the arrows, above the feet
@@ -9,6 +10,7 @@ const THICKNESS := 3
 const GAP := 6 # From one arrow to the next
 const LENGTH := 13 # Both arrows together
 const FLASH_TIME := 0.13 # Seconds of white when the dash is ready again
+const READY_TIME := 1.0 # Seconds the arrows stay after that, the flash included
 
 const OUTLINE := Color("0c0810")
 const EMPTY := Color("2b3350")
@@ -24,23 +26,28 @@ var value := 1.0: # From 0, just used, to 1, ready
 		if new_value == value:
 			return
 		if new_value == 1.0:
-			_flash_left = FLASH_TIME
+			_ready_left = READY_TIME
 			if is_visible_in_tree():
 				Sfx.play("dash_ready", 0.0)
 		value = new_value
 		queue_redraw()
 
-var _flash_left := 0.0
+var _ready_left := 0.0
 
 func is_ready() -> bool:
 	return value == 1.0
 
+func is_showing() -> bool:
+	return not is_ready() or _ready_left > 0.0
+
 func _process(delta: float) -> void:
-	_flash_left = maxf(0.0, _flash_left - delta)
+	_ready_left = maxf(0.0, _ready_left - delta)
 	queue_redraw()
 
 func _draw() -> void:
-	var flashing := is_ready() and _flash_left > 0.0
+	if not is_showing():
+		return
+	var flashing := is_ready() and _ready_left > READY_TIME - FLASH_TIME
 	var start := roundf(INNER * robot_scale) + (2.0 if flashing else 0.0) # They jump outwards
 	var color := FILLING
 	if is_ready():

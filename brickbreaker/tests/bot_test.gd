@@ -1519,7 +1519,7 @@ func _check_skill_effects() -> void:
 		Skills.ranks = {"dash": 1} if can_dash else {}
 		game = await open_stage(1)
 		var mark: Node2D = game.player.get_node("DashMark")
-		check(mark.visible == can_dash and mark.is_ready(), "the arrows at the feet show %s" % ["that the dash is ready" if can_dash else "only once the dash is learned"])
+		check(mark.visible == can_dash and mark.is_ready() and not mark.is_showing(), "no arrows at the feet before %s" % ["the first dash" if can_dash else "the dash is learned"])
 		Input.action_press("move_right")
 		await frames(12)
 		Input.action_press("dash")
@@ -1541,16 +1541,20 @@ func _check_skill_effects() -> void:
 			check(game.player.velocity.x <= 320.0, "the dash needs a moment before the next one")
 			Input.action_release("dash")
 			var before := mark.value as float
-			check(before < 0.5, "a dash empties the arrows (%.2f)" % before)
+			check(before < 0.5 and mark.is_showing(), "a dash shows and empties the arrows (%.2f)" % before)
 			await frames(20)
 			check(mark.value > before and not mark.is_ready(), "they fill up while it recharges (%.2f)" % mark.value)
 			while not mark.is_ready() and game.player._dash_wait > 0.0:
 				await physics_frame
 			check(mark.is_ready() and game.player._dash_wait == 0.0, "and light up when the robot can dash again")
+			await frames(50)
+			check(mark.is_showing(), "they stay for a moment")
+			await frames(15)
+			check(not mark.is_showing(), "and vanish 1 second after the dash is ready")
 			game.player.global_position.x = 200.0
 			Input.action_press("dash")
 			await frames(4)
-			check(game.player.velocity.x > 700.0, "which it can")
+			check(game.player.velocity.x > 700.0 and mark.is_showing(), "the next dash works and brings them back")
 			Input.action_release("dash")
 		Input.action_release("move_right")
 
