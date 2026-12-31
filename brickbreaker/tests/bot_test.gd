@@ -638,6 +638,10 @@ func _check_brick_blocks() -> void:
 					var corner: bool = x % int(size.x) in [0, int(size.x) - 1] and y % int(size.y) in [0, int(size.y) - 1]
 					if image.get_pixel(x, y).a < 1.0 and not corner and not brick.scene_file_path in holes:
 						holes.append(brick.scene_file_path)
+					# The black edge goes all the way round, so masonry inside never blurs where a brick ends
+					var edge: bool = x % int(size.x) in [0, int(size.x) - 1] or y % int(size.y) in [0, int(size.y) - 1]
+					if edge and not corner and image.get_pixel(x, y).to_html(false) != "0c0810" and not brick.scene_file_path in holes:
+						holes.append(brick.scene_file_path)
 			for other in bricks:
 				var way: Vector2 = (other.position - brick.position).abs()
 				if other.scene_file_path == brick.scene_file_path and other.get_node("Sprite2D").frame_coords.y == sprite.frame_coords.y and way.length() in [16.0, 32.0] and (way.x == 0.0 or way.y == 0.0) and way != Vector2(0, 32):
