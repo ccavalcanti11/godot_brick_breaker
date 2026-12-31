@@ -86,27 +86,27 @@ If something is too hard, first give the player a better tool. Making the threat
 
 ### Hype
 
-Carlos asked for this on 2026-12-31: a streak of good hits that raises a multiplier, and a ball that catches fire. These
-rules are the proposal, and **nothing of it is in the game yet**. The [hype meter guide][hype] has the pictures, the research,
+Carlos asked for this on 2026-12-31: a streak of good hits that raises a multiplier, and a ball that catches fire. Carlos
+approved these rules the same day, but **nothing of it is in the game yet**, and building it needs a go. The [hype meter guide][hype] has the pictures, the research,
 the skills and the test bot's results.
 
 | Rule | Status |
 |---|---|
-| **H1.** Each hit of the bat on the main ball builds hype: 1 point, 2 if it is well timed, and 3 if the hit before it was well timed too. Well timed means a parry, or a power hit released at the right moment. | Proposed |
-| **H2.** Hype has three levels: Warm from 3 points (x1.25), Hot from 7 (x1.5) and On fire from 12 (x2). | Proposed |
-| **H3.** A mistake costs one level: the ball touches the body, a boss attack costs a heart, or the Safety net saves the ball. Losing the ball clears the hype, and every stage starts without any. | Proposed |
-| **H4.** Hype never drops with time or after a missed swing, because the player has to wait for the ball. | Proposed |
-| **H5.** The multiplier fills the special bar faster and raises the score. | Proposed |
-| **H6.** Hype never gives EXP, materials or gold (G4), never hurts a boss more, and never speeds up the ball. | Proposed |
-| **H7.** On fire, the ball melts the frost of the first frosted brick it hits after each swing, but never a boss's. This would be an exception to B14. | Proposed |
-| **H8.** Skills give hype more uses. They never raise the multiplier (G12). | Proposed |
-| **H9.** Hype is a bonus. No stage or boss may require it. | Proposed |
-| **H10.** The ball is the meter. Its flame is drawn behind it, and its red colour, outline and rim never change (V2, V23). | Proposed |
-| **H11.** The flame's length shows the level, as well as its colour (V37). A new level also shows its multiplier as a number. | Proposed |
-| **H12.** The flame follows the ball's real path, has hard edges, breaks up at the tail and uses only the fire colours. It is never blue, which means Pierce, Freeze and frost. | Proposed |
-| **H13.** Three small flames beside the special bar repeat the level. They are hidden while there is no hype (A5). | Proposed |
-| **H14.** The hit sound rises with each point, and going up or down a level has its own sound. Hype never flashes, shakes or freezes the screen. | Proposed |
-| **H15.** A special ball keeps its own picture in front of the flame. During Pierce and Freeze the flame hides, and the level stays. | Proposed |
+| **H1.** Each hit of the bat on the main ball builds hype: 1 point, 2 if it is well timed, and 3 if the hit before it was well timed too. Well timed means a parry, or a power hit released at the right moment. | Decided |
+| **H2.** Hype has three levels: Warm from 3 points (x1.25), Hot from 7 (x1.5) and On fire from 12 (x2). | Decided |
+| **H3.** A mistake costs one level: the ball touches the body, a boss attack costs a heart, or the Safety net saves the ball. Losing the ball clears the hype, and every stage starts without any. | Decided |
+| **H4.** Hype never drops with time or after a missed swing, because the player has to wait for the ball. | Decided |
+| **H5.** The multiplier fills the special bar faster and raises the score. | Decided |
+| **H6.** Hype never gives EXP, materials or gold (G4), never hurts a boss more, and never speeds up the ball. | Decided |
+| **H7.** On fire, the ball melts the frost of the first frosted brick it hits after each swing, but never a boss's. This is an exception to B14. | Decided |
+| **H8.** Skills give hype more uses. They never raise the multiplier (G12). The meter itself is not a skill: every player has it from the first stage. | Decided |
+| **H9.** Hype is a bonus. No stage or boss may require it. | Decided |
+| **H10.** The ball is the meter. Its flame is drawn behind it, and its red colour, outline and rim never change (V2, V23). | Decided |
+| **H11.** The flame's length shows the level, as well as its colour (V37). A new level also shows its multiplier as a number. | Decided |
+| **H12.** The flame follows the ball's real path, has hard edges, breaks up at the tail and uses only the fire colours. It is never blue, which means Pierce, Freeze and frost. | Decided |
+| **H13.** Three small flames beside the special bar repeat the level. They are hidden while there is no hype (A5). | Decided |
+| **H14.** The hit sound rises with each point, and going up or down a level has its own sound. Hype never flashes, shakes or freezes the screen. | Decided |
+| **H15.** A special ball keeps its own picture in front of the flame. During Pierce and Freeze the flame hides, and the level stays. | Decided |
 
 ## 3. Bricks and materials
 
@@ -125,7 +125,7 @@ the skills and the test bot's results.
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
 | **B12.** What a brick shows always drops. How many bricks of each ore a run has does change (B19, L3). | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
-| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. | Guideline |
+| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. Once hype is built, a ball on fire melts frost too (H7). | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. Copper takes 2 hits, and it is the only brick that frost holds on. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
 | **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a bomb. From below the ball bounces off. The Crusher maul and the explosive ball crack the plate. A cracked plate stops nothing, so the next hit breaks the brick, with any weapon. An upgraded explosive ball breaks it in one explosion. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul and the crack and upgrade of the explosive ball are Decided |
@@ -602,7 +602,7 @@ is built.
 
 1. **Make room for more worlds:** one list for all stage data.
 2. **Quiet moments:** a magnet pulse to bend the ball.
-3. **Hype:** the combo meter and the burning ball, rules H1 to H15, with a skill branch of its own.
+3. **Hype skills:** the four skills and prices in the [hype meter guide][hype]. The meter itself is decided, see below.
 
 World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Its three stages,
 with ice, frost, plated cobalt and freezers, are in the game, and so are the Heated bat, the Thermal ball and the Cobalt
@@ -616,14 +616,14 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 - session lengths, with waves of bricks
 - bonuses for matching sets of robot parts
+- the hype meter and the burning ball, by rules H1 to H15
 - from the design document: the slow-motion zone, cosmetics, the map and checkpoints
 
 ## Open questions for Carlos
 
 Add new ones here, with what to do until Carlos answers.
 
-- Are the hype rules H1 to H15 right, and does everyone have the meter from the first stage, or is it a skill? Until Carlos
-  answers, build nothing of it. The guide recommends the first stage.
+None at the moment.
 
 ## Decision log
 
@@ -631,6 +631,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The hype rules H1 to H15 are approved, and every player has the meter from the first stage instead of unlocking it with a skill. Building it still needs a go |
 | 2026-12-31 | The launch button is gone. Holding the hit button fills a strength bar, and letting go at the right moment gives more power and speed, on every hit and also the launch (R3, R11 to R14) |
 | 2026-12-31 | Every ore changes in number from run to run, in the order of its value: common stays the most common, then medium, then rare. This replaces the fixed loot of L3 and B12 |
 | 2026-12-31 | Each world has its own common, medium and rare ore, and rare ore is not in every run, so stages are worth playing again (B19, B20). Gear of a world is made from that world's ores (G13). Scrap and crystal left World 2, and copper took their place |
