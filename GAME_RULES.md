@@ -273,7 +273,9 @@ predict how often a person wins, so Carlos's playtest always counts more.
 | **A1.** The screen is 640×360 and scales by whole numbers. | Decided |
 | **A2.** Bricks are 32×16, the robot is about 48×56 in a 64×64 frame, or 63 tall with its crest, and the ball is 16×16, plus a 1-pixel pale gold rim. | Decided |
 | **A3.** Every menu and action works with a keyboard and with Xbox, PlayStation and Nintendo controllers. | Decided |
-| **A9.** The game will be ported to mobile devices, with touch controls. Not built yet. New actions and menus must leave room for touch. | Decided |
+| **A9.** The game also runs on Android phones and tablets, with touch controls. New actions and menus must work with fingers too. | Decided |
+| **A10.** On a touch screen, a tap on an item or a skill only selects it. Spending something has its own OK button. | Guideline |
+| **A11.** On a phone, going to another app pauses the stage and saves, and the back button pauses or goes back. | Guideline |
 | **A4.** Text on screen shows the button of the device in use. | Decided |
 | **A5.** Do not show an item, slot or counter before the player has had one. | Decided |
 | **A6.** The workshop shows the weapon in the robot's hands and how many hits it has left. | Decided |
@@ -459,6 +461,7 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
   A stage that changes each run (L1) uses blueprints, drawn in the same way.
 - **C4.** Keys and buttons go in `ACTIONS` in `scripts/controls.gd`. Text on screen names an action in braces,
   such as `{launch_ball}`.
+  A new action also needs a button in `scripts/touch_controls.gd`.
 - **C5.** Old saves must keep working. When a saved format or a list order changes, convert old saves and add
   a check for it.
 - **C6.** Avoid editing `project.godot`. Carlos has a local change in it.
@@ -507,6 +510,8 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
+| Phones have no larger text setting yet | V46 |
+| The rows of the workshop are only 18 pixels tall for a finger, about 3 to 4 mm on a phone | V44 |
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V59 |
 | The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
@@ -534,7 +539,6 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 - session lengths, with waves of bricks
 - bonuses for matching sets of robot parts
-- touch controls and the mobile port
 - from the design document: the slow-motion zone, the power launch, cosmetics, the map and checkpoints
 
 ## Open questions for Carlos
@@ -549,6 +553,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Go for the Android version, so Carlos can play on a phone while away from the laptop (A9) |
 | 2026-12-31 | The Crusher slides over the robot before it slams, and its body shows the damage in each phase (X31, X40) |
 | 2026-12-31 | No exceptions to X37: the Crusher maul stays weak against the Pipe Snake, instead of also breaking its thick ice |
 | 2026-12-31 | The boss rules X18 to X40 are approved |

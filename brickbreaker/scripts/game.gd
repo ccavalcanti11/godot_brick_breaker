@@ -8,6 +8,7 @@ const Inventory = preload("res://scripts/inventory.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Items = preload("res://scripts/items.gd")
 const LevelMaker = preload("res://scripts/level_maker.gd")
+const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
@@ -34,6 +35,7 @@ const FROST_BITS := {
 	"steam": {"texture": preload("res://assets/sprites/steam.png"), "amount": 5, "speed": 45.0, "spread": 25.0, "gravity": -50.0, "spin": 0.0, "time": 0.6, "shrinks": true},
 }
 const FROST_COLOR := Color("dcfaff")
+const ROOM_SIDES := Color("14233c") # The edge of cooling_plant.png
 const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 
 # Special bar, from 0 to 1
@@ -118,6 +120,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	add_to_group("stage") # Losing the controller pauses it
+	add_to_group("screen")
+	fit_screen()
 	_create_item_marks()
 	GameManager.lives_updated.connect(ui.update_lives)
 	GameManager.score_updated.connect(ui.update_score)
@@ -148,6 +152,24 @@ func _ready() -> void:
 		ui.warning.start(level.stage_name)
 	_give_ball()
 
+## The camera hole of a phone moves the middle of the screen a little.
+func fit_screen() -> void:
+	camera.position.x = PhoneScreen.BASE.x / 2.0 + PhoneScreen.screen_size.x / 2.0 - PhoneScreen.safe_area.get_center().x
+
+## The colour beside the field goes on to the edges of a longer screen.
+func _extend_sides() -> void:
+	for side in ["LeftPanel", "RightPanel"]:
+		var panel: ColorRect = level.get_node("LevelBoundaries/" + side)
+		var far := PhoneScreen.BASE.x # More than any screen needs
+		panel.offset_top = -far
+		panel.offset_bottom = PhoneScreen.BASE.y + far
+		if side == "LeftPanel":
+			panel.offset_left -= far
+		else:
+			panel.offset_right += far
+		if level.has_node("Room"):
+			panel.color = ROOM_SIDES
+
 func _exit_tree() -> void:
 	Skills.save_progress()
 	Inventory.save_progress() # Materials are kept however the stage ends
@@ -173,6 +195,7 @@ func _load_level(level_number: int) -> void:
 	level = load("res://scenes/levels/Level%s.tscn" % level_number).instantiate()
 	_vary_layout(level_number)
 	level_container.add_child(level)
+	_extend_sides()
 	level.brick_destroyed.connect(_on_brick_destroyed)
 	level.frost_cracked.connect(_on_frost_cracked)
 	level.frost_melted.connect(_on_frost_melted)
@@ -221,11 +244,12 @@ func _give_ball() -> void:
 		ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
+	var boss_hint: String = "\n" + level.boss.get_hint() if level.boss else ""
 	var swap := "   Swap: {weapon_swap}" if RobotParts.get_usable_places().size() > 1 else ""
 	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}%s\n%s: {special_attack} when the bar is full" % [swap, special]
 			+ ("   Dash: {dash}" if RobotParts.get_stat("dash") > 0 else "")
 			+ (_items_hint() if Items.has_any() else "")
-			+ ("\n" + level.boss.get_hint() if level.boss else ""))
+			+ boss_hint, "Tap {launch_ball} to launch\nSlide your left thumb to move" + boss_hint)
 
 func _physics_process(delta: float) -> void:
 	if _landing_marker:

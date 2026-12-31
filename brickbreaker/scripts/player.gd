@@ -264,6 +264,10 @@ func _physics_process(delta: float) -> void:
 		_hit_time_left -= delta
 	_watch_balls(delta)
 
+## From 0, just used, to 1, ready again
+func get_dash_share() -> float:
+	return 1.0 - _dash_wait / dash_delay
+
 ## A short burst to the side the robot is moving to. It ends at normal speed, so it is easy to stop.
 func _dash(input: float, delta: float) -> void:
 	_dash_wait = maxf(0.0, _dash_wait - delta)
@@ -273,7 +277,7 @@ func _dash(input: float, delta: float) -> void:
 		_dash_direction = signf(input)
 		_last_copy_x = INF
 		Sfx.play("swing")
-	_dash_mark.value = 1.0 - _dash_wait / dash_delay
+	_dash_mark.value = get_dash_share()
 	if _dash_time_left <= 0.0:
 		return
 	_dash_time_left -= delta

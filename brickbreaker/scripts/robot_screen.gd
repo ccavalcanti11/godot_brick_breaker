@@ -6,6 +6,7 @@ extends Control
 
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
+const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const Controls = preload("res://scripts/controls.gd")
 
 ## The rows of the carried weapons, in the order of their places
@@ -34,8 +35,11 @@ func _ready() -> void:
 	_shown.merge(Items.selected)
 	_show_carried_weapons()
 	for slot in _rows:
-		_rows[slot].pressed.connect(_craft.bind(slot))
+		_rows[slot].pressed.connect(_on_row_pressed.bind(slot))
 		_rows[slot].focus_entered.connect(_select.bind(slot))
+	PhoneScreen.add_button(self, "<", Rect2(576, 54, 60, 52), func(): _change(_slot, -1))
+	PhoneScreen.add_button(self, ">", Rect2(576, 114, 60, 52), func(): _change(_slot, 1))
+	PhoneScreen.add_button(self, "OK", Rect2(576, 174, 60, 52), func(): _craft(_slot))
 	_refresh()
 	_rows["weapon"].grab_focus()
 
@@ -86,6 +90,11 @@ func _change(slot: String, step: int) -> void:
 		RobotParts.equip(slot, _shown[slot])
 	Sfx.play("block")
 	_refresh()
+
+## A finger can only choose a row by pressing it, so crafting has its own button there.
+func _on_row_pressed(slot: String) -> void:
+	if Controls.kind != Controls.TOUCH:
+		_craft(slot)
 
 func _craft(slot: String) -> void:
 	var done: bool

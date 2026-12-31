@@ -4,7 +4,8 @@ extends Node
 ## after preloading this file.
 ##
 ## Text on screen names an action in braces: Controls.fill("{launch_ball}: launch") gives
-## "SPACE: launch" on a keyboard, and the icon of the right button on a controller.
+## "SPACE: launch" on a keyboard, the icon of the right button on a controller, and the word on the
+## button of a touch screen (see touch_controls.gd).
 ## Nodes in the "hints" group get a call to refresh_hints() when the player changes device.
 
 ## Godot names buttons by where they are, as on an Xbox controller: A is always the bottom one.
@@ -12,17 +13,19 @@ const STICK_ICON := 26 # Places in the icon font. 24 and 25 are the triggers.
 const DPAD_ICON := 27
 
 ## `name` is what a keyboard player reads. The first button is the one shown on screen.
+## `touch` is the word on the button of a touch screen. The special's button lights up with
+## its own name, so the bar under the robot only says that it is ready.
 ## `keys` are only for actions that are not in the Input Map of the project settings.
 ## During a stage the D-pad is a cross of quick slots, and the HUD has the same shape (see
 ## quick_slots.gd): weapons to the sides, the repair above and the special ball below. The left and
 ## right arrow keys move the robot, so on the keyboard up and down swap weapons.
 const ACTIONS := {
-	"launch_ball": {"name": "SPACE", "buttons": [JOY_BUTTON_A]},
-	"player_hit": {"name": "F", "buttons": [JOY_BUTTON_X], "trigger": JOY_AXIS_TRIGGER_RIGHT},
-	"special_attack": {"name": "R", "buttons": [JOY_BUTTON_Y]},
-	"dash": {"name": "SHIFT", "keys": [KEY_SHIFT], "buttons": [JOY_BUTTON_B], "trigger": JOY_AXIS_TRIGGER_LEFT},
-	"use_ball": {"name": "Q", "keys": [KEY_Q], "buttons": [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_LEFT_SHOULDER]},
-	"use_repair": {"name": "E", "keys": [KEY_E], "buttons": [JOY_BUTTON_DPAD_UP, JOY_BUTTON_RIGHT_SHOULDER]},
+	"launch_ball": {"name": "SPACE", "touch": "LAUNCH", "buttons": [JOY_BUTTON_A]},
+	"player_hit": {"name": "F", "touch": "SWING", "buttons": [JOY_BUTTON_X], "trigger": JOY_AXIS_TRIGGER_RIGHT},
+	"special_attack": {"name": "R", "touch": "READY", "buttons": [JOY_BUTTON_Y]},
+	"dash": {"name": "SHIFT", "touch": "DASH", "keys": [KEY_SHIFT], "buttons": [JOY_BUTTON_B], "trigger": JOY_AXIS_TRIGGER_LEFT},
+	"use_ball": {"name": "Q", "touch": "its button", "keys": [KEY_Q], "buttons": [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_LEFT_SHOULDER]},
+	"use_repair": {"name": "E", "touch": "its button", "keys": [KEY_E], "buttons": [JOY_BUTTON_DPAD_UP, JOY_BUTTON_RIGHT_SHOULDER]},
 	"weapon_previous": {"name": "Down", "keys": [KEY_DOWN], "buttons": [JOY_BUTTON_DPAD_LEFT]},
 	"weapon_next": {"name": "Up", "keys": [KEY_UP], "buttons": [JOY_BUTTON_DPAD_RIGHT]},
 	"weapon_1": {"name": "1", "keys": [KEY_1, KEY_KP_1], "buttons": []},
@@ -31,7 +34,7 @@ const ACTIONS := {
 	"pause": {"name": "Esc", "buttons": [JOY_BUTTON_START]},
 }
 
-## Hints that are not one action: what the keyboard shows, and the icons on a controller
+## Hints that are not one action: what the keyboard shows, and the icons on a controller. A touch screen needs none.
 const OTHER_HINTS := {
 	"move": ["A / D or arrows", [STICK_ICON]],
 	"weapon_swap": ["Up / down", [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]],
@@ -43,6 +46,8 @@ const OTHER_HINTS := {
 const ICON_FONT := "res://assets/fonts/button_icons.fnt"
 const FIRST_ICON := 0xE000 # Each kind of controller has 32 places in the icon font
 const KINDS := ["xbox", "playstation", "nintendo"]
+const TOUCH := "touch"
+const PHONE_KEYS := [KEY_BACK, KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_VOLUMEMUTE] # Not a keyboard
 const VENDORS := {"1118": "xbox", "1356": "playstation", "1406": "nintendo"} # USB ids: 045e, 054c, 057e
 const NAMES := { # Android only tells the name. Looked up in this order.
 	"xbox": ["xbox"],
@@ -55,7 +60,7 @@ const STICK_OFF := 0.4
 const REPEAT_DELAY := 0.4 # Seconds a direction is held before it repeats
 const REPEAT_GAP := 0.12
 
-static var kind := "" # What the player is using: one of KINDS, or empty for the keyboard
+static var kind := "" # What the player is using: one of KINDS, TOUCH, or empty for the keyboard
 
 var _pads := {} # Kind of each connected controller, by device number
 var _device := -1 # The controller in use
@@ -65,7 +70,7 @@ var _repeat_wait := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # The pause menu needs it too
-	kind = ""
+	kind = _get_own_kind()
 	Input.ignore_joypad_on_unfocused_application = true
 	ThemeDB.get_project_theme().default_font.fallbacks = [load(ICON_FONT)] as Array[Font]
 	_create_actions()
@@ -76,6 +81,8 @@ func _ready() -> void:
 # --- Text on screen ---
 
 static func fill(text: String) -> String:
+	if kind == TOUCH:
+		return text.format(_get_touch_hints())
 	var hints := {"accept": "Enter", "cancel": "Esc"}
 	if kind != "":
 		hints["accept"] = _icon(_accept_button(kind))
@@ -86,6 +93,15 @@ static func fill(text: String) -> String:
 	for hint in OTHER_HINTS:
 		hints[hint] = OTHER_HINTS[hint][0] if kind == "" else "".join(OTHER_HINTS[hint][1].map(_icon))
 	return text.format(hints)
+
+static func _get_touch_hints() -> Dictionary:
+	var hints := {"accept": "OK", "cancel": "BACK"}
+	for action in ACTIONS:
+		if not hints.has(action):
+			hints[action] = ACTIONS[action].get("touch", "")
+	for hint in OTHER_HINTS:
+		hints[hint] = ""
+	return hints
 
 static func _icon(place: int) -> String:
 	return String.chr(FIRST_ICON + KINDS.find(kind) * 32 + place)
@@ -126,22 +142,33 @@ func remove_pad(device: int) -> void:
 	_pads.erase(device)
 	_update_menu_buttons()
 	if device == _device:
-		_use(-1)
+		_device = -1
+		_set_kind(_get_own_kind())
 		get_tree().call_group("stage", "pause")
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.pressed \
 			or event is InputEventJoypadMotion and absf(event.axis_value) > STICK_ON:
 		_use(event.device)
-	elif event is InputEventKey and event.pressed \
+	elif event is InputEventScreenTouch:
+		_device = -1
+		_set_kind(TOUCH)
+	elif event is InputEventKey and event.pressed and not event.keycode in PHONE_KEYS \
 			or event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION: # Not a touch
 		_use(-1)
 
 func _use(device: int) -> void:
 	_device = device
-	var new_kind: String = "" if device == -1 else _pads.get(device, "xbox")
+	_set_kind("" if device == -1 else _pads.get(device, "xbox"))
+
+## What the device itself has, without a controller
+func _get_own_kind() -> String:
+	return TOUCH if OS.has_feature("mobile") else ""
+
+func _set_kind(new_kind: String) -> void:
 	if new_kind != kind:
 		kind = new_kind
+		get_tree().set_group("touch_only", "visible", kind == TOUCH)
 		get_tree().call_group("hints", "refresh_hints")
 
 # --- Actions ---

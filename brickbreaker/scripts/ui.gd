@@ -3,6 +3,8 @@ extends CanvasLayer
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
+const PhoneScreen = preload("res://scripts/phone_screen.gd")
+const TouchControls = preload("res://scripts/touch_controls.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
@@ -11,8 +13,16 @@ const PROMPT_BOTTOM := 260.0 # Just above the ball on the robot
 
 const HeartTexture = preload("res://assets/sprites/heart.png")
 
+## Where the panels go with touch: all along the left edge, since the thumbs need the lower half
+const TOUCH_PLACES := {"LivesLabel": 8.0, "Hearts": 24.0, "WeaponLabel": 40.0, "LevelLabel": 56.0, "ExpBar": 70.0, "NoExpLabel": 68.0, "ScoreLabel": 82.0}
+const TOUCH_MARGIN := 8.0
+const TOUCH_MATERIALS_WIDTH := 104.0
+
 var _prompt := "" # With the names of actions, not of keys
+var _touch_prompt := ""
 var _ball_loaded := false
+var touch: Control # The buttons on a touch screen
+var _places := {} # Where the scene has each panel
 var _boss_fill: Tween
 
 @onready var score_label: Label = $ScoreLabel
@@ -30,12 +40,34 @@ var _boss_fill: Tween
 
 func _ready() -> void:
 	add_to_group("hints")
+	add_to_group("screen")
+	for panel in TOUCH_PLACES.keys() + ["Materials"]:
+		_places[panel] = get_node(panel).position
+	touch = TouchControls.new()
+	touch.game = get_parent()
+	add_child(touch)
+	fit_screen()
 	warning.finished.connect(refresh_hints)
 
 ## The player changed to another device, so the buttons on screen change too.
 func refresh_hints() -> void:
-	show_prompt(_prompt)
+	fit_screen()
+	show_prompt(_prompt, _touch_prompt)
 	update_items(_ball_loaded)
+
+## Phones have more room at the sides, and the panels make place for the thumbs.
+func fit_screen() -> void:
+	offset = PhoneScreen.get_offset()
+	var touching := Controls.kind == Controls.TOUCH
+	var area := PhoneScreen.get_area()
+	_quick_slots.visible = not touching # The buttons show the same
+	for panel in _places:
+		get_node(panel).position = _places[panel]
+	if not touching:
+		return
+	for panel in TOUCH_PLACES:
+		get_node(panel).position = Vector2(area.position.x + TOUCH_MARGIN, TOUCH_PLACES[panel])
+	_materials.position = Vector2(maxf(_places["Materials"].x, area.end.x - TOUCH_MATERIALS_WIDTH), TOUCH_PLACES["LivesLabel"])
 
 func update_score(score: int) -> void:
 	score_label.text = "Score: %s" % score
@@ -85,6 +117,10 @@ func update_items(ball_loaded := false) -> void:
 func hold_items() -> void:
 	_quick_slots.hold_items()
 
+## The chosen item of a slot, how many there are, and whether the player knows such items yet
+func get_item(slot: String) -> Array:
+	return _quick_slots._get_item(slot)
+
 func release_items() -> void:
 	_quick_slots.release_items()
 
@@ -125,9 +161,13 @@ func show_banner(text: String) -> void:
 	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.35) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-## `text` can name actions, such as "{launch_ball}" (see controls.gd).
-func show_prompt(text: String) -> void:
+## `text` can name actions, such as "{launch_ball}" (see controls.gd). With touch the buttons have names
+## of their own, so `touch_text` can be shorter.
+func show_prompt(text: String, touch_text := text) -> void:
 	_prompt = text
+	_touch_prompt = touch_text
+	if Controls.kind == Controls.TOUCH:
+		text = touch_text
 	prompt_label.text = Controls.fill(text)
 	prompt_label.visible = text != "" and not warning.visible # One thing at a time
 	prompt_label.size.y = 0.0 # As high as its lines

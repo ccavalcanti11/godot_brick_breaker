@@ -3,6 +3,7 @@ extends SceneTree
 ## Run from the brickbreaker folder:
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd            (rule checks)
 ##   godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  (bot plays stage 2)
+##   ... -- only touch  (one check by its name)
 ##   ... -- play 4 7 1 2  (the boss, with random seed 7, weapon 1 and armour 2)
 ##   ... -- play 4 7 1 2 head=1 defend clumsy  (other items, and how the bot plays)
 ##   ... -- play 4 7 1 2 skills=net,heart,legs:2  (the same with learned skills)
@@ -16,6 +17,7 @@ const MaterialBar = preload("res://scripts/material_bar.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
+const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const LevelMaker = preload("res://scripts/level_maker.gd")
 
 var failures := 0
@@ -35,7 +37,9 @@ func _initialize() -> void:
 	Skills.clear()
 	Items.clear()
 	_equip()
-	if args.size() >= 2 and args[0] == "play":
+	if args.size() == 2 and args[0] == "only": # One check by its name, such as: only touch
+		await call("_check_" + args[1])
+	elif args.size() >= 2 and args[0] == "play":
 		if args.size() >= 3:
 			seed(int(args[2]))
 		if args.size() >= 5:
@@ -125,6 +129,7 @@ func _initialize() -> void:
 		await _check_item_supply()
 		await _check_item_rows()
 		await _check_controllers()
+		await _check_touch()
 	_release_all()
 	print("FAILED: %d" % failures if failures else "ALL OK")
 	quit(1 if failures else 0)
@@ -2816,6 +2821,169 @@ func _check_controllers() -> void:
 	await frames(5)
 	check(current_scene.name == "LevelSelect", "after a moment it does")
 	controls.remove_pad(0)
+	Skills.clear()
+	Items.clear()
+	Inventory.clear()
+
+## A finger on the screen, at a place in the pixels of the stage
+func _finger(index: int, at: Vector2, pressed := true) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = root.get_final_transform() * (at + PhoneScreen.get_offset())
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	await frames(2)
+
+func _drag(index: int, at: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = root.get_final_transform() * (at + PhoneScreen.get_offset())
+	Input.parse_input_event(event)
+	await frames(2)
+
+func _tap_button(button: Button) -> void:
+	var at: Vector2 = button.get_global_rect().get_center() - PhoneScreen.get_offset()
+	for pressed in [true, false]:
+		await _finger(0, at, pressed)
+		var click := InputEventMouseButton.new() # Android turns the first finger into a mouse, a test has to do it
+		click.device = InputEvent.DEVICE_ID_EMULATION
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = root.get_final_transform() * (at + PhoneScreen.get_offset())
+		click.global_position = click.position
+		click.pressed = pressed
+		Input.parse_input_event(click)
+		await frames(2)
+
+func _check_touch() -> void:
+	var controls: Node = root.get_node("MenuNavigation").get_child(0)
+	var phone: Node = root.get_node("MenuNavigation").get_child(1)
+	var old_size := root.size
+	var old_aspect := root.content_scale_aspect
+	root.mode = Window.MODE_WINDOWED
+	phone.start()
+	Skills.ranks["dash"] = 1
+	_unlock_slots(2)
+	_carry_weapons([1, 2])
+	_carry("explosive", 1)
+	_carry("patch", 1)
+
+	# Every shape of screen has room for every button, off the field and not over each other
+	for shape in [["a phone", Vector2i(2400, 1080)], ["a short phone", Vector2i(1920, 1080)], ["a tablet", Vector2i(2560, 1600)], ["an old tablet", Vector2i(2048, 1536)]]:
+		root.size = shape[1]
+		await frames(3)
+		var stage := await open_stage(1)
+		await _finger(0, Vector2(320, 200))
+		await _finger(0, Vector2(320, 200), false)
+		var touch: Node = stage.ui.touch
+		var area := PhoneScreen.get_area()
+		var fits: bool = touch.visible and area.size.x >= 640.0 and stage.state == 0
+		var names: Array = touch._places.keys()
+		for button in names:
+			var at: Vector2 = touch.get_place(button)
+			var radius: float = touch._get_radius(button)
+			fits = fits and touch.is_shown(button) and area.encloses(Rect2(at, Vector2.ZERO).grow(radius)) and at.x - radius > touch.FIELD_RIGHT
+			for other in names:
+				fits = fits and (button == other or at.distance_to(touch.get_place(other)) >= radius + touch._get_radius(other) + 6.0)
+		check(fits, "%s has room for all touch buttons beside the field" % shape[0])
+		check(is_equal_approx(root.get_screen_transform().get_scale().x, floorf(root.get_screen_transform().get_scale().x)), "%s shows whole pixels" % shape[0])
+
+	root.size = Vector2i(2400, 1080)
+	await frames(3)
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	var touch: Node = game.ui.touch
+	check(Controls.kind == Controls.TOUCH and "LAUNCH" in game.ui.prompt_label.text and not "{" in game.ui.prompt_label.text, "with touch the prompt names the buttons on screen")
+	var swing: Vector2 = touch.get_place("swing")
+	await _finger(1, swing)
+	await _finger(1, swing, false)
+	check(game.state == 1 and player._cooldown_left == 0.0, "the big button launches first")
+	_hold_ball(game)
+	var pad: Rect2 = touch._pad
+	await _finger(0, pad.get_center() - Vector2(30, 0))
+	await frames(20)
+	check(player.velocity.x < -200.0, "a tap on the left arrow moves left")
+	await _finger(1, touch.get_place("dash"))
+	await _finger(1, touch.get_place("dash"), false)
+	check(player._dash_wait > 0.0, "a second finger dashes")
+	await _drag(0, pad.get_center() + Vector2(8, 0))
+	await frames(30)
+	check(player.velocity.x > 200.0, "sliding back turns around")
+	await _finger(1, swing)
+	check(player._cooldown_left > 0.0 and player.velocity.x > 200.0, "then the big button swings, while the robot moves")
+	await _finger(1, swing, false)
+	await _finger(0, pad.get_center(), false)
+	await frames(30)
+	check(player.velocity.x == 0.0, "lifting the thumb stops the robot")
+	await _finger(1, touch.get_place("ball"))
+	await _finger(1, touch.get_place("ball"), false)
+	check(game.loaded.get("id", "") == "explosive", "the ball button loads the ball")
+	player.hearts = 1
+	await _finger(1, touch.get_place("repair"))
+	await _finger(1, touch.get_place("repair"), false)
+	check(player.hearts == 2, "the repair button repairs")
+	var held: int = parts.in_hand
+	await frames(20)
+	await _finger(1, touch.get_place("swap"))
+	await _finger(1, touch.get_place("swap"), false)
+	check(parts.in_hand != held, "the swap button swaps")
+	game._charge = 1.0
+	await _finger(1, touch.get_place("special"))
+	await _finger(1, touch.get_place("special"), false)
+	check(game.special_active, "the special button starts the special")
+	await _finger(0, pad.get_center() + Vector2(30, 0))
+	await _finger(1, touch._pause.get_center())
+	check(paused and not Input.is_action_pressed("move_right"), "the pause button pauses, and nothing stays pressed")
+	await _finger(0, pad.get_center(), false)
+	await _finger(1, touch._pause.get_center(), false)
+	phone.go_back()
+	await frames(5)
+	check(not paused, "the phone's back button plays on")
+	phone.leave()
+	check(paused, "leaving the game for another app pauses it")
+	phone.go_back()
+	await frames(5)
+	await _press_key(KEY_CTRL)
+	check(not touch.visible and game.ui._quick_slots.visible, "a keyboard hides the touch buttons")
+
+	# Menus: choosing a row or a skill with a finger never spends anything
+	await _finger(0, Vector2(320, 200))
+	await _finger(0, Vector2(320, 200), false)
+	Inventory.clear()
+	Inventory.add("scrap", 500)
+	Inventory.add("crystal", 500)
+	Inventory.add("brass", 500)
+	Inventory.add("gold", 500)
+	change_scene_to_file("res://scenes/RobotScreen.tscn")
+	await frames(5)
+	check(current_scene.position == PhoneScreen.get_offset() and current_scene.position.x > 0.0, "menus sit in the middle of a long screen")
+	var fingers := current_scene.get_children().filter(func(node): return node.is_in_group("touch_only"))
+	await _tap_button(current_scene.get_node("Rows/ArmourButton"))
+	await _tap_button(fingers[1])
+	var scrap := Inventory.amount("scrap")
+	await _tap_button(current_scene.get_node("Rows/ArmourButton"))
+	check(_focused() == "ArmourButton" and current_scene._shown["armour"] == 1 and Inventory.amount("scrap") == scrap, "a tap chooses a row, and > looks at the next item")
+	await _tap_button(fingers[2])
+	check(parts.is_owned("armour", 1) and Inventory.amount("scrap") < scrap, "OK crafts it")
+	Skills.clear()
+	Skills.xp = 4000
+	change_scene_to_file("res://scenes/SkillScreen.tscn")
+	await frames(5)
+	fingers = current_scene.get_children().filter(func(node): return node.is_in_group("touch_only"))
+	await _tap_button(current_scene.get_node("Speed1"))
+	var skill: String = Skills.TREE["speed"][0]["id"]
+	check(_focused() == "Speed1" and Skills.rank(skill) == 0, "a tap only looks at a skill")
+	await _tap_button(fingers[0])
+	check(Skills.rank(skill) == 1, "OK learns it")
+	phone.go_back()
+	await frames(5)
+	check(current_scene.name != "SkillScreen", "the phone's back button leaves a menu")
+
+	root.size_changed.disconnect(phone.fit)
+	root.content_scale_aspect = old_aspect
+	root.size = old_size
+	PhoneScreen.screen_size = PhoneScreen.BASE
+	PhoneScreen.safe_area = Rect2(Vector2.ZERO, PhoneScreen.BASE)
+	await _press_key(KEY_CTRL)
 	Skills.clear()
 	Items.clear()
 	Inventory.clear()
