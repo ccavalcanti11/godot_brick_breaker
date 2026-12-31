@@ -1387,7 +1387,7 @@ func _check_crusher_pace() -> void:
 	for phase in 3:
 		seen.append(await _watch_crusher(phase))
 	check(seen[1]["speed"] > seen[0]["speed"] * 1.5 and seen[2]["speed"] > seen[1]["speed"] * 1.2, "the Crusher gets faster in each phase %s" % [seen])
-	check("S" not in seen[0]["attacks"] and "J" not in seen[1]["attacks"] and seen[1]["attacks"].length() >= 6, "it slams at least every 3.3 seconds in the second phase")
+	check("S" not in seen[0]["attacks"] and "J" not in seen[1]["attacks"] and seen[1]["attacks"].length() >= 7, "it slams at least every 3 seconds in the second phase (%d in 20 seconds)" % seen[1]["attacks"].length())
 	check(seen[2]["attacks"].begins_with("JSJSJS"), "and takes turns between junk and slams in the last one")
 
 func _check_slam() -> void:
