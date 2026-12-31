@@ -10,6 +10,7 @@ while playing.
 [style]: https://claude.ai/artifact/DcyQg6jVeR9KgHRmbPvpd3
 [bosses]: https://claude.ai/artifact/F1UfBR7jEVeRnmdscmz8sw
 [menus]: https://claude.ai/artifact/WU2o5XAspMYyLJBoKY1WRc
+[hype]: https://claude.ai/artifact/7mAYdYJMA7SCmB4qD9AwKZ
 
 ## How to use this file
 
@@ -78,6 +79,30 @@ If something is too hard, first give the player a better tool. Making the threat
 | **R8.** When the main ball is lost, the extra balls and the special end with it. | Decided |
 | **R9.** The Pierce special stays stronger than any weapon's power to go through bricks. | Decided |
 | **R10.** A parry is a bonus. No stage or boss may require one. | Decided |
+
+### Hype
+
+Carlos asked for this on 2026-12-31: a streak of good hits that raises a multiplier, and a ball that catches fire. These
+rules are the proposal, and **nothing of it is in the game yet**. The [hype meter guide][hype] has the pictures, the research,
+the skills and the test bot's results.
+
+| Rule | Status |
+|---|---|
+| **H1.** Each hit of the bat on the main ball builds hype: 1 point, 2 if it is well timed, and 3 if the hit before it was well timed too. Well timed means a parry, or a power hit released at the right moment. | Proposed |
+| **H2.** Hype has three levels: Warm from 3 points (x1.25), Hot from 7 (x1.5) and On fire from 12 (x2). | Proposed |
+| **H3.** A mistake costs one level: the ball touches the body, a boss attack costs a heart, or the Safety net saves the ball. Losing the ball clears the hype, and every stage starts without any. | Proposed |
+| **H4.** Hype never drops with time or after a missed swing, because the player has to wait for the ball. | Proposed |
+| **H5.** The multiplier fills the special bar faster and raises the score. | Proposed |
+| **H6.** Hype never gives EXP, materials or gold (G4), never hurts a boss more, and never speeds up the ball. | Proposed |
+| **H7.** On fire, the ball melts the frost of the first frosted brick it hits after each swing, but never a boss's. This would be an exception to B14. | Proposed |
+| **H8.** Skills give hype more uses. They never raise the multiplier (G12). | Proposed |
+| **H9.** Hype is a bonus. No stage or boss may require it. | Proposed |
+| **H10.** The ball is the meter. Its flame is drawn behind it, and its red colour, outline and rim never change (V2, V23). | Proposed |
+| **H11.** The flame's length shows the level, as well as its colour (V37). A new level also shows its multiplier as a number. | Proposed |
+| **H12.** The flame follows the ball's real path, has hard edges, breaks up at the tail and uses only the fire colours. It is never blue, which means Pierce, Freeze and frost. | Proposed |
+| **H13.** Three small flames beside the special bar repeat the level. They are hidden while there is no hype (A5). | Proposed |
+| **H14.** The hit sound rises with each point, and going up or down a level has its own sound. Hype never flashes, shakes or freezes the screen. | Proposed |
+| **H15.** A special ball keeps its own picture in front of the flame. During Pierce and Freeze the flame hides, and the level stays. | Proposed |
 
 ## 3. Bricks and materials
 
@@ -572,6 +597,7 @@ is built.
 
 1. **Make room for more worlds:** one list for all stage data.
 2. **Quiet moments:** a magnet pulse to bend the ball.
+3. **Hype:** the combo meter and the burning ball, rules H1 to H15, with a skill branch of its own.
 
 World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Its three stages,
 with ice, frost, plated cobalt and freezers, are in the game, and so are the Heated bat, the Thermal ball and the Cobalt
@@ -591,7 +617,8 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 Add new ones here, with what to do until Carlos answers.
 
-None at the moment.
+- Are the hype rules H1 to H15 right, and does everyone have the meter from the first stage, or is it a skill? Until Carlos
+  answers, build nothing of it. The guide recommends the first stage.
 
 ## Decision log
 
