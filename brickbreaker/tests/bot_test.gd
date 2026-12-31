@@ -84,6 +84,8 @@ func _initialize() -> void:
 		await _check_defence()
 		await _check_radar()
 		await _check_bombs()
+		await _check_frost()
+		await _check_world_2()
 		await _check_sliding_row()
 		await _check_last_bricks()
 		await _check_coins()
@@ -622,7 +624,7 @@ func _check_old_brass() -> void:
 
 ## Every brick fills its block, so the player sees where the ball bounces, and neighbours of a type look different.
 func _check_brick_blocks() -> void:
-	for stage in [1, 2, 3]:
+	for stage in [1, 2, 3, 5]:
 		var game := await open_stage(stage)
 		var holes := []
 		var repeats := 0
@@ -1269,6 +1271,102 @@ func _check_bombs() -> void:
 	check(_find_bricks(game, 500).any(func(brick): return brick.health == 1), "a bomb leaves a golden brick next to it nearly broken")
 	Inventory.clear()
 
+## Frost cracks from a swung ball, a blast or a special, and never from a ball the bat did not hit.
+func _check_frost() -> void:
+	var game := await open_stage(5)
+	await frames(2)
+	var frosted: Array = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted)
+	check(frosted.size() == 10, "stage 5 starts with frosted bricks (%d)" % frosted.size())
+	await tap("launch_ball")
+	var score: int = gm.current_score
+	while game.main_ball.direction.y < 0.0:
+		await physics_frame
+	check(frosted.all(func(brick): return brick.frosted) and gm.current_score == score, "the first launch meets frost and bounces off")
+	check(game._frost_explained, "and a hint says to swing")
+	var room: Node2D = game.level.get_node("Room")
+	check(room.z_index < game.player.z_index - 1, "the room is drawn behind the robot and its dash trail")
+	var ball := await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+	await tap("player_hit")
+	while game.swings == 0:
+		await physics_frame
+	check(ball.swung, "the bat makes it a swung ball")
+	await frames(60)
+	check(frosted.filter(func(brick): return is_instance_valid(brick) and brick.frosted).size() == 9 and gm.current_score == score + 50,
+			"a swung ball cracks one layer, which gives points but breaks nothing (%d)" % (gm.current_score - score))
+	await _strike_body(game)
+	check(game.main_ball == ball and not ball.swung, "a ball that strikes the body is not swung any more")
+
+	for weapon in 5: # Frost takes one hit from every weapon, also from those that go through the brick below
+		_equip()
+		_give_item("weapon", weapon)
+		game = await open_stage(5)
+		ball = await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+		await tap("player_hit")
+		while game.swings == 0 or not ball.is_physics_processing():
+			await physics_frame
+		var target: Node2D = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+		ball.global_position = target.global_position + Vector2(0, 24)
+		ball._set_direction(Vector2.UP)
+		await frames(8)
+		check(is_instance_valid(target) and not target.frosted and target.health == 1 and ball.direction.y > 0.0, "%s: frost stops the ball once" % parts.PARTS["weapon"][weapon]["name"])
+	_equip()
+	game = await open_stage(5)
+	ball = await place_ball(game, Vector2(320, 200), Vector2.UP)
+	ball.piercing = true
+	var before: int = game.level.bricks_left
+	await frames(30)
+	check(game.level.bricks_left <= before - 2 and ball.direction.y < 0.0, "the Pierce special goes through frost and brick")
+
+	game = await open_stage(5)
+	await tap("launch_ball")
+	game.main_ball.launched = false
+	var brick: Node2D = game.level.get_node("Bricks").get_children().filter(func(each): return each.frosted)[-1]
+	game.level.blast(brick.global_position, 10.0, 2)
+	check(not brick.frosted and brick.health == 1, "a blast cracks the frost first")
+	game._throw_rage_ball()
+	check(game.ball_container.get_child(-1).swung, "Rage balls crack frost too")
+	var all: Array = game.level.get_node("Bricks").get_children()
+	all.reverse()
+	for each in all.slice(3):
+		each.smash()
+	await frames(2)
+	check(game.level.bricks_left == 3 and all.slice(0, 3).all(func(each): return not each.frosted), "the last 3 bricks lose their frost")
+	Skills.clear()
+	Inventory.clear()
+
+## The way into World 2, and what it adds outside the stage
+func _check_world_2() -> void:
+	Inventory.stages_cleared = 3
+	change_scene_to_file("res://scenes/LevelSelect.tscn")
+	await frames(5)
+	check(not current_scene.get_node("Stages2").visible and not "ice" in Inventory.known_materials(), "World 2 and its ice stay hidden before the boss is beaten")
+	Inventory.stages_cleared = 4
+	change_scene_to_file("res://scenes/LevelSelect.tscn")
+	await frames(5)
+	check(current_scene.get_node("Stages2").visible and _focused() == "Level5Button" and "ice" in Inventory.known_materials(), "beating the boss opens stage 5")
+	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_S], ["Level3Button", "Level5Button", "WorkshopButton"])
+	Inventory.clear()
+	var game := await open_stage(4)
+	game._end_stage(true)
+	await frames(30)
+	var box := game.get_node("StageResult/Center/VBoxContainer")
+	check(box.get_node("Title").text == "BOSS DEFEATED!" and box.get_node("NextButton").visible and _focused() == "NextButton", "the boss's results lead on to World 2")
+	game.get_node("StageResult")._on_next_button_pressed()
+	await frames(5)
+	game = current_scene
+	check(gm.current_level == 5 and game.level.stage_name == "Cold start", "and the button starts stage 5")
+	await tap("launch_ball")
+	var ice := _find_bricks(game, 100).filter(func(brick): return brick.drop == "ice")
+	for brick in game.level.get_node("Bricks").get_children():
+		brick.smash()
+	await frames(3)
+	check(game.found.get("ice", 0) == ice.size() and Inventory.amount("ice") == ice.size() + 5, "every ice brick gives ice, and the chest adds 5 (%d)" % Inventory.amount("ice"))
+	await _open_chest(game)
+	check(game.get_node("StageResult/Center/VBoxContainer/Title").text == "STAGE CLEAR!" and not game.get_node("StageResult/Center/VBoxContainer/NextButton").visible, "stage 5 is the last one for now")
+	Skills.clear()
+	Items.clear()
+	Inventory.clear()
+
 func _check_sliding_row() -> void:
 	var game := await open_stage(3)
 	var row: Array = game.level._sliding_rows[0]["bricks"]
@@ -1300,7 +1398,7 @@ func _check_last_bricks() -> void:
 	Inventory.clear()
 
 func _check_coins() -> void:
-	for stage in [1, 2, 3, 4]:
+	for stage in [1, 2, 3, 4, 5]:
 		var game := await open_stage(stage)
 		var coins := _find_bricks(game, 200)
 		check(coins.size() == (2 if stage == 4 else 4), "stage %d starts with its coin blocks (%d)" % [stage, coins.size()])
@@ -1977,6 +2075,9 @@ func _play_stage(number: int) -> void:
 	game.player.junk_hit.connect(func(_at, parried):
 		smashed[int(parried)] += 1
 		junk_distance = randf_range(66.0, 105.0))
+	var frost := [0, 0] # Layers cracked, and balls that bounced off
+	game.level.frost_cracked.connect(func(_points, _at): frost[0] += 1)
+	game.level.frost_held.connect(func(_at): frost[1] += 1)
 	if number == 4:
 		game.level.boss.slammed.connect(func(_at):
 			dodge_after = randf_range(0.3, 0.9 if clumsy else 0.6)
@@ -2072,10 +2173,10 @@ func _play_stage(number: int) -> void:
 			Input.action_press("use_repair")
 		else:
 			Input.action_release("use_repair")
-		if game.state == 1 and number < 4:
+		if game.state == 1 and number != 4:
 			var health := 0 # How much is left to break, to measure how often something happens
 			for brick in game.level.get_node("Bricks").get_children():
-				health += maxi(brick.health, 0) if brick.breakable else 0
+				health += maxi(brick.health, 0) + int(brick.frosted) if brick.breakable else 0
 			quiet = 0.0 if health != last_health else quiet + 1.0 / 60.0
 			last_health = health
 			longest_quiet = maxf(longest_quiet, quiet)
@@ -2087,12 +2188,14 @@ func _play_stage(number: int) -> void:
 		await physics_frame
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
-		game.level.bricks_left if number < 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
+		game.level.bricks_left if number != 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
 	print("pace: %.0f%% of the time quiet for over 3s, longest %.0fs, last 3 bricks took %.0fs" % [
 		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time])
 	trips.sort()
 	print("ball back before the next swing was ready: %d of %d, a tenth of the trips under %.2fs, final speed %.0f" % [too_soon, arrivals, trips[trips.size() / 10] if trips else 0.0, game.main_ball.speed if is_instance_valid(game.main_ball) else 0.0])
 	print("weapon swaps %d, hits left on each %s" % [swaps, parts.loadout.map(func(key): return parts.get_weapon_uses(key))])
+	if frost[0] + frost[1] > 0:
+		print("frost cracked %d, held %d" % frost)
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

@@ -63,6 +63,7 @@ but still gives materials and its chest. A new stage needs an entry there.
 | 2 | 6450 | 3 | 4 | 80% |
 | 3 | 13050 | 4 | 6 | 93% |
 | Boss | 11800 | 5 | 9 (highest) | 97% |
+| 5 | 5200 | 6 | 9 (highest) | |
 
 The last column is the test bot playing 160 fights with `play 4 <seed> 1 1 defend clumsy` and a skill set that
 favours survival. At level 1 it wins 38%. This was measured before the Crusher had phases. See its section for
@@ -168,6 +169,13 @@ At 0 (coin blocks) every ball goes through, whatever hit it last. At -1 (the def
 | Crusher maul | goes through | goes through | goes through | 3 |
 | Pierce special, with any weapon | goes through | goes through | goes through | goes through |
 
+Ice bricks (`IceBrick`) give ice, and act like scrap bales: 1 hit, or straight through with a crafted weapon.
+
+Frost is a layer on a brick, not a brick of its own. A small letter in a stage's `layout` puts it there. It takes one
+whole hit from a ball the bat has hit, a blast or a Rage ball, and gives `FROST_POINTS` (50, in `scripts/brick.gd`).
+Any other ball bounces off. The last bricks of a stage lose their frost. A brick type can be frosted once its scene has
+a `frost_texture`, with the same number of drawings as its own picture. Scrap bales and crystal clusters have one.
+
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
 ## Boss: `scenes/Boss.tscn`
@@ -213,10 +221,11 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).
 
-## Stages: `scenes/levels/Level1.tscn` to `Level4.tscn`
+## Stages: `scenes/levels/Level1.tscn` to `Level5.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
-`B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `.` empty.
+`B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `I` ice, `.` empty.
+A small letter is the same brick under frost: `b` or `p`.
 A row that starts with `~` slides from side to side. A full row is 12 letters wide.
 `Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
 
@@ -227,6 +236,16 @@ A row that starts with `~` slides from side to side. A full row is 12 letters wi
 | `slide_speed` | 40 | Speed of the sliding rows |
 | `blast_delay` | 0.09 | Seconds between two bombs of a chain |
 | `last_bricks` | 3 | With this many left, they glow and every bat hit aims at one it can reach |
+
+Stage 5 is the first of World 2. Its `Room` is the picture behind the bricks, with a `z_index` below the robot's. The bot
+plays it with `play 5 <seed> <weapon> <armour> clumsy`, 40 games each:
+
+| Gear and skills | Clears | Median time |
+|---|---|---|
+| Starting bat, no armour | 17 of 40 | 36 s |
+| Spiked bat, scrap plating | 25 of 40 | 32 s |
+| The same, with the Safety net and Spare heart skills | 38 of 40 | 32 s |
+| Heavy hammer, brass plating | 38 of 40 | 26 s |
 
 The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 

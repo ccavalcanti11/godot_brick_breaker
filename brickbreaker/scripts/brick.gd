@@ -2,6 +2,10 @@ extends StaticBody2D
 ## One script for every brick type. Each brick scene sets its own values.
 
 signal destroyed(points: int, at: Vector2, color: Color, drop: String, count: int)
+signal frost_cracked(points: int, at: Vector2)
+signal frost_held(at: Vector2) # A ball that was not swung at bounced off
+
+const FROST_POINTS := 50
 
 @export var health := 1
 @export var points := 100
@@ -15,6 +19,13 @@ signal destroyed(points: int, at: Vector2, color: Color, drop: String, count: in
 @export var blast_damage := 0 # A bomb deals this to the bricks around it when it breaks
 @export var break_sound := "brick_break"
 @export var debris_color := Color("de5c82") # For bricks that give no material. The others break into pieces of it.
+
+## The same drawings with a layer of frost on top, one row each. Only a brick with this picture can be frosted.
+@export var frost_texture: Texture2D
+
+var frosted := false # A layer of frost takes the next hit, and only a swung ball or a blast cracks it
+
+var _bare_texture: Texture2D
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _cracks: Sprite2D = $Cracks
@@ -34,10 +45,43 @@ func set_drawing(index: int) -> void:
 	_sprite.frame_coords.y = index
 
 func can_be_pierced(power: int) -> bool:
-	return breakable and pierce_power >= 0 and power >= pierce_power
+	return breakable and not frosted and pierce_power >= 0 and power >= pierce_power
 
+## Covers the brick with frost. The level does this for a small letter in its layout.
+func freeze() -> void:
+	frosted = true
+	_bare_texture = _sprite.texture
+	_sprite.texture = frost_texture
+
+## Takes the frost off without a hit.
+func melt() -> void:
+	if frosted:
+		frosted = false
+		_sprite.texture = _bare_texture
+
+## A ball that was not swung at does nothing to frost.
+func resist() -> void:
+	Sfx.play("frost_block")
+	frost_held.emit(global_position)
+
+## Breaks the brick at once, with its frost.
+func smash() -> void:
+	if frosted:
+		_crack_frost()
+	hit(health)
+
+func _crack_frost() -> void:
+	melt()
+	Sfx.play("frost_crack")
+	frost_cracked.emit(FROST_POINTS, global_position)
+
+## Frost takes the whole hit, however strong it is.
 func hit(damage := 1) -> void:
 	if health <= 0:
+		return
+	if frosted:
+		_crack_frost()
+		_flash()
 		return
 	if not breakable:
 		Sfx.play("clank")

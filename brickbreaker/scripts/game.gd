@@ -15,13 +15,15 @@ const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
 const StageResultScene = preload("res://scenes/StageResult.tscn")
 
-## How the pieces of each material fly: scrap drops, shards shoot out, gears spin and coins jump up
+## How the pieces of each material fly: scrap drops, shards shoot out, ice splinters burst and drop, gears spin and coins jump up
 const DEBRIS := {
 	"scrap": {"texture": preload("res://assets/sprites/debris_scrap.png"), "speed": 90.0, "spread": 150.0, "gravity": 480.0, "spin": 200.0, "time": 0.5},
 	"crystal": {"texture": preload("res://assets/sprites/debris_crystal.png"), "speed": 150.0, "spread": 180.0, "gravity": 200.0, "spin": 0.0, "time": 0.35},
 	"brass": {"texture": preload("res://assets/sprites/debris_brass.png"), "speed": 110.0, "spread": 120.0, "gravity": 380.0, "spin": 720.0, "time": 0.6},
+	"ice": {"texture": preload("res://assets/sprites/debris_ice.png"), "speed": 140.0, "spread": 180.0, "gravity": 420.0, "spin": 0.0, "time": 0.4},
 	"gold": {"texture": preload("res://assets/sprites/debris_gold.png"), "speed": 140.0, "spread": 35.0, "gravity": 420.0, "spin": 0.0, "time": 0.55},
 }
+const FROST_COLOR := Color("dcfaff")
 const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 
 # Special bar, from 0 to 1
@@ -65,6 +67,7 @@ var _level_at_start := Skills.level()
 var _xp_gained := 0
 var _boss_share := 1.0 # Boss health already paid for with experience
 var _life_lost := false
+var _frost_explained := false # The hint shows once in a stage
 var _loot_in_air := {}
 var _loot_pieces_left := 0
 var _shake := 0.0
@@ -123,6 +126,8 @@ func _load_level(level_number: int) -> void:
 	level = load("res://scenes/levels/Level%s.tscn" % level_number).instantiate()
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
+	level.frost_cracked.connect(_on_frost_cracked)
+	level.frost_held.connect(_on_frost_held)
 	level.cleared.connect(_on_stage_won)
 	level.exploded.connect(_on_bomb_exploded)
 	level.blast_over.connect(_on_blast_over)
@@ -356,6 +361,20 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 		_points_popup = _spawn_popup(at, str(points), Color.WHITE)
 	if drop != "":
 		_pick_up(drop, at, count)
+
+func _on_frost_cracked(points: int, at: Vector2) -> void:
+	GameManager.add_score(points)
+	_gain_xp(points)
+	_spawn_debris(at, FROST_COLOR)
+	if level.blasting:
+		_blast_points += points
+	else:
+		_spawn_popup(at, str(points), FROST_COLOR)
+
+func _on_frost_held(at: Vector2) -> void:
+	if not _frost_explained:
+		_frost_explained = true
+		_spawn_popup(at + Vector2(0, 40), "FROZEN! SWING AT THE BALL", FROST_COLOR, 1.6)
 
 func _on_bomb_exploded(at: Vector2) -> void:
 	if not level.blasting: # Otherwise it belongs to a chain that has already started

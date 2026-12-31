@@ -1,8 +1,9 @@
 extends Node
 ## Keeps what has to survive a scene change: score, lives and current stage.
 
-const STAGE_COUNT := 4
+const STAGE_COUNT := 5
 const BOSS_STAGE := 4
+const WORLD_2_STAGE := preload("res://scripts/inventory.gd").WORLD_2_STAGE
 const STAGE_SELECT := "res://scenes/LevelSelect.tscn"
 
 var current_score := 0

@@ -17,10 +17,10 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	var has_next := won and GameManager.has_next_level()
 	if not won:
 		_title.text = "GAME OVER"
-	elif has_next:
-		_title.text = "STAGE CLEAR!"
-	else:
+	elif GameManager.current_level == GameManager.BOSS_STAGE:
 		_title.text = "BOSS DEFEATED!"
+	else:
+		_title.text = "STAGE CLEAR!"
 	_stats.text = "Score: %d   Time: %d:%02d\nSwing hits: %d (%d parries)" % [
 		GameManager.current_score, int(seconds) / 60, int(seconds) % 60, swings, parries]
 	_show_loot(_found, $Center/VBoxContainer/FoundTitle, found)
@@ -30,7 +30,10 @@ func show_result(won: bool, seconds: float, swings: int, parries: int, found: Di
 	$Center/VBoxContainer/WorkshopButton.text = "WORKSHOP: CRAFT SOMETHING NEW!" if RobotParts.can_craft_new() else "WORKSHOP"
 	_next.visible = has_next
 	$Center/VBoxContainer/SkillsButton.text = Skills.button_text()
-	_next.text = "FIGHT THE BOSS" if GameManager.current_level + 1 == GameManager.BOSS_STAGE else "NEXT STAGE"
+	match GameManager.current_level + 1:
+		GameManager.BOSS_STAGE: _next.text = "FIGHT THE BOSS"
+		GameManager.WORLD_2_STAGE: _next.text = "ENTER THE COOLING PLANT"
+		_: _next.text = "NEXT STAGE"
 	# A short wait, so a key still held from playing does not press a button
 	await get_tree().create_timer(0.4).timeout
 	_ready_to_leave = true
