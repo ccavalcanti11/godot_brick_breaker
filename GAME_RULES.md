@@ -83,6 +83,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **R12.** The right moment is the gold part at the top of the bar. A full bar empties and fills again, so holding on is not a safe way to a power hit. Letting go outside the gold is still a normal swing, and the robot moves freely while holding. | Guideline |
 | **R13.** A quick tap is a normal swing. A press hits at once when the ball or a boss attack is already coming into reach, so a parry stays exact. A hit can be both a parry and a power hit. | The tap is Decided, the rest is a Guideline |
 | **R14.** Like a parry, a power hit is a bonus. No stage or boss may require one. | Guideline |
+| **R15.** The robot's head and body face the way it moves, and keep facing that way when it stops. The bat stays in the same hand, and the robot never turns in the middle of a swing. | Decided |
 
 ### Hype
 
@@ -347,7 +348,7 @@ them. In one sentence: bright, outlined machines on a dark workshop wall, where 
 | **V6.** A colour keeps its meaning everywhere. See the list below. | Decided |
 | **V7.** One pixel in the drawing is one pixel on the 640×360 screen. Enlarge only by whole steps, and only portraits and loot. | Decided |
 | **V8.** Only flying pieces and small debris may turn. The robot, bricks and bosses use drawn poses. | Guideline |
-| **V9.** Light comes from the top left. | Decided |
+| **V9.** Light comes from the top left. The robot is the exception while it faces right, because its head and body are mirrored (R15). | Decided |
 | **V10.** Shadows lean towards violet and lights towards pink or gold. | Guideline |
 | **V11.** Anything that moves or can be hit has a 1-pixel outline in `#0c0810`. Scenery has none. | Decided |
 | **V12.** Build with groups of pixels. A lone pixel is a rivet, a glint or a spark. | Guideline |
@@ -630,6 +631,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The robot turns to face the way it moves, so its horn points there. The bat stays in the same hand (R15) |
 | 2026-12-31 | Go for the hype meter and the burning ball. The four hype skills come after a playtest |
 | 2026-12-31 | The hype rules H1 to H15 are approved, and every player has the meter from the first stage instead of unlocking it with a skill. Building it still needs a go |
 | 2026-12-31 | The launch button is gone. Holding the hit button fills a strength bar, and letting go at the right moment gives more power and speed, on every hit and also the launch (R3, R11 to R14) |

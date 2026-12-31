@@ -19,6 +19,13 @@ var mood := Mood.CALM:
 		mood = value
 		_eyes.frame = value
 
+## -1 is left, as in the sheets, and 1 is right. The arms and the weapon never change sides (rule R15).
+var facing := -1.0:
+	set(value):
+		facing = value
+		for layer in _layers.values():
+			layer.flip_h = value > 0.0
+
 var _time := 0.0
 var _coat_cracked := false # The cobalt plating without its frost has a row of its own, the last one
 
