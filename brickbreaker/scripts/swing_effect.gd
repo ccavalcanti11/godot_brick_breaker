@@ -54,6 +54,11 @@ func hit(ball_position: Vector2, hold: float, parried: bool) -> void:
 func is_playing() -> bool:
 	return _progress < 1.0
 
+## The middle of the weapon's head during a swing
+func get_head_position() -> Vector2:
+	var tip := _point(minf(_progress * HEAD_SPEED, 1.0), TIP)
+	return to_global(tip - tip.normalized() * 14.0 * _arm_scale)
+
 func _run(wait: float) -> void:
 	if _tween:
 		_tween.kill()
