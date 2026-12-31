@@ -82,7 +82,7 @@ If something is too hard, first give the player a better tool. Making the threat
 |---|---|
 | **B1.** A brick drops only its own material, in its own colour. It never drops a mix. | Decided |
 | **B2.** Each brick type has its own shape or pattern as well as its colour, for colour-blind players. | Decided |
-| **B3.** Coin blocks are placed in the layout from the start. Nothing appears at random. | Decided |
+| **B3.** Coin blocks are in the layout before the launch, always the same number, and none appear during a stage. Which marked spots they take changes each run (L5). | Decided |
 | **B4.** The Crusher's bricks stay broken. Later bosses may rebuild bricks to make the fight harder. | Decided |
 | **B5.** Every material has a use in the workshop when it is added. | Guideline |
 | **B6.** A new brick changes what the player does. More health alone is not a new brick. | Guideline |
@@ -118,9 +118,9 @@ redesigned stage.
 
 ### Layouts that change each run
 
-Carlos asked for this on 2026-12-31, because the stages felt stale. The rest of the rules are Claude's proposal for how to
-do it. Once approved, they apply to every new stage. [`LEVEL_GENERATION.md`](LEVEL_GENERATION.md) has the research behind
-them, the way to draw a blueprint, and examples. Not built yet.
+Carlos asked for this on 2026-12-31, because the stages felt stale, and approved these rules the same day. They apply to
+every new stage. [`LEVEL_GENERATION.md`](LEVEL_GENERATION.md) has the research behind them, the way to draw a blueprint,
+examples and the bot's results.
 
 - A **blueprint** is a stage's shape, drawn by hand, with marked places to fill.
 - A **recipe** is the stage's fixed count of each brick.
@@ -128,17 +128,17 @@ them, the way to draw a blueprint, and examples. Not built yet.
 | Rule | Status |
 |---|---|
 | **L1.** The bricks of a stage are placed at random in each run, but only inside a pattern drawn by hand. | Decided |
-| **L2.** Every stage has at least 3 blueprints. They differ in shape and in the ball's route, not only in their bricks, and their shapes belong to the stage's world (P6). | Proposed |
-| **L3.** The recipe is shuffled and never rolled. Every run of a stage has the same number of each ore, bomb and coin, so luck never changes the loot (B12). Only the common brick may vary, and the hits needed stay within 15% of the stage's normal. | Proposed |
-| **L4.** Ore lies in veins of at least 2 bricks. In a mirrored blueprint both halves match, except for a leftover bomb or coin. A lopsided one may be flipped. | Proposed |
-| **L5.** Bombs and coins only go to spots marked in the blueprint, and there are more spots than targets. | Proposed |
-| **L6.** The bricks that teach the stage's lesson are drawn in the blueprint and do not move: solids, plates, freezers, sliding rows, and which places have frost. S2 and S3 still apply. | Proposed |
-| **L7.** The layout is chosen before the launch and stays the same until the stage is won or lost, also after a lost ball. The next attempt gets a new one. | Proposed |
-| **L8.** The first attempt at a stage always uses one fixed layout, made to teach its lesson. | Proposed |
-| **L9.** A stage never uses the same blueprint twice in a row, and at least 25% of its cells differ from each of its last two layouts. | Proposed |
-| **L10.** Every layout is checked before it is shown: the recipe (L3) and the veins (L4) are right, the ball has a way up (S4), solids and height are within limits (S6, S8), every brick can be broken, each bomb touches at least 3 breakable bricks, and one chain of blasts reaches at most a third of the stage. If a check fails, it is made again. After 50 tries the game uses the fixed layout of L8. | Proposed |
-| **L11.** The bot plays each blueprint 80 times. Together they meet the stage's balance target, and none is more than 20 points away from the others' average. | Proposed |
-| **L12.** Boss stages keep a fixed layout. When longer sessions are built (S9), each wave is a blueprint of its stage with its own recipe. | Proposed |
+| **L2.** Every stage has at least 3 blueprints. They differ in shape and in the ball's route, not only in their bricks, and their shapes belong to the stage's world (P6). | Decided |
+| **L3.** The recipe is shuffled and never rolled. Every run of a stage has the same number of each ore, bomb and coin, so luck never changes the loot (B12). Only the common brick may vary, and the hits needed stay within 15% of the stage's normal. | Decided |
+| **L4.** Ore lies in veins of at least 2 bricks. In a mirrored blueprint both halves match, except around a leftover bomb or coin. A lopsided one may be flipped. Where frost already splits the ore, single bricks are fine. | Decided |
+| **L5.** Bombs and coins only go to spots marked in the blueprint, and there are more spots than targets. | Decided |
+| **L6.** The bricks that teach the stage's lesson are drawn in the blueprint and do not move: solids, plates, freezers, sliding rows, and which places have frost. S2 and S3 still apply. | Decided |
+| **L7.** The layout is chosen before the launch and stays the same until the stage is won or lost, also after a lost ball. The next attempt gets a new one. | Decided |
+| **L8.** The first attempt at a stage always uses one fixed layout, made to teach its lesson. | Decided |
+| **L9.** A stage never uses the same blueprint twice in a row, and at least 25% of its cells differ from each of its last two layouts. | Decided |
+| **L10.** Every layout is checked before it is shown: the recipe (L3) and the veins (L4) are right, the ball has a way up (S4), solids and height are within limits (S6, S8), every brick can be broken, each bomb touches at least 3 breakable bricks, and one chain of blasts reaches at most a third of the stage. If a check fails, it is made again. After 50 tries the game uses the fixed layout of L8. | Decided |
+| **L11.** The bot plays each blueprint 80 times. Together they meet the stage's balance target, and none is more than 20 points away from the others' average. | Decided |
+| **L12.** Boss stages keep a fixed layout. When longer sessions are built (S9), each wave is a blueprint of its stage with its own recipe. | Decided |
 
 ## 5. Progression
 
@@ -383,7 +383,7 @@ both tables before drawing or building anything for a new world, and put them in
 **3. The test.** Take away the colours and the name. If the part could move to another world without anyone
 noticing, it does not belong to this one yet. Change what it does first, and how it looks second.
 
-**4. The blueprints.** Once rules L2 to L12 are approved, draw at least 3 for each stage, and put pictures of a few finished
+**4. The blueprints.** Draw at least 3 for each stage (L2), and put pictures of a few finished
 layouts in the pull request.
 
 Older bricks may come back in a new world (P5), but the new world's own bricks and rule lead every one of its stages.
@@ -408,7 +408,7 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
 
 A new stage touches all of these today:
 
-- `scenes/levels/LevelN.tscn`
+- `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its `common` brick
 - `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
 - `CHESTS` in `inventory.gd`, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
 - `STAGE_INFO` in `level_select.gd`, and a button in `LevelSelect.tscn` (`Stages2` holds World 2)
@@ -449,8 +449,7 @@ Fix these when work reaches them. Do not copy them into new content.
 | Today | Rule |
 |---|---|
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V59 |
-| Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
-| Every stage has one fixed layout. This waits for the approval of L2 to L12 | L1 |
+| The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 
@@ -479,12 +478,7 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 ## Open questions for Carlos
 
-Add new ones here, with what to do until Carlos answers.
-
-- **Are L2 to L12 approved?** Until then, do not build them.
-- **May coins move between marked spots (L5)?** B3 says coins are placed from the start and nothing appears at random. With L5
-  they are still there from the start, and always the same number, but in other spots each run. Until Carlos answers, coins stay
-  where they are drawn.
+None at the moment. Add new ones here, with what to do until Carlos answers.
 
 ## Decision log
 
@@ -492,6 +486,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The rules for layouts that change each run are approved (L2 to L12), with a go to build them. Coins move between marked spots, which replaces the fixed coins of 2026-12-30 (B3) |
 | 2026-12-31 | Bricks are placed at random in each run, inside a pattern drawn by hand, because the stages felt stale (L1). This replaces the part of B11 that said a stage always looks the same |
 | 2026-12-31 | The Crusher maul was too strong in World 2, so it needs 2 hits to break cobalt through its steel plate (B17) |
 | 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |

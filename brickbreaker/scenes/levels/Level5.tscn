@@ -12,6 +12,33 @@ layout = "..IIICCIII..
 ..PII..IIP..
 .pp..CC..pp.
 .bb..bb..bb."
+blueprints = PackedStringArray("..#?####?#..
+..########..
+..##?..?##..
+..ff.??.ff..
+..ff.ff.ff..", "..########..
+..##?##?##..
+..########..
+..?......?..
+..fff..fff..
+..ff.??.ff..", "#####..#####
+#?##....##?#
+f#?#....#?#f
+.f#?....?#f.
+..ff....ff..
+?..f....f..?", "######......
+######?.....
+###?####....
+?.........?.
+...fffffff..
+.....fff..?.", "####....####
+#?##....##?#
+####.??.####
+.....??.....
+ff........ff
+fff......fff")
+recipe = {"P": 6, "B": 6, "C": 4}
+common = "I"
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 z_index = -3

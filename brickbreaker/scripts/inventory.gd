@@ -27,6 +27,7 @@ const CHESTS := {
 static var amounts := {}
 static var crafted := {} # "slot/index" of each crafted item ("weapon/1/2" is a second spiked bat), and the uses it has left (-1 = never breaks)
 static var stages_cleared := 0
+static var layouts := {} # The last two layouts of each stage, newest last, so the next one is different
 static var saving_enabled := true # The automatic checks turn this off to protect the player's progress
 
 static func amount(material: String) -> int:
@@ -62,6 +63,13 @@ static func open_chest(stage: int) -> Dictionary:
 	add_all(loot)
 	return loot
 
+## A stage teaches its lesson with the same layout until the first launch in it.
+static func has_played(stage: int) -> bool:
+	return layouts.has(stage) or stage <= stages_cleared
+
+static func remember_layout(stage: int, blueprint: int, layout: String) -> void:
+	layouts[stage] = (layouts.get(stage, []) + [{"blueprint": blueprint, "layout": layout}]).slice(-2)
+
 static func is_unlocked(stage: int) -> bool:
 	return stage <= stages_cleared + 1
 
@@ -69,6 +77,7 @@ static func clear() -> void:
 	amounts = {}
 	crafted = {}
 	stages_cleared = 0
+	layouts = {}
 
 static func save_progress() -> void:
 	if not saving_enabled:
@@ -78,6 +87,7 @@ static func save_progress() -> void:
 	file.set_value("progress", "amounts", amounts)
 	file.set_value("progress", "crafted", crafted)
 	file.set_value("progress", "stages_cleared", stages_cleared)
+	file.set_value("progress", "layouts", layouts)
 	file.save(SAVE_PATH)
 
 static func load_progress() -> void:
@@ -86,6 +96,7 @@ static func load_progress() -> void:
 		amounts = file.get_value("progress", "amounts", {})
 		crafted = file.get_value("progress", "crafted", {})
 		stages_cleared = file.get_value("progress", "stages_cleared", 0)
+		layouts = file.get_value("progress", "layouts", {})
 		_convert(file.get_value("progress", "version", 1))
 
 ## Brings what an older save holds up to date.

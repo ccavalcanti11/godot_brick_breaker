@@ -5,6 +5,7 @@ extends Node2D
 ##   K = cobalt, plated below   Z = freezer   . = empty
 ## A small letter is the same brick under frost, such as b for frosted scrap.
 ## A row that starts with ~ slides from side to side.
+## A stage with `blueprints` uses `layout` only the first time. After that level_maker.gd makes a new one for each run.
 
 ## `drop` is the material the brick gave, or empty if it gave none
 signal brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int)
@@ -37,6 +38,9 @@ const BRICKS := {
 
 @export var stage_name := ""
 @export_multiline var layout := ""
+@export_multiline var blueprints: PackedStringArray = [] # Shapes drawn by hand, with marks to fill
+@export var recipe := {} # How many bricks of each letter go into the marks, such as {"P": 8, "X": 3, "C": 4}
+@export var common := "B" # The brick that fills the rest
 @export var cell_size := Vector2(32, 16)
 @export var top := 56.0
 @export var max_ball_speed := 440.0 # Lower where the bricks are close to the robot

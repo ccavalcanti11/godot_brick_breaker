@@ -7,6 +7,7 @@ enum State { READY, PLAYING, ENDED, WAITING, CHEST }
 const Inventory = preload("res://scripts/inventory.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Items = preload("res://scripts/items.gd")
+const LevelMaker = preload("res://scripts/level_maker.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
@@ -67,6 +68,8 @@ const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 var state := State.READY
 var main_ball: CharacterBody2D
 var level: Node2D
+var _blueprint := -1 # The one this layout was made from, or -1 for the first layout of a stage
+var _layout_saved := false
 var stage_time := 0.0
 var swings := 0
 var parries := 0
@@ -147,8 +150,26 @@ func _exit_tree() -> void:
 	Skills.save_progress()
 	Inventory.save_progress() # Materials are kept however the stage ends
 
+## From the second try on, a stage gets a new layout. It stays until the stage is won or lost.
+func _vary_layout(stage: int) -> void:
+	if level.blueprints.is_empty() or not LevelMaker.varied or not Inventory.has_played(stage):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	var made := LevelMaker.make(level, Inventory.layouts.get(stage, []), rng)
+	if made:
+		level.layout = made["layout"]
+		_blueprint = made["blueprint"]
+
+func _remember_layout() -> void:
+	if not _layout_saved and level.blueprints:
+		_layout_saved = true
+		Inventory.remember_layout(GameManager.current_level, _blueprint, level.layout)
+		Inventory.save_progress()
+
 func _load_level(level_number: int) -> void:
 	level = load("res://scenes/levels/Level%s.tscn" % level_number).instantiate()
+	_vary_layout(level_number)
 	level_container.add_child(level)
 	level.brick_destroyed.connect(_on_brick_destroyed)
 	level.frost_cracked.connect(_on_frost_cracked)
@@ -226,6 +247,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("launch_ball"):
 			state = State.CHEST if chest else State.PLAYING
 			player.can_swing = true
+			_remember_layout()
 			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
 			ui.show_prompt("Hit the ball into the chest!" if chest else "")
 			if level.boss and not level.boss.has_arrived():
