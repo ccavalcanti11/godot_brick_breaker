@@ -112,6 +112,8 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle while moving |
 | `still_angle_spread` | 35 | The same while standing still: the middle of the bat goes straight up, the ends this far to the side |
+| `effort_face_time` | 0.25 | Seconds the robot's eyes still show effort after a swing or a dash |
+| `hurt_face_time` | 0.6 | Seconds the robot's eyes stay crossed after it loses a heart or a life |
 | `rage_scale` | 1.35 | Size of the robot's body during Rage |
 | `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
 | `rage_speed` | 1.15 | Movement speed multiplier during Rage |

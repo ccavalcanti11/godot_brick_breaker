@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_armour.png" id="6_armour"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_weapon.png" id="7_weapon"]
 [ext_resource type="Texture2D" path="res://assets/sprites/robot_back.png" id="8_back"]
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_eyes.png" id="9_eyes"]
 
 [node name="RobotVisual" type="Node2D"]
 script = ExtResource("1_script")
@@ -55,6 +56,12 @@ hframes = 4
 texture = ExtResource("5_head")
 offset = Vector2(0, -29)
 hframes = 3
+
+[node name="Eyes" type="Sprite2D" parent="Head"]
+position = Vector2(-6, -42)
+texture = ExtResource("9_eyes")
+centered = false
+hframes = 6
 
 [node name="Armour" type="Sprite2D" parent="."]
 texture = ExtResource("6_armour")

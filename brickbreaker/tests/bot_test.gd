@@ -66,6 +66,8 @@ func _initialize() -> void:
 		await _check_stage_clear()
 		await _check_chest_aim()
 		await _check_hearts()
+		await _check_eyes()
+		_check_eye_spots()
 		await _check_materials()
 		_check_old_brass()
 		await _check_brick_identity()
@@ -584,6 +586,77 @@ func _check_hearts() -> void:
 	check(game.player.hearts == 4, "brass plating gives 4 hearts")
 	_equip()
 	Inventory.clear()
+
+## The eyes show the robot's mood (rule V47)
+func _check_eyes() -> void:
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	var visual: Node2D = player.get_node("RobotVisual")
+	var eyes: Sprite2D = visual.get_node("Head/Eyes")
+	var mood := visual.Mood as Dictionary
+	check(eyes.frame == mood.CALM, "the eyes are calm at the start")
+	await _hold_ball(game)
+	await tap("player_hit")
+	check(eyes.frame == mood.EFFORT, "a swing shows effort")
+	while not visual.get_node("Arms").visible:
+		await physics_frame
+	await frames(5)
+	check(eyes.frame == mood.EFFORT, "and still does when the arms no longer cover the face")
+	await frames(30)
+	check(eyes.frame == mood.CALM, "and then the eyes are calm again")
+	player.take_hit()
+	await frames(2)
+	check(eyes.frame == mood.HURT, "a hit crosses the eyes")
+	await frames(60)
+	check(eyes.frame == mood.WORN_OUT, "the last heart looks worn out")
+	player.set_raging(true, 1.0)
+	await frames(2)
+	var tint := visual.modulate * eyes.modulate
+	check(eyes.frame == mood.RAGE and tint.is_equal_approx(Color.WHITE), "Rage lights the eyes in their own orange")
+	player.set_raging(false)
+	player.repair(1)
+	await frames(2)
+	check(eyes.frame == mood.CALM and eyes.modulate == Color.WHITE, "a repair calms them")
+	game._lose_life()
+	await frames(3)
+	check(eyes.frame == mood.HURT, "a lost life hurts")
+	await tap("launch_ball")
+	game._on_stage_won()
+	await frames(60)
+	check(eyes.frame == mood.WIN, "a cleared stage makes the robot happy")
+	game = await open_stage(1)
+	await tap("launch_ball")
+	gm.current_lives = 1
+	game._lose_life()
+	await frames(60)
+	check(game.player.get_node("RobotVisual/Head/Eyes").frame == mood.WORN_OUT, "a lost game leaves the robot worn out")
+	Inventory.clear() # The won stage gave its chest
+	Items.clear()
+
+## Every head has a dark screen behind every pair of eyes, and no armour covers it
+func _check_eye_spots() -> void:
+	var visual: Node2D = load("res://scenes/RobotVisual.tscn").instantiate()
+	var spots: Array = visual.EYE_SPOTS
+	check(spots.size() == parts.PARTS["head"].size(), "every head has a place for the eyes")
+	var sheets := {}
+	for part in ["Head", "Armour", "Head/Eyes"]:
+		sheets[part] = visual.get_node(part).texture.get_image()
+	var corner: Vector2 = visual.get_node("Head").offset - Vector2(32, 32)
+	var wrong := []
+	for head in spots.size():
+		for x in sheets["Head/Eyes"].get_width():
+			for y in sheets["Head/Eyes"].get_height():
+				if sheets["Head/Eyes"].get_pixel(x, y).a == 0.0:
+					continue
+				var at := Vector2i(spots[head] - corner) + Vector2i(x % 11, y)
+				var screen: Color = sheets["Head"].get_pixel(at.x + head * 64, at.y)
+				if screen.a == 0.0 or screen.get_luminance() > 0.2:
+					wrong.append("head %d" % head)
+				for armour in sheets["Armour"].get_width() / 64:
+					if sheets["Armour"].get_pixel(at.x + armour * 64, at.y).a > 0.0:
+						wrong.append("armour %d" % armour)
+	check(wrong.is_empty(), "the eyes are always on a dark screen that nothing covers %s" % [wrong])
+	visual.free()
 
 func _check_materials() -> void:
 	var game := await open_stage(3)

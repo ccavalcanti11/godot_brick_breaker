@@ -368,6 +368,7 @@ func _lose_life() -> void:
 	if state != State.PLAYING or _life_lost:
 		return
 	_life_lost = true # Both can happen in the same frame
+	player.show_hurt()
 	_clear_balls()
 	if level.boss:
 		level.boss.clear_junk()
@@ -701,6 +702,7 @@ func _on_stage_won() -> void:
 	ui.update_materials(_loot_in_air)
 	_cancel_special()
 	player.free_swings = true
+	player.won = true
 	state = State.WAITING
 	_clear_balls()
 	level.remove_bricks()
