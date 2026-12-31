@@ -56,6 +56,7 @@ const BODY_HEIGHT := 52.0
 var aim := 1.0 # -1 is up-left, 1 is up-right
 var raging := false
 var free_swings := false # Hitting the treasure chest does not wear the weapon
+var hit_pitch := 1.0 # Hype makes each hit sound higher
 var won := false # The stage is cleared, so the robot is happy
 var _still := true # Not moving, so the swing aims by where the ball meets the bat
 var locked := false # During the warning before a boss, when no button does anything
@@ -478,15 +479,19 @@ func _hit_balls_in_reach() -> void:
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried, _powered)
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried or _powered) if not ball.is_rage_ball else 0.0, parried)
 		if _powered:
-			Sfx.play("power_hit")
+			_play_hit("power_hit")
 		if parried or not _powered:
-			Sfx.play("parry" if parried else "swing_hit")
+			_play_hit("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried, _powered)
 	if _balls_hit.size() > hits_before: # Only a miss costs the full delay, so a fast ball can be returned
 		_cooldown_left = minf(_cooldown_left, _hit_cooldown * hit_recovery)
 	if hit_ball and not _swing_wore:
 		_swing_wore = true
 		_wear_weapon()
+
+## A streak rises in small steps, so the usual change in pitch would hide it.
+func _play_hit(sound: String) -> void:
+	Sfx.play(sound, 0.06 if hit_pitch == 1.0 else 0.005, hit_pitch)
 
 ## The bat protects the robot from the boss. This does not wear the weapon.
 func _hit_junk(junk: Node2D) -> void:

@@ -87,8 +87,8 @@ If something is too hard, first give the player a better tool. Making the threat
 ### Hype
 
 Carlos asked for this on 2026-12-31: a streak of good hits that raises a multiplier, and a ball that catches fire. Carlos
-approved these rules the same day, but **nothing of it is in the game yet**, and building it needs a go. The [hype meter guide][hype] has the pictures, the research,
-the skills and the test bot's results.
+approved these rules the same day. The meter and the burning ball are in the game. The skills are not (H8), since they wait for a
+playtest and a go. The [hype meter guide][hype] has the pictures, the research and the plan for the skills.
 
 | Rule | Status |
 |---|---|
@@ -125,7 +125,7 @@ the skills and the test bot's results.
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
 | **B12.** What a brick shows always drops. How many bricks of each ore a run has does change (B19, L3). | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
-| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. Once hype is built, a ball on fire melts frost too (H7). | Guideline |
+| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. A ball on fire from hype melts frost too (H7). | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. Copper takes 2 hits, and it is the only brick that frost holds on. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
 | **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a bomb. From below the ball bounces off. The Crusher maul and the explosive ball crack the plate. A cracked plate stops nothing, so the next hit breaks the brick, with any weapon. An upgraded explosive ball breaks it in one explosion. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul and the crack and upgrade of the explosive ball are Decided |
@@ -602,7 +602,7 @@ is built.
 
 1. **Make room for more worlds:** one list for all stage data.
 2. **Quiet moments:** a magnet pulse to bend the ball.
-3. **Hype skills:** the four skills and prices in the [hype meter guide][hype]. The meter itself is decided, see below.
+3. **Hype skills:** the four skills and prices in the [hype meter guide][hype]. The meter itself is in the game. The skills wait for Carlos's playtest of it.
 
 World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Its three stages,
 with ice, frost, plated cobalt and freezers, are in the game, and so are the Heated bat, the Thermal ball and the Cobalt
@@ -616,7 +616,6 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 - session lengths, with waves of bricks
 - bonuses for matching sets of robot parts
-- the hype meter and the burning ball, by rules H1 to H15
 - from the design document: the slow-motion zone, cosmetics, the map and checkpoints
 
 ## Open questions for Carlos
@@ -631,6 +630,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Go for the hype meter and the burning ball. The four hype skills come after a playtest |
 | 2026-12-31 | The hype rules H1 to H15 are approved, and every player has the meter from the first stage instead of unlocking it with a skill. Building it still needs a go |
 | 2026-12-31 | The launch button is gone. Holding the hit button fills a strength bar, and letting go at the right moment gives more power and speed, on every hit and also the launch (R3, R11 to R14) |
 | 2026-12-31 | Every ore changes in number from run to run, in the order of its value: common stays the most common, then medium, then rare. This replaces the fixed loot of L3 and B12 |

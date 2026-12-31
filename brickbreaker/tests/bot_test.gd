@@ -20,6 +20,7 @@ const Kit = preload("res://scripts/menu_kit.gd")
 const Card = preload("res://scripts/menu_card.gd")
 const GearArt = preload("res://scripts/gear_art.gd")
 const Inventory = preload("res://scripts/inventory.gd")
+const Hype = preload("res://scripts/hype.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
 const PhoneScreen = preload("res://scripts/phone_screen.gd")
@@ -78,6 +79,9 @@ func _initialize() -> void:
 		await _check_straight_swing()
 		await _check_side_contact()
 		await _check_parry()
+		await _check_hype()
+		await _check_hype_mistakes()
+		await _check_burning_ball()
 		await _check_special_bar_and_rage()
 		await _check_rage_robot()
 		await _check_special_ends_with_the_ball()
@@ -698,6 +702,151 @@ func _check_side_contact() -> void:
 			if is_instance_valid(ball) and ball.global_position.distance_to(player.global_position) < 70.0:
 				stuck = true
 	check(not stuck, "the ball never sticks to the side of the robot")
+
+## Hits with the bat raise the hype, and the multiplier fills the special bar and raises the score (rules H1 to H6).
+func _check_hype() -> void:
+	var hype := Hype.new()
+	for i in 3:
+		hype.add_hit(false)
+	check(hype.points == 3 and hype.level == 1 and hype.get_multiplier() == 1.25, "3 normal hits make the ball warm")
+	hype.clear()
+	for expected in [2, 5, 8, 11, 12]:
+		hype.add_hit(true)
+		check(hype.points == expected, "a streak of well-timed hits gives 2 points and then 3 (%d)" % hype.points)
+	check(hype.level == 3 and hype.get_multiplier() == 2.0, "five of them set it on fire")
+	hype.cool()
+	check(hype.level == 2 and hype.points == 7, "a mistake costs one level")
+	hype.add_hit(true)
+	check(hype.points == 9, "and ends the streak of well-timed hits")
+
+	var game := await open_stage(1)
+	var bar: Node2D = game.special_bar
+	var ball := await place_ball(game, Vector2(320, 200), Vector2.UP)
+	ball.launched = false
+	check(bar.hype == 0 and not game._flame.visible, "a stage starts without hype, and nothing shows it")
+	ball.speed = 300.0
+	for hit in [[false, false], [false, true], [true, false], [true, true]]: # Parried, powered
+		game._on_weapon_hit(ball, hit[0], hit[1])
+	check(game.hype.points == 1 + 2 + 3 + 3, "a parry and a power hit both count as well timed, and a hit that is both counts once (%d)" % game.hype.points)
+	check(ball.speed == 300.0, "hype does not speed up the ball")
+	var points: int = game.hype.points
+	game._throw_rage_ball()
+	game._on_weapon_hit(game.ball_container.get_child(-1), false, false)
+	check(game.hype.points == points, "Rage balls give no hype")
+	await frames(300)
+	check(game.hype.points == points and bar.hype == 2, "time takes no hype away")
+	game._charge = 0.0
+	game._add_charge(0.1)
+	check(is_equal_approx(game._charge, 0.15), "the special bar fills at the multiplier (%.3f)" % game._charge)
+	var score: int = gm.current_score
+	var xp: int = game._xp_gained
+	var scrap: int = Inventory.amount("scrap")
+	_find_bricks(game, 100)[0].hit()
+	check(gm.current_score == score + 150 and game._xp_gained == xp + 100 and Inventory.amount("scrap") == scrap + 1, "it raises the score, but not the EXP or the loot")
+	check(game.player.hit_pitch > 1.2, "the hit sounds higher")
+	Skills.clear()
+	Inventory.clear()
+
+## What costs hype, and what does not
+func _check_hype_mistakes() -> void:
+	var game := await open_stage(1)
+	var ball := await place_ball(game, Vector2(320, 200), Vector2.UP)
+	game.hype._set_points(12)
+	await _strike_body(game)
+	check(game.player.hearts == 1 and game.hype.level == 2, "the ball on the body costs one level, and the lost heart no other (%d)" % game.hype.level)
+	game.player._safe_time_left = 0.0
+	game.player.repair(1)
+	game.player.take_hit()
+	check(game.hype.level == 1, "a boss attack that costs a heart costs one level")
+	game.hype._set_points(12)
+	game.player.frost_coat = true
+	game.player._safe_time_left = 0.0
+	game.player.take_hit()
+	check(game.hype.level == 3, "but not when the frost coat takes it")
+	game._nets_left = 1
+	ball.global_position = Vector2(480, 352)
+	ball._set_direction(Vector2.DOWN)
+	await frames(15)
+	check(game._nets_left == 0 and game.hype.level == 2, "the Safety net costs one level")
+	await _hold_ball_far(game)
+	await tap("player_hit")
+	await frames(40)
+	check(game.hype.level == 2 and game.hype.points == 7, "a swing that misses costs nothing")
+	ball.launched = true
+	ball.global_position = Vector2(480, 352)
+	ball._set_direction(Vector2.DOWN)
+	await frames(15)
+	check(game.main_ball != ball and game.hype.points == 0 and game.special_bar.hype == 0, "a lost ball clears it")
+	game.hype._set_points(12)
+	await _beat_bricks(game)
+	check(game.hype.level == 0, "and so does the end of a stage")
+	Skills.clear()
+	Inventory.clear()
+	Items.clear()
+
+func _hold_ball_far(game: Node) -> void:
+	game.main_ball.launched = false
+	game.main_ball.global_position = Vector2(480, 100)
+	await frames(2)
+
+func _beat_bricks(game: Node) -> void:
+	await launch()
+	for brick in game.level.get_node("Bricks").get_children():
+		if brick.breakable:
+			brick.hit(brick.health)
+	await frames(30)
+
+## The flame grows with the level behind a ball that stays the same, and on fire it melts frost once for each swing.
+func _check_burning_ball() -> void:
+	var game := await open_stage(1)
+	var ball := await place_ball(game, Vector2(320, 200), Vector2.RIGHT)
+	var picture: Texture2D = ball._sprite.texture
+	var lengths := []
+	for points in [3, 7, 12]:
+		game.hype._set_points(points)
+		ball.global_position = Vector2(320, 230)
+		ball._set_direction(Vector2.UP)
+		game._flame._path.clear()
+		await frames(14)
+		lengths.append(game._flame.get_length())
+	check(lengths[0] > 5.0 and lengths[1] > lengths[0] * 1.3 and lengths[2] > lengths[1] * 1.3, "the flame is longer at each level %s" % [lengths])
+	check(ball._sprite.texture == picture and ball._sprite.modulate == Color.WHITE, "the ball itself stays the same")
+	check(game.ball_container.get_index() > game.level_container.get_index(), "and is drawn over the flame")
+	ball.piercing = true
+	await frames(2)
+	check(not game._flame.visible and game.hype.level == 3, "during Pierce the flame hides, and the level stays")
+	ball.piercing = false
+	ball.chill = 0.5
+	await frames(2)
+	check(not game._flame.visible, "during Freeze too")
+	ball.chill = 1.0
+	await frames(2)
+	check(game._flame.visible, "and then it comes back")
+	var bar: Node2D = game.special_bar
+	game.player.global_position.x = 320.0
+	check(bar.get_flames_start() < 0.0, "the small flames are left of the bar")
+	game.player.global_position.x = 151.0
+	check(bar.get_flames_start() > 0.0, "and right of it beside the left wall")
+
+	_equip() # The starting bat melts no frost by itself
+	for points in [0, 11]:
+		game = await open_stage(5)
+		game.hype._set_points(points)
+		ball = await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
+		await tap("player_hit")
+		while game.swings == 0 or not ball.is_physics_processing():
+			await physics_frame
+		var frosted: Array = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted and brick.position.y == 120.0)
+		check(ball.burning == (points > 0), "the ball burns only on fire")
+		for i in 2:
+			ball.bonus_damage = 0
+			ball.global_position = frosted[i].global_position + Vector2(0, 24)
+			ball._set_direction(Vector2.UP)
+			await frames(8)
+		check(not frosted[0].frosted and not frosted[1].frosted, "both bricks lose their frost")
+		check(frosted[0].health == (1 if points > 0 else 2) and frosted[1].health == 2, "on fire only the first is hit through its frost (%d and %d)" % [frosted[0].health, frosted[1].health])
+	Skills.clear()
+	Inventory.clear()
 
 func _check_special_bar_and_rage() -> void:
 	var game := await open_stage(1)
@@ -3424,6 +3573,7 @@ func _play_stage(number: int) -> void:
 	var wants_swing := true
 	var swing_distance := 92.0
 	var rages := 0
+	var hype_time := [0.0, 0.0, 0.0, 0.0] # Seconds at each level
 	var was_falling := false
 	var was_raging := false
 	var chest_frames := 0
@@ -3579,6 +3729,8 @@ func _play_stage(number: int) -> void:
 			longest_quiet = maxf(longest_quiet, quiet)
 			quiet_time += 1.0 / 60.0 if quiet > 3.0 else 0.0
 			last_bricks_time += 1.0 / 60.0 if game.level.bricks_left <= 3 else 0.0
+		if game.state == 1 and "hype" in game:
+			hype_time[game.hype.level] += 1.0 / 60.0
 		if game.special_active and not was_raging:
 			rages += 1
 		was_raging = game.special_active
@@ -3594,6 +3746,7 @@ func _play_stage(number: int) -> void:
 	if frost[0] + frost[1] > 0:
 		print("frost cracked %d, held %d" % frost)
 	print("power hits %d" % powers[0])
+	print("hype: seconds at each level %s" % [hype_time.map(func(seconds): return roundi(seconds))])
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

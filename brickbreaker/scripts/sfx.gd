@@ -19,6 +19,9 @@ const SOUNDS := {
 	"dash_ready": "res://assets/sounds/dash_ready.wav",
 	"power_ready": "res://assets/sounds/power_ready.wav",
 	"power_hit": "res://assets/sounds/power_hit.wav",
+	"hype_up": "res://assets/sounds/hype_up.wav",
+	"hype_fire": "res://assets/sounds/hype_fire.wav",
+	"hype_down": "res://assets/sounds/hype_down.wav",
 	"rage": "res://assets/sounds/rage.wav",
 	"ball_lost": "res://assets/sounds/ball_lost.wav",
 	"stage_clear": "res://assets/sounds/stage_clear.wav",
@@ -62,9 +65,9 @@ func refresh_volume() -> void:
 	for voice in _players:
 		voice.volume_db = effects_volume_db + Settings.get_volume_db()
 
-func play(sound: String, pitch_variation := 0.06) -> void:
+func play(sound: String, pitch_variation := 0.06, pitch := 1.0) -> void:
 	var voice := _players[_next]
 	_next = (_next + 1) % VOICES
 	voice.stream = _streams[sound]
-	voice.pitch_scale = randf_range(1.0 - pitch_variation, 1.0 + pitch_variation)
+	voice.pitch_scale = pitch * randf_range(1.0 - pitch_variation, 1.0 + pitch_variation)
 	voice.play()
