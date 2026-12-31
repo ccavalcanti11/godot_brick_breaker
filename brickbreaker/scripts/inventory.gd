@@ -3,10 +3,11 @@ extends RefCounted
 ## Everything is static, so any script can use it after preloading this file.
 
 const SAVE_PATH := "user://progress.cfg"
+const WORLD_2_STAGE := 5 # The first stage of World 2, which opens after the boss
 
 ## In the order of the frames in materials.png
-const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part"]
-const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw"}
+const MATERIALS := ["scrap", "crystal", "brass", "gold", "boss_part", "ice"]
+const NAMES := {"scrap": "Scrap", "crystal": "Crystal", "brass": "Brass", "gold": "Gold", "boss_part": "Crusher jaw", "ice": "Ice"}
 
 ## What the treasure chest of each stage holds, every time the stage is cleared
 const CHESTS := {
@@ -14,6 +15,7 @@ const CHESTS := {
 	2: {"gold": 40, "crystal": 5},
 	3: {"gold": 50, "brass": 3},
 	4: {"gold": 100, "boss_part": 1},
+	5: {"gold": 50, "ice": 5},
 }
 
 static var amounts := {}
@@ -23,6 +25,10 @@ static var saving_enabled := true # The automatic checks turn this off to protec
 
 static func amount(material: String) -> int:
 	return amounts.get(material, 0)
+
+## The materials to list in the menus. Ice stays a secret until its world is open.
+static func known_materials() -> Array:
+	return MATERIALS.filter(func(material): return material != "ice" or amount("ice") > 0 or is_unlocked(WORLD_2_STAGE))
 
 static func add(material: String, count: int) -> void:
 	amounts[material] = amount(material) + count

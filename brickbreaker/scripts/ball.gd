@@ -35,6 +35,7 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 
 var direction := Vector2.UP
 var launched := false
+var swung := false # The bat was the last part of the robot to touch it. Frost only cracks from such a ball.
 var is_rage_ball := false
 var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
@@ -67,6 +68,7 @@ func launch(dir: Vector2) -> void:
 ## Turns this ball into one of the extra balls thrown by the Rage attack.
 func make_rage_ball() -> void:
 	is_rage_ball = true
+	swung = true # The robot throws them with all its strength
 	speed = 300.0
 	speed_increment = 0.0
 	brick_speed_gain = 0.0
@@ -153,7 +155,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 	if (piercing or is_sniper()) and body.has_method("hit") and body.breakable:
 		add_collision_exception_with(body)
 		_idle_bounces = 0
-		body.hit(body.health)
+		_break_through(body)
 		if not is_sniper(): # A sniper shot ends at the first thing it cannot go through
 			_strike_special(body)
 		return
@@ -168,7 +170,9 @@ func _bounce(collision: KinematicCollision2D) -> void:
 
 	var new_direction := direction.bounce(collision.get_normal())
 	_idle_bounces += 1
-	if body.has_method("hit"):
+	if body.get("frosted") and not swung:
+		body.resist() # It counts as a bounce without progress
+	elif body.has_method("hit"):
 		if body.breakable:
 			_idle_bounces = 0
 			speed += brick_speed_gain * maxf(0.0, 1.0 - speed / max_speed)
@@ -184,6 +188,13 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		_idle_bounces = 0
 		new_direction = new_direction.rotated(deg_to_rad([-20.0, 20.0].pick_random()))
 	_set_direction(new_direction)
+
+## The treasure chest also counts as something to break, but only bricks have frost.
+func _break_through(body: Node2D) -> void:
+	if body.has_method("smash"):
+		body.smash()
+	else:
+		body.hit(body.health)
 
 ## Where the ball will be when it falls to a height, or null if something is in the way.
 func predict_landing(height: float) -> Variant:
@@ -222,6 +233,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	var offset := clampf((global_position.x - robot.global_position.x) / robot.get_width(), -1.0, 1.0)
 	var push := clampf(robot.velocity.x / robot.max_speed, -1.0, 1.0) # A dash is faster than that
 	_idle_bounces = 0
+	swung = false
 	swing_damage = 1
 	boss_damage = 1
 	brick_power = 0
@@ -233,6 +245,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 
 ## Called by the robot when its swing connects.
 func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
+	swung = true
 	if parried:
 		bonus_damage = RobotParts.get_stat("parry_damage")
 		_update_color()

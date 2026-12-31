@@ -5,6 +5,7 @@ const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
 const Skills = preload("res://scripts/skills.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
+const WORLD_2_MATERIALS := ["ice"]
 const HEART_SIZE := Vector2(9, 8)
 
 const HeartTexture = preload("res://assets/sprites/heart.png")
@@ -58,7 +59,7 @@ func update_hearts(hearts: int, max_hearts: int) -> void:
 ## `in_air` is loot that already counts but is still flying to the counter.
 func update_materials(in_air := {}) -> void:
 	var texts := {}
-	for material in PLAY_MATERIALS + in_air.keys():
+	for material in PLAY_MATERIALS + (WORLD_2_MATERIALS if GameManager.current_level >= GameManager.WORLD_2_STAGE else []) + in_air.keys():
 		texts[material] = Inventory.amount(material) - in_air.get(material, 0)
 	_materials.show_texts(texts)
 

@@ -71,6 +71,30 @@ layout_mode = 2
 custom_minimum_size = Vector2(100, 56)
 layout_mode = 2
 
+[node name="Title2" type="Label" parent="."]
+visible = false
+layout_mode = 0
+offset_top = 138.0
+offset_right = 640.0
+offset_bottom = 162.0
+theme_override_font_sizes/font_size = 24
+text = "LEVEL 2: COOLING PLANT"
+horizontal_alignment = 1
+
+[node name="Stages2" type="HBoxContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 95.0
+offset_top = 171.0
+offset_right = 545.0
+offset_bottom = 227.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Level5Button" type="Button" parent="Stages2"]
+custom_minimum_size = Vector2(100, 56)
+layout_mode = 2
+
 [node name="Info" type="Label" parent="."]
 layout_mode = 0
 offset_top = 186.0

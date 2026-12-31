@@ -22,7 +22,7 @@ func show_texts(texts: Dictionary) -> void:
 		if texts.has(material):
 			_add(material, str(texts[material]))
 
-func show_owned(materials: Array = Inventory.MATERIALS) -> void:
+func show_owned(materials: Array = Inventory.known_materials()) -> void:
 	var texts := {}
 	for material in materials:
 		texts[material] = Inventory.amount(material)

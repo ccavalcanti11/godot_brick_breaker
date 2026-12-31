@@ -16,7 +16,7 @@ const BOSS_XP := 100 # Experience for each point of damage to the boss. A brick 
 ## Each stage gives experience until the robot reaches this level, and then none. So replaying
 ## a stage always helps with the next ones, but only the hardest stages make the robot its strongest.
 ## The first time through, the player is below every one of these. A new stage needs an entry here.
-const STAGE_MAX_LEVELS := {1: 3, 2: 4, 3: 6, 4: MAX_LEVEL}
+const STAGE_MAX_LEVELS := {1: 3, 2: 4, 3: 6, 4: MAX_LEVEL, 5: MAX_LEVEL}
 
 ## Each branch goes from top to bottom, and a skill opens once the one above it has a rank.
 ## Every rank costs `cost` points. `add` is added to a stat and `scale` multiplies it, once per rank.

@@ -1,11 +1,14 @@
 extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
-##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   . = empty
+##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   I = ice   . = empty
+## A small letter is the same brick under frost, such as b for frosted scrap.
 ## A row that starts with ~ slides from side to side.
 
 ## `drop` is the material the brick gave, or empty if it gave none
 signal brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int)
+signal frost_cracked(points: int, at: Vector2)
+signal frost_held(at: Vector2) # A ball that was not swung at bounced off frost
 signal cleared
 signal exploded(at: Vector2)
 signal blast_over(at: Vector2) # Every brick in reach has been hit
@@ -22,6 +25,7 @@ const BRICKS := {
 	"X": preload("res://scenes/BombBrick.tscn"),
 	"C": preload("res://scenes/CoinBrick.tscn"),
 	"S": preload("res://scenes/SolidBrick.tscn"),
+	"I": preload("res://scenes/IceBrick.tscn"),
 }
 
 @export var stage_name := ""
@@ -56,14 +60,17 @@ func _ready() -> void:
 		for column in line.length():
 			var x := center_x + (column - (line.length() - 1) / 2.0) * cell_size.x
 			var at := Vector2(x, top + row * cell_size.y)
-			if BRICKS.has(line[column]):
-				var brick := _add_brick(BRICKS[line[column]], at)
+			var letter := line[column].to_upper()
+			if BRICKS.has(letter):
+				var brick := _add_brick(BRICKS[letter], at)
+				if letter != line[column]:
+					brick.freeze()
 				var options := range(brick.count_drawings()).filter(func(index): # Not the drawing of the brick to the left or above
-					var drawing := [line[column], index]
+					var drawing := [letter, index]
 					return drawings.get(Vector2i(column - 1, row)) != drawing and drawings.get(Vector2i(column, row - 1)) != drawing)
 				var chosen: int = options[rng.randi() % options.size()] if options else 0
 				brick.set_drawing(chosen)
-				drawings[Vector2i(column, row)] = [line[column], chosen]
+				drawings[Vector2i(column, row)] = [letter, chosen]
 				if slides:
 					sliding.append(brick)
 		if slides:
@@ -91,6 +98,8 @@ func _add_brick(scene: PackedScene, at: Vector2) -> Node2D:
 	if brick.breakable:
 		bricks_left += 1
 		brick.destroyed.connect(_on_brick_destroyed)
+		brick.frost_cracked.connect(frost_cracked.emit)
+		brick.frost_held.connect(frost_held.emit)
 	if brick.blast_damage > 0:
 		brick.destroyed.connect(func(_points, place, _color, _drop, _count): _explode(place, brick.blast_damage))
 	return brick
@@ -150,6 +159,7 @@ func _show_last_bricks() -> void:
 	last_bricks_reached.emit()
 	for brick in $Bricks.get_children():
 		if brick.breakable and brick.health > 0:
+			brick.melt() # Nothing protects the last bricks (rule S7)
 			var glow := brick.create_tween().set_loops()
 			glow.tween_property(brick, "modulate", Color(1.9, 1.9, 1.9), 0.3)
 			glow.tween_property(brick, "modulate", Color.WHITE, 0.3)
