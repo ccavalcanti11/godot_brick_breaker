@@ -95,10 +95,10 @@ If something is too hard, first give the player a better tool. Making the threat
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
 | **B12.** What a brick shows always drops. A rare material comes from fewer bricks and higher prices, not from luck. | Decided |
 | **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
-| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts all frost around its first hit. | Guideline |
+| **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
-| **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a blast. From below the ball bounces off. Only the Crusher maul gets through, in 2 hits: the first cracks the plate, and the second breaks the brick. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul are Decided |
+| **B17.** Cobalt has a steel plate below. It breaks in 1 hit from above or the side, or from a bomb. From below the ball bounces off. The Crusher maul and the explosive ball crack the plate. A cracked plate stops nothing, so the next hit breaks the brick, with any weapon. An upgraded explosive ball breaks it in one explosion. Pierce and the sniper ball go through at once. | Guideline, but the 2 hits of the maul and the crack and upgrade of the explosive ball are Decided |
 | **B18.** A freezer takes 2 hits and gives 3 ice. Every 6 seconds it glows for 1 second, and then puts the frost back on the scrap and crystal bricks that touch it. It never brings back a brick, and its frost gives no points. | Guideline |
 
 ## 4. Stages
@@ -173,6 +173,8 @@ examples and the bot's results.
 | **G15.** No item is a locked door. A skilled player can pass every stage without it. | Guideline |
 | **G16.** A worn-out weapon is kept, and repairing it costs less than a new one. | Guideline |
 | **G17.** Consumables are cheap, have a small carry limit, and never cost a world's rarest material. | Guideline |
+| **G21.** Special balls start out weak, and the skill tree makes them stronger. | Decided |
+| **G22.** Each special ball has one skill of 1 point, in a branch where no skill needs another. An upgrade makes the ball better at its own job, instead of only adding damage. The upgraded ball has a + in its name. | Guideline |
 
 ## 6. Bosses
 
@@ -555,6 +557,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Special balls start weaker, and their full strength is part of the skill tree (G21). The explosive ball cracks cobalt, and breaks it in one explosion once upgraded (B17) |
 | 2026-12-31 | A new material tells the player which weapon it unlocks, because the way weapons are unlocked was confusing (G19) |
 | 2026-12-31 | Go for the Android version, so Carlos can play on a phone while away from the laptop (A9) |
 | 2026-12-31 | The Crusher slides over the robot before it slams, and its body shows the damage in each phase (X31, X40) |

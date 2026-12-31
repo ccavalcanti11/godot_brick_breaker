@@ -1774,7 +1774,22 @@ func _check_ice_gear() -> void:
 	while not ball.item.is_empty():
 		await physics_frame
 	await frames(1)
-	check(near.size() == 4 and near.all(func(brick): return not brick.frosted) and game.level.bricks_left == before, "it melts the frost around its first hit and breaks nothing (%d)" % near.size())
+	var close: Array = near.filter(func(brick): return brick.position.distance_to(target.position) <= 34.0)
+	check(close.size() < near.size() and close.all(func(brick): return not brick.frosted) and near.all(func(brick): return brick.frosted or brick in close), "a Thermal ball melts only the frost close by (%d)" % close.size())
+	Skills.ranks = {"thermal_ball": 1}
+	_carry("thermal", 1)
+	game = await open_stage(5)
+	ball = await _shoot(game)
+	bricks = game.level.get_node("Bricks").get_children()
+	target = bricks.filter(func(brick): return brick.frosted and brick.drop == "scrap")[0]
+	near = bricks.filter(func(brick): return brick.frosted and brick.position.distance_to(target.position) <= 80.0)
+	before = game.level.bricks_left
+	ball.global_position = target.global_position + Vector2(0, 24)
+	ball._set_direction(Vector2.UP)
+	while not ball.item.is_empty():
+		await physics_frame
+	await frames(1)
+	check(near.size() == 4 and near.all(func(brick): return not brick.frosted) and game.level.bricks_left == before, "upgraded, it melts more frost around its first hit and breaks nothing (%d)" % near.size())
 	check(bricks.filter(func(brick): return brick.frosted).size() == 6, "frost further away stays")
 	check(game.level.get_children().any(func(node): return node.get_script() == game.HeatWave), "a heat wave shows how far it reaches")
 	await frames(35)
@@ -1809,7 +1824,29 @@ func _check_plates() -> void:
 	check(not is_instance_valid(brick), "and so does one from above")
 	brick = plates.call(game)[0]
 	game.level.blast(brick.global_position, 10.0, 2)
-	check(brick.health <= 0, "a blast breaks it")
+	check(brick.health <= 0, "a strong blast breaks it")
+	for rank in 2: # The explosive ball, from below
+		Skills.ranks = {"explosive_ball": rank}
+		_carry("explosive", 1)
+		game = await open_stage(6)
+		var bomb := await _shoot(game)
+		brick = plates.call(game)[0]
+		for each in game.level.get_node("Bricks").get_children():
+			if each.position.y > brick.position.y:
+				each.free()
+		bomb.global_position = brick.global_position + Vector2(0, 24)
+		bomb._set_direction(Vector2.UP)
+		while not bomb.item.is_empty():
+			await physics_frame
+		await frames(1)
+		if rank == 0:
+			check(is_instance_valid(brick) and brick.plate_cracked_open and brick.health == 1, "an explosive ball only cracks the plate")
+			await _send_ball(game, brick, Vector2(0, 24))
+			check(not is_instance_valid(brick), "and then any ball breaks the brick from below")
+		else:
+			check(not is_instance_valid(brick), "an upgraded one breaks cobalt in one explosion")
+	Skills.clear()
+	Items.clear()
 	var ball_after_crack: Node2D
 	for power in [1, 2]:
 		game = await open_stage(6)
@@ -1824,11 +1861,7 @@ func _check_plates() -> void:
 	ball_after_crack = await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
 	ball_after_crack.brick_power = 1
 	await frames(8)
-	check(is_instance_valid(brick), "a cracked plate still stops the other weapons")
-	ball_after_crack = await place_ball(game, brick.global_position + Vector2(0, 24), Vector2.UP)
-	ball_after_crack.brick_power = 2
-	await frames(8)
-	check(not is_instance_valid(brick), "and the maul's second hit breaks the brick")
+	check(not is_instance_valid(brick) and ball_after_crack.direction.y > 0.0, "a cracked plate stops nothing, so any next hit breaks the brick")
 	game = await open_stage(6)
 	var last: Array = plates.call(game).slice(0, 3)
 	for each in game.level.get_node("Bricks").get_children():
@@ -1940,6 +1973,15 @@ func _check_snake() -> void:
 	_strike_snake(game, boss.pieces[2])
 	check(not boss.pieces[2].frosted and boss.health == boss.max_health - 2, "the Heated bat melts it and hurts the snake at once")
 	ball.melts_frost = false
+	for rank in 2: # Thermal balls, on two icy pieces
+		Skills.ranks = {"thermal_ball": rank}
+		for each in boss.pieces:
+			each.frosted = true
+		ball.item = Items.improve(Items.ITEMS["ball"][3])
+		boss._melt_or_break(boss.pieces[3], ball)
+		check(boss.pieces.filter(func(each): return each.frosted).size() == [boss.pieces.size() - 1, 0][rank], "a Thermal ball melts the piece it hits, and an upgraded one the whole snake")
+	ball.item = {}
+	Skills.clear()
 	# One swing, two strong hits
 	ball.boss_damage = 6
 	ball.boss_hits = 0
@@ -2272,7 +2314,11 @@ func _check_skill_points() -> void:
 			while Skills.learn(branch, index):
 				pass
 	check(Skills.free_points() == 0 and cost > Skills.MAX_POINTS, "the points do not pay for the whole tree (%d of %d)" % [Skills.MAX_POINTS, cost])
+	check(Skills.is_open("balls", 2) and Skills.rank("thermal_ball") == 0 and not Skills.can_learn("balls", 3), "every ball skill is open from the start, but the Thermal ball waits for World 2")
 	Skills.reset()
+	check(Skills.can_learn("balls", 2) and not Skills.can_learn("balls", 3), "so a ball can be learned without the ones above it")
+	Inventory.stages_cleared = 4
+	check(Skills.can_learn("balls", 3), "and the Thermal ball once the player can find ice")
 	check(Skills.free_points() == Skills.MAX_POINTS and Skills.ranks.is_empty(), "a reset gives every point back")
 	Skills.clear()
 	Inventory.clear()
@@ -2418,11 +2464,12 @@ func _check_skill_screen() -> void:
 	check(current_scene.name == "SkillScreen", "Enter opens the skill tree")
 	await _press_key(KEY_ENTER)
 	check(Skills.rank("net") == 1 and Skills.free_points() == 2, "Enter learns the highlighted skill")
+	check(current_scene.get_node("Balls3").visible and not current_scene.get_node("Balls4").visible, "the Thermal ball stays a secret in World 1")
 	await _press_key(KEY_ENTER)
 	check(Skills.free_points() == 2, "a finished skill takes no more points")
-	await _check_keys("skill tree", [KEY_D, KEY_S, KEY_S, KEY_D, KEY_S, KEY_W], ["Speed1", "Speed2", "Speed3", "Abilities3", "ResetButton", "Speed3"])
+	await _check_keys("skill tree", [KEY_D, KEY_S, KEY_S, KEY_D, KEY_S, KEY_W], ["Speed1", "Speed2", "Speed3", "Abilities3", "ResetButton", "Abilities3"])
 	await _press_key(KEY_ENTER)
-	check(Skills.rank("dash") == 0, "a locked skill cannot be learned")
+	check(Skills.rank("parry") == 0, "a locked skill cannot be learned")
 	await _press_key(KEY_S)
 	await _press_key(KEY_ENTER)
 	check(Skills.free_points() == 3, "the reset button gives the points back")
@@ -2512,43 +2559,67 @@ func _check_blast_picture() -> void:
 
 func _check_special_balls() -> void:
 	# Explosive: one blast, with nothing special about the ball after it
-	_carry("explosive", 1)
-	var game := await open_stage(1)
-	var ball := await _shoot(game)
-	ball.global_position = Vector2(304, 160)
-	ball._set_direction(Vector2.UP)
-	var before: int = game.level.bricks_left
-	while not ball.item.is_empty():
-		await physics_frame
-	await frames(2)
-	var broken: int = before - game.level.bricks_left
-	check(broken >= 7 and broken <= 12, "the explosive ball breaks many bricks at once (%d)" % broken)
+	var game: Node
+	var ball: Node2D
+	var before: int
+	var broken := []
+	for rank in 2:
+		Skills.ranks = {"explosive_ball": rank}
+		_carry("explosive", 1)
+		game = await open_stage(1)
+		ball = await _shoot(game)
+		ball.global_position = Vector2(304, 160)
+		ball._set_direction(Vector2.UP)
+		before = game.level.bricks_left
+		while not ball.item.is_empty():
+			await physics_frame
+		await frames(2)
+		broken.append(before - game.level.bricks_left)
+	check(broken[0] >= 3 and broken[1] >= 7 and broken[1] <= 12 and broken[0] < broken[1], "the explosive ball breaks several bricks at once, and more when upgraded %s" % [broken])
 	check(ball._sprite.texture == ball._normal_texture, "after the blast it is a normal ball")
 
-	# Saw: four hits, each cutting the bricks beside it but not the diagonal ones
+	# Saw: two hits, or four when upgraded, each cutting the bricks beside it but not the diagonal ones
+	for rank in 2:
+		Skills.ranks = {"saw_ball": rank}
+		Inventory.clear()
+		_carry("saw", 1)
+		game = await open_stage(1)
+		ball = await _shoot(game)
+		var hits := [0]
+		ball.special_struck.connect(func(_brick): hits[0] += 1)
+		ball.global_position = Vector2(304, 150)
+		ball._set_direction(Vector2.UP)
+		while hits[0] == 0:
+			await physics_frame
+		await frames(2)
+		check(_brick_at(game, 304, 120) == null and _brick_at(game, 336, 120) == null and _brick_at(game, 304, 104).health == 1, "the saw cuts the bricks touching the one it hits")
+		check(_brick_at(game, 272, 104) != null and _brick_at(game, 336, 104).health == 2, "the saw leaves the diagonal ones")
+		for i in 600:
+			if ball.item.is_empty():
+				break
+			if ball.global_position.y > 200.0:
+				ball._set_direction(Vector2(0.4, -1))
+			await physics_frame
+		check(hits[0] == [2, 4][rank], "the saw lasts two hits, and four when upgraded (%d)" % hits[0])
+
+	# Sniper: straight along the line through 3 bricks
 	Inventory.clear()
-	_carry("saw", 1)
+	Skills.clear()
+	_carry("sniper", 1)
 	game = await open_stage(1)
 	ball = await _shoot(game)
-	var hits := [0]
-	ball.special_struck.connect(func(_brick): hits[0] += 1)
-	ball.global_position = Vector2(304, 150)
+	before = game.level.bricks_left
+	ball.global_position = Vector2(304, 160)
 	ball._set_direction(Vector2.UP)
-	while hits[0] == 0:
+	while not ball.item.is_empty():
 		await physics_frame
-	await frames(2)
-	check(_brick_at(game, 304, 120) == null and _brick_at(game, 336, 120) == null and _brick_at(game, 304, 104).health == 1, "the saw cuts the bricks touching the one it hits")
-	check(_brick_at(game, 272, 104) != null and _brick_at(game, 336, 104).health == 2, "the saw leaves the diagonal ones")
-	for i in 600:
-		if ball.item.is_empty():
-			break
-		if ball.global_position.y > 200.0:
-			ball._set_direction(Vector2(0.4, -1))
-		await physics_frame
-	check(hits[0] == 4, "the saw lasts four hits (%d)" % hits[0])
+	await frames(1)
+	check(before - game.level.bricks_left == 3 and ball.direction.y < 0.0 and ball.current_speed() < 300.0,
+		"the sniper ball goes through 3 bricks and is a normal ball after them (%d)" % (before - game.level.bricks_left))
 
-	# Sniper: straight along the line through everything, then normal again at the wall
+	# Upgraded, it goes through everything and is normal again at the wall
 	Inventory.clear()
+	Skills.ranks = {"sniper_ball": 1}
 	_carry("sniper", 1)
 	game = await open_stage(3)
 	game.player.global_position.x = 260.0
@@ -2586,8 +2657,11 @@ func _check_special_balls() -> void:
 	check(ball.current_speed() < 300.0 and ball.direction.y > 0.0, "it comes back from the wall as a normal ball")
 
 	# The boss takes the extra damage once for each hit
-	for id in ["explosive", "saw", "sniper", "thermal"]:
+	for id in ["explosive", "saw", "sniper", "thermal", "explosive+", "sniper+", "thermal+"]:
 		Items.clear()
+		Skills.ranks = {id.trim_suffix("+") + "_ball": int("+" in id)}
+		var extra: int = {"explosive": 4, "saw": 2, "sniper": 6, "thermal": 4, "explosive+": 6, "sniper+": 10, "thermal+": 6}[id]
+		id = id.trim_suffix("+")
 		_carry(id, 1)
 		game = await open_stage(4)
 		ball = await _shoot(game)
@@ -2598,7 +2672,8 @@ func _check_special_balls() -> void:
 		ball._set_direction(Vector2.UP)
 		while boss.health == boss.max_health:
 			await physics_frame
-		check(boss.max_health - boss.health == 1 + Items.get_selected("ball")["boss_damage"], "the %s ball hurts the boss more (%d)" % [id, boss.max_health - boss.health])
+		check(boss.max_health - boss.health == 1 + extra, "the %s ball hurts the boss more (%d)" % [id, boss.max_health - boss.health])
+	Skills.clear()
 	Items.clear()
 	Inventory.clear()
 
@@ -2732,6 +2807,10 @@ func _check_item_rows() -> void:
 	check(current_scene.get_node("Rows/BallButton").text == "ball: < Explosive ball x2 >", "the row shows how many there are")
 	await _press_key(KEY_D)
 	check(Items.get_selected("ball")["id"] == "saw", "right picks another special ball")
+	Skills.ranks = {"saw_ball": 1}
+	current_scene._refresh()
+	check(current_scene.get_node("Rows/BallButton").text == "ball: < Saw ball+ x0 >" and current_scene.get_node("Info").text.begins_with("4 hits"), "an upgraded ball has a + and its own text")
+	Skills.clear()
 	await _press_key(KEY_ESCAPE)
 	await frames(5)
 	Items.clear()
