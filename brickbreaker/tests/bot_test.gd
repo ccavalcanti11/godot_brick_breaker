@@ -90,6 +90,9 @@ func _initialize() -> void:
 		await _check_plates()
 		await _check_freezers()
 		await _check_cobalt_plating()
+		await _check_snake()
+		await _check_snake_attacks()
+		await _check_valve()
 		await _check_sliding_row()
 		await _check_last_bricks()
 		await _check_coins()
@@ -701,7 +704,7 @@ func _check_crafting() -> void:
 				if parts.can_craft(slot, index):
 					payable.append("%s/%d" % [slot, index])
 		if stage == 3:
-			check(payable.size() == total - 3 and "weapon/4" not in payable and "weapon/5" not in payable and "armour/3" not in payable, "every item but the boss's and World 2's can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
+			check(payable.size() == total - 4 and ["weapon/4", "weapon/5", "armour/3", "core/3"].all(func(part): return part not in payable), "every item but the boss's and World 2's can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
 		else:
 			check(payable == expected[stage], "after stage %d the player can craft %s, with %s" % [stage, payable, Inventory.amounts])
 		if stage == 1:
@@ -1348,7 +1351,7 @@ func _check_world_2() -> void:
 	change_scene_to_file("res://scenes/LevelSelect.tscn")
 	await frames(5)
 	check(current_scene.get_node("Stages2").visible and _focused() == "Level5Button" and "ice" in Inventory.known_materials() and not "cobalt" in Inventory.known_materials(), "beating the boss opens stage 5")
-	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_S], ["Level2Button", "Level5Button", "WorkshopButton"])
+	await _check_keys("both worlds", [KEY_W, KEY_S, KEY_S], ["Level1Button", "Level5Button", "WorkshopButton"])
 	Inventory.clear()
 	var game := await open_stage(4)
 	game._end_stage(true)
@@ -1533,6 +1536,179 @@ func _check_cobalt_plating() -> void:
 	_equip()
 	parts.equip("armour", 0)
 	Inventory.clear()
+
+## The snake's fight with a ball that waits in place, so only the check decides what happens
+func _open_snake() -> Node:
+	var game := await open_stage(8)
+	await _hold_ball(game)
+	game.level.boss.set_physics_process(false)
+	return game
+
+## One hit on a piece, as the ball would give it
+func _strike_snake(game: Node, piece: Node2D, normal := Vector2.UP, damage := 1) -> bool:
+	game.level.boss._safe_time_left = 0.0
+	return game.level.boss.strike(piece, game.main_ball, normal, damage)
+
+func _next_snake_phase(boss: Node) -> void:
+	boss._safe_time_left = 0.0
+	boss._pause_left = 0.0
+	boss.hit(500)
+	boss._pause_left = 0.0
+
+func _check_snake() -> void:
+	_equip()
+	var game := await _open_snake()
+	var boss: Node2D = game.level.boss
+	check(gm.BOSS_STAGES == [4, 8] and boss.pieces.size() == boss.most_pieces + 1, "the Pipe Snake waits in stage 8")
+	# Its way through the walls
+	var at_wall: Array = boss.get_places(384.0 - 20.0, 38.0)
+	check(at_wall.size() == 2 and at_wall[0]["row"] == 0 and at_wall[1]["row"] == 1 and at_wall[0]["x"] + 38.0 > boss.RIGHT and at_wall[1]["x"] + 18.0 == boss.RIGHT, "a piece that goes into the wall comes out of it on the other row %s" % [at_wall])
+	check(boss.get_places(768.0 + 10.0, 38.0) == [{"row": 0, "x": 138.0}], "and after the lower row it is back on the upper one")
+	# Phase 1: frost
+	var ball: Node2D = game.main_ball
+	var piece: Node2D = boss.pieces[1]
+	ball.swung = false
+	check(not _strike_snake(game, piece) and piece.frosted and boss.health == boss.max_health, "a ball that was not swung at bounces off its frost")
+	ball.swung = true
+	check(_strike_snake(game, piece) and not piece.frosted and boss.health == boss.max_health, "a swung one cracks it, and frost takes that whole hit")
+	_strike_snake(game, piece)
+	check(boss.health == boss.max_health - 1, "then the piece is bare and gets hurt")
+	ball.melts_frost = true
+	_strike_snake(game, boss.pieces[2])
+	check(not boss.pieces[2].frosted and boss.health == boss.max_health - 2, "the Heated bat melts it and hurts the snake at once")
+	ball.melts_frost = false
+	# Phase 2: plates
+	_next_snake_phase(boss)
+	check(boss.phase == 1 and boss.health == ceili(boss.max_health * 0.6) and boss.pieces.size() < boss.most_pieces + 1, "at the end of a phase it stops at the line and is shorter")
+	check(boss.pieces[1].plated and not boss.pieces[1].frosted and not boss.pieces[0].plated, "steel covers its belly but not its head")
+	var health: int = boss.health
+	_strike_snake(game, boss.pieces[1], Vector2.DOWN, 4)
+	check(boss.health == health - 2, "from below only half of a hit gets through")
+	_strike_snake(game, boss.pieces[1], Vector2.UP, 4)
+	_strike_snake(game, boss.pieces[0], Vector2.DOWN, 4)
+	check(boss.health == health - 10, "from above, and on the head, all of it")
+	# Phase 3: the freezer
+	_next_snake_phase(boss)
+	var freezer: Node2D = boss.get_freezer()
+	check(boss.phase == 2 and freezer != null and not boss.pieces[1].plated, "the last phase shows a freezer and has no plates")
+	for each in boss.pieces:
+		each.frosted = false
+	boss._run_freezer(boss.freeze_interval)
+	check(boss.pieces.all(func(each): return each.frosted == (each != freezer)), "it brings the frost back on every other piece")
+	_strike_snake(game, freezer)
+	_strike_snake(game, freezer)
+	check(boss.get_freezer() == null, "two hits break it")
+	boss.pieces[1].frosted = false
+	boss._run_freezer(20.0)
+	check(not boss.pieces[1].frosted, "and then no frost comes back")
+	# The end
+	boss._safe_time_left = 0.0
+	boss.hit(500)
+	for i in 600:
+		if game.chest:
+			break
+		await physics_frame
+	check(game.chest != null and get_nodes_in_group("junk").is_empty() and get_nodes_in_group("breath").is_empty(), "it bursts and leaves a chest")
+
+func _check_snake_attacks() -> void:
+	_equip()
+	var game := await _open_snake()
+	var boss: Node2D = game.level.boss
+	var player: Node2D = game.player
+	player.global_position.x = 320.0
+	boss._drop_icicles()
+	var icicles := get_nodes_in_group("junk")
+	var places := icicles.map(func(each): return each.position.x)
+	places.sort()
+	check(places.size() == 3 and places[1] == 320.0 and places[1] - places[0] >= 100.0 and places[2] - places[1] >= 100.0, "three icicles leave room for the robot in between %s" % [places])
+	await frames(50)
+	check(icicles.all(func(each): return not each.falling), "they tremble for 0.8 seconds first")
+	var hearts: int = player.hearts
+	await frames(150)
+	check(player.hearts == hearts - 1 and get_nodes_in_group("junk").is_empty(), "the one over the robot costs a heart, and all break on the floor")
+	var icicle: Node2D = load("res://scenes/Icicle.tscn").instantiate()
+	icicle.boss = boss
+	icicle.position = Vector2(320, 200)
+	game.level.add_child(icicle)
+	icicle.send_back(1)
+	var health: int = boss.health
+	await frames(60)
+	check(boss.health == health - 1 and not is_instance_valid(icicle), "a parry sends one back into its head")
+	# The breath
+	game = await _open_snake()
+	boss = game.level.boss
+	player = game.player
+	boss.phase = 1
+	boss._front = 384.0 + 200.0
+	boss._place_pieces()
+	boss._try_to_breathe()
+	var breath: Node2D = boss.breath
+	player.global_position.x = breath.global_position.x
+	hearts = player.hearts
+	await frames(60)
+	check(breath.state == breath.WARNING and player.hearts == hearts, "its breath warns for at least a second")
+	await frames(30)
+	check(player.hearts == hearts - 1, "and costs a heart in the column")
+	await frames(40)
+	check(breath.state == breath.ICE and player.hearts == hearts - 1 and boss.breath == null, "it leaves ice, which does not hurt")
+	player.velocity.x = 200.0
+	await frames(3)
+	var on_ice: float = player.velocity.x
+	breath.queue_free()
+	await frames(2)
+	player.velocity.x = 200.0
+	await frames(3)
+	check(on_ice > player.velocity.x + 20.0, "the robot slides on it (%.0f, and %.0f without)" % [on_ice, player.velocity.x])
+	# A real ball never gets stuck in the walls while the whole snake goes by
+	game = await open_stage(8)
+	boss = game.level.boss
+	await tap("launch_ball")
+	var outside := 0
+	for i in 60 * 14:
+		game.player.hearts = 2
+		boss.health = boss.max_health
+		if game.state == game.State.PLAYING:
+			var at: Vector2 = game.main_ball.global_position
+			outside += int(at.x < 126.0 or at.x > 514.0 or at.y < 20.0)
+			if at.y > 270.0: # Send it back up, so it stays near the snake
+				game.main_ball.direction = Vector2(randf_range(-0.6, 0.6), -1).normalized()
+		await physics_frame
+	check(outside == 0, "the snake never pushes the ball out of the room (%d frames)" % outside)
+
+## Weapons are strongest against their own world's boss (rule G10), and its valve pays for the Freeze core
+func _check_valve() -> void:
+	_equip()
+	_give_item("weapon", 3)
+	gm.current_level = 4
+	var hammer: Array = [parts.get_boss_damage()]
+	gm.current_level = 8
+	hammer.append(parts.get_boss_damage())
+	_give_item("weapon", 5)
+	var heated: Array = [parts.get_boss_damage()]
+	gm.current_level = 4
+	heated.append(parts.get_boss_damage())
+	check(hammer == [3, 2] and heated == [6, 3], "each weapon is strongest against the boss of its own world %s %s" % [hammer, heated])
+	Inventory.clear()
+	Inventory.stages_cleared = 6
+	check("valve" not in Inventory.known_materials(), "the valve stays hidden until the snake's stage opens")
+	Inventory.stages_cleared = 7
+	check("valve" in Inventory.known_materials() and Inventory.CHESTS[8]["valve"] == 1, "its chest holds the valve")
+	Inventory.amounts = {"valve": 1, "cobalt": 8, "gold": 60}
+	check(parts.can_craft("core", 3), "which pays for the Freeze core")
+	_equip()
+	_give_item("core", 3)
+	var game := await _open_snake()
+	game.level.boss.set_physics_process(true)
+	game._charge = 1.0
+	var speed: float = game.main_ball.current_speed()
+	await tap("special_attack")
+	await frames(5)
+	var front: float = game.level.boss._front
+	await frames(60)
+	check(game.special_active and game.main_ball.current_speed() < speed * 0.7 and game.level.boss._front == front, "it slows the ball and stops the boss")
+	await frames(160)
+	check(not game.special_active and game.main_ball.current_speed() == speed and game.level.boss._front > front, "for 3 seconds")
+	_equip()
 
 func _check_sliding_row() -> void:
 	var game := await open_stage(3)
@@ -2250,6 +2426,10 @@ func _play_stage(number: int) -> void:
 	game.level.frost_cracked.connect(func(_points, _at): frost[0] += 1)
 	game.level.frost_melted.connect(func(_points, _at, _delay): frost[0] += 1)
 	game.level.frost_held.connect(func(_at): frost[1] += 1)
+	if number == 8:
+		game.level.boss.frost_cracked.connect(func(_points, _at): frost[0] += 1)
+		game.level.boss.frost_melted.connect(func(_points, _at, _delay): frost[0] += 1)
+		game.level.boss.frost_held.connect(func(_at): frost[1] += 1)
 	if number == 4:
 		game.level.boss.slammed.connect(func(_at):
 			dodge_after = randf_range(0.3, 0.9 if clumsy else 0.6)
@@ -2320,6 +2500,13 @@ func _play_stage(number: int) -> void:
 				continue
 			if (not falling or ball.global_position.y < 200.0) and absf(junk.global_position.x - player.global_position.x) < 45.0 and junk.global_position.y > 180.0:
 				target = player.global_position.x + (60.0 if junk.global_position.x < player.global_position.x else -60.0)
+		for breath in get_nodes_in_group("breath"): # Step out of the column once it is seen
+			var ball_comes: bool = falling and ball.global_position.y > 200.0
+			if breath.threatens(player.global_position.x) and breath._time > dodge_after and not ball_comes:
+				var way := signf(player.global_position.x - breath.global_position.x)
+				if breath.global_position.x + way * 70.0 < 151.0 or breath.global_position.x + way * 70.0 > 489.0 or way == 0.0:
+					way = 1.0 if breath.global_position.x < 320.0 else -1.0
+				target = breath.global_position.x + way * 74.0
 		var gap: float = target - player.global_position.x
 		Input.action_release("move_left")
 		Input.action_release("move_right")
@@ -2336,7 +2523,7 @@ func _play_stage(number: int) -> void:
 			Input.action_release("special_attack")
 		var ball_item := Items.get_selected("ball")
 		var wants_item: bool = game.loaded.is_empty() and ball.item.is_empty() and Items.amount(ball_item["id"]) > 0 \
-				and (number == 4 or game.level.bricks_left > 8)
+				and (game.level.boss != null or game.level.bricks_left > 8)
 		if wants_item and i % 4 == 0:
 			Input.action_press("use_ball")
 		else:
@@ -2345,7 +2532,7 @@ func _play_stage(number: int) -> void:
 			Input.action_press("use_repair")
 		else:
 			Input.action_release("use_repair")
-		if game.state == 1 and number != 4:
+		if game.state == 1 and number not in gm.BOSS_STAGES:
 			var health := 0 # How much is left to break, to measure how often something happens
 			for brick in game.level.get_node("Bricks").get_children():
 				health += maxi(brick.health, 0) + int(brick.frosted) if brick.breakable else 0
@@ -2360,7 +2547,7 @@ func _play_stage(number: int) -> void:
 		await physics_frame
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
-		game.level.bricks_left if number != 4 else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
+		game.level.bricks_left if number not in gm.BOSS_STAGES else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
 	print("pace: %.0f%% of the time quiet for over 3s, longest %.0fs, last 3 bricks took %.0fs" % [
 		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time])
 	trips.sort()

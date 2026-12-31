@@ -47,6 +47,11 @@ var piercing := false: # While on, the ball smashes through bricks without bounc
 		piercing = value
 		_update_color()
 
+var chill := 1.0: # Below 1 while the Freeze special slows it down
+	set(value):
+		chill = value
+		_update_color()
+
 var item := {} # The special ball this is now (see items.gd), or empty
 
 var _item_hits := 0 # How many more hits it stays special
@@ -118,7 +123,7 @@ func _strike_special(body: Node2D) -> void:
 		end_special()
 
 func current_speed() -> float:
-	return speed * _boost
+	return speed * _boost * chill
 
 func _physics_process(delta: float) -> void:
 	if not launched:
@@ -225,11 +230,13 @@ func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
 	if direction.dot(normal) >= 0.0:
 		return # The boss moved into a ball that was already leaving
 	_idle_bounces = 0
+	var whole: Node2D = boss.boss if "boss" in boss else boss # The snake has many pieces
 	var damage := (swing_damage + bonus_damage) * boss_damage * (pierce_boss_bonus if piercing else 1)
-	if boss.hit(damage + item.get("boss_damage", 0)):
+	damage += item.get("boss_damage", 0)
+	if boss.strike(self, normal, damage) if boss.has_method("strike") else boss.hit(damage):
 		bonus_damage = 0
 		_update_color()
-		_strike_special(boss)
+		_strike_special(whole)
 	elif is_sniper():
 		end_special()
 	_set_direction(direction.bounce(normal))
@@ -270,6 +277,8 @@ func get_hit_freeze(parried: bool) -> float:
 func _update_color() -> void:
 	if piercing:
 		_sprite.modulate = Color(0.5, 1.5, 3.0)
+	elif chill < 1.0:
+		_sprite.modulate = Color(0.8, 1.6, 2.4)
 	elif bonus_damage > 0:
 		_sprite.modulate = Color(3.0, 3.0, 2.0) if item.is_empty() else Color(1.5, 1.5, 1.2) # A special ball stays recognizable
 	else:

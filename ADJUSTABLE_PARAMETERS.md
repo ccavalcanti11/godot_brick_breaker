@@ -23,7 +23,8 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `rage_balls` | 5 | Balls thrown by Rage |
 | `hearts` | 2 | Hits the robot's body can take before it loses a life |
 | `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
-| `boss_damage` | 1 | Multiplies that damage against the boss |
+| `boss_damage` | 1 | Multiplies that damage against the boss of the weapon's own world, which is `home` (1 if not set) |
+| `away_damage` | 1 | The same against the bosses of other worlds |
 | `brick_power` | 0 | After a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1, and the Crusher maul has 2 |
 | `melts_frost` | false | After a swing, the ball takes frost off and still hits the brick below. Only the Heated bat has it |
 | `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
@@ -49,8 +50,9 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (boss x6), Brass plating (4 hearts), cores | The strongest gear |
 | The Crusher | Crusher maul (boss x4, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
-| Stage 5 | Heated bat (boss x3, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
+| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
 | Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop hides it until stage 6 is open |
+| The Pipe Snake | Freeze core (slows the ball and stops a boss for 3 seconds) | One win gives the valve it needs. It also costs 8 cobalt and 60 gold |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
 
@@ -139,6 +141,7 @@ Q loads the bat, and the next swing that hits turns the ball special. A used ite
 | Parameter | Default | What it does |
 |---|---|---|
 | `block_charge` / `swing_charge` / `parry_charge` | 0.05 / 0.10 / 0.20 | Special bar gained per block, swing and parry |
+| `freeze_duration` / `freeze_ball_speed` | 3 / 0.55 | Length of the Freeze special, and the share of its speed the ball keeps |
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
 | `banner_time` | 1.8 | Seconds the "stage clear" message shows before the chest drops in |
@@ -201,7 +204,7 @@ The number of shards, drops and steam puffs is in `FROST_BITS`, in `scripts/game
 
 Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 
-## Boss: `scenes/Boss.tscn`
+## The Crusher: `scenes/Boss.tscn`
 
 | Parameter | Default | What it does |
 |---|---|---|
@@ -219,7 +222,7 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `chest_texture` | boss_chest.png | The chest it leaves: closed, open and empty, 72×64 each |
 | `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
 
-The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS` in `scripts/boss.gd` sets them:
+The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS` in `scripts/boss_base.gd` sets them for every boss:
 
 | Health | Attack |
 |---|---|
@@ -244,14 +247,51 @@ Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is
 `scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
 parry (`return_speed` 380).
 
-## Stages: `scenes/levels/Level1.tscn` to `Level7.tscn`
+## The Pipe Snake: `scenes/PipeSnake.tscn`
+
+It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze`, `chest_texture` and `ball_margin` with
+the Crusher.
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `most_pieces` / `fewest_pieces` | 9 / 4 | Pieces behind its head, with full health and near the end |
+| `speed` / `last_speed` | 42 / 84 | How fast it goes, at its longest and at its shortest |
+| `icicle_interval` / `last_icicle_interval` | 4 / 2.8 | Seconds between icicles, in the first and the last phase |
+| `icicle_gap` | 104 | Pixels between two icicles |
+| `breath_interval` | 3.4 | Seconds between two breaths |
+| `plate_share` | 0.5 | Share of the damage that gets through a plate |
+| `freezer_health` | 2 | Hits until its freezer breaks |
+| `freeze_interval` / `freeze_warning` | 6 / 1 | Seconds between two freezes, and of glowing before one |
+
+| Health | Lesson | Attack |
+|---|---|---|
+| 100% to 60% | Frost on every piece (stage 5) | Three icicles, one of them over the robot |
+| 60% to 25% | Plates below: hit it from above, or on the head (stage 6) | Cold breath, which leaves ice on the floor |
+| 25% to 0% | A freezer brings the frost back until it breaks (stage 7) | Icicles more often |
+
+`scenes/Icicle.tscn` has `warning_time` (0.9), `fall_speedup` (420), `max_speed` (330) and `return_speed` (380, after a
+parry). `scripts/snake_breath.gd` has `warning_time` (1.2), `blow_time` (0.6), `ice_time` (5) and `grip` (0.22, the share
+of its grip the robot keeps on the ice).
+
+Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without skills or items:
+
+| Gear | Wins | Middle time of a win |
+|---|---|---|
+| Spiked bat, scrap plating | 5 of 80 | 59 s |
+| Spiked bat, Cobalt plating | 18 of 80 | 72 s |
+| Heavy hammer, Cobalt plating | 76 of 160 | 51 s |
+| Crusher maul, Cobalt plating | 39 of 80 | 58 s |
+| Heated bat, scrap plating | 126 of 160 | 27 s |
+| Heated bat, Cobalt plating | 72 of 80 | 26 s |
+
+## Stages: `scenes/levels/Level1.tscn` to `Level8.tscn`
 
 Each stage is drawn with letters in its `layout` property, one letter per brick:
 `B` scrap bale, `P` crystal cluster, `A` gearbox, `X` bomb, `C` coin, `S` solid (cannot break), `I` ice,
 `K` plated cobalt, `Z` freezer, `.` empty.
 A small letter is the same brick under frost: `b` or `p`.
 A row that starts with `~` slides from side to side. A full row is 12 letters wide.
-`Level4.tscn` is the boss stage: a stage with a `Boss` node ends when the boss is beaten.
+`Level4.tscn` and `Level8.tscn` are the boss stages: a stage with a `Boss` node ends when the boss is beaten.
 
 | Parameter | Default | What it does |
 |---|---|---|

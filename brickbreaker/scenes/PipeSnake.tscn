@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/pipe_snake.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/snake_chest.png" id="2_chest"]
+
+[node name="PipeSnake" type="Node2D"]
+script = ExtResource("1_script")
+max_health = 80
+hit_safe_time = 0.5
+chest_texture = ExtResource("2_chest")
