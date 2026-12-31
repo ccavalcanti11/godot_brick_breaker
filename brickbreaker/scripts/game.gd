@@ -137,6 +137,8 @@ func _ready() -> void:
 	_load_level(GameManager.current_level)
 	level.add_child(_sight) # Over the bricks that the shot goes through
 	_show_net()
+	if level.boss:
+		ui.warning.start(level.stage_name)
 	_give_ball()
 
 func _exit_tree() -> void:
@@ -158,8 +160,9 @@ func _load_level(level_number: int) -> void:
 	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
 	ui.show_stage(level.stage_name if level.boss else "Stage %d: %s" % [level_number, level.stage_name])
-	ui.show_boss_health(1.0 if level.boss else -1.0)
+	ui.show_boss_health(0.0 if level.boss else -1.0)
 	if level.boss:
+		level.boss.arrived.connect(_on_boss_arrived)
 		level.boss.health_changed.connect(_on_boss_hit)
 		level.boss.phase_changed.connect(_on_boss_phase_changed)
 		level.boss.blasted.connect(_on_boss_blasted)
@@ -219,6 +222,8 @@ func _physics_process(delta: float) -> void:
 			player.can_swing = true
 			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
 			ui.show_prompt("Hit the ball into the chest!" if chest else "")
+			if level.boss and not level.boss.has_arrived():
+				_call_boss()
 	elif state == State.PLAYING:
 		stage_time += delta
 		if Input.is_action_just_pressed("special_attack") and _charge >= 1.0:
@@ -339,6 +344,18 @@ func _on_weapon_swapped() -> void:
 		_swap_popup.queue_free()
 	_swap_popup = _spawn_popup(player.global_position + Vector2(0, -70), RobotParts.get_part("weapon")["name"], Color("dfe7f2"), 0.7)
 	ui.update_weapon()
+
+## The first launch wakes the boss up. It also ends a warning that is still on, so a new try never has to wait.
+func _call_boss() -> void:
+	ui.warning.stop()
+	ui.fill_boss_health()
+	Sfx.play("rage", 0.0)
+	_shake = maxf(_shake, 5.0)
+
+func _on_boss_arrived(at: Vector2) -> void:
+	_shake = maxf(_shake, 7.0)
+	for x in [-44.0, 0.0, 44.0]:
+		_spawn_debris(Vector2(at.x + x, 26), Color("6a7488")) # Dust from the ceiling
 
 func _on_boss_hit(share: float) -> void:
 	ui.show_boss_health(share)

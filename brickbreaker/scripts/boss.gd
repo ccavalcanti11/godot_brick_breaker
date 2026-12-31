@@ -1,5 +1,6 @@
 extends "res://scripts/boss_base.gd"
 ## The Crusher. It slides along the top, and its fight has three phases:
+## Until the launch it hides above the ceiling with only its jaw showing. Then it drops into the room.
 ##   1. It throws junk aimed at the robot.
 ##   2. It stops and slams its jaw into the floor below it (see boss_press.gd). Until the jaw is
 ##      back, the ball hurts it twice as much.
@@ -30,17 +31,43 @@ const NO_JAW_FRAME := 2 # In the sprite, while the jaw is out
 @export var angry_attack_factor := 2.0 # Throws this much more often in the last phase
 @export var slam_interval := 1.5 # Seconds from the end of a slam to the next warning
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
+@export var hidden_part := 74.0 # Pixels of it above the ceiling before the launch
+@export var lurk_speed := 32.0 # How fast its jaw sinks into view during the warning
+@export var drop_speedup := 1500.0 # How hard it falls into the room
 @export var death_blasts := 5 # Small blasts before it bursts
 
 var _direction := 1.0
 var _attack_in := 0.0
+var _above := 0.0 # Pixels of it that are still above the ceiling
+var _drop_speed := 0.0
 var _press: Area2D # The jaw while it slams
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _middle := position.x
+@onready var _top := position.y
 
 func _ready() -> void:
 	_attack_in = attack_interval
+	_hide_above(_sprite.texture.get_height())
+
+func has_arrived() -> bool:
+	return _above == 0.0
+
+## Moves it up through the ceiling, and cuts off the part of the drawing that is not in the room.
+func _hide_above(pixels: float) -> void:
+	_above = pixels
+	position.y = _top - _above
+	var hidden := roundf(_above)
+	_sprite.region_enabled = hidden > 0.0
+	_sprite.region_rect = Rect2(0, hidden, _sprite.texture.get_width(), _sprite.texture.get_height() - hidden)
+	_sprite.offset.y = hidden
+
+func _drop_in(delta: float) -> void:
+	_drop_speed += drop_speedup * delta
+	_hide_above(maxf(0.0, _above - _drop_speed * delta))
+	if has_arrived():
+		Sfx.play("slam", 0.0)
+		arrived.emit(global_position + MIDDLE)
 
 func is_angry() -> bool:
 	return phase == ANGRY_PHASE
@@ -83,6 +110,11 @@ func _color() -> Color:
 func _physics_process(delta: float) -> void:
 	_safe_time_left = maxf(0.0, _safe_time_left - delta)
 	if not active:
+		if _above > hidden_part:
+			_hide_above(maxf(hidden_part, _above - lurk_speed * delta))
+		return
+	if not has_arrived():
+		_drop_in(delta)
 		return
 	if _pause_left > 0.0:
 		_pause_left -= delta

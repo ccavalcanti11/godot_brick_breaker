@@ -162,8 +162,10 @@ redesigned stage.
 | **X10.** The last phase looks the most intense, but uses attacks the player already knows. | Guideline |
 | **X12.** No two bosses feel like the same fight. A boss differs from every earlier one in its look, its mechanics and its attacks. A new colour on an old body is not a new boss. | Decided |
 | **X13.** A boss is made of its world: its body, its attacks and its weak points come from the world's machines, materials and rule. | Decided |
-| **X14.** Compare a new boss with every earlier one on the five points of the boss table in section 9. It must differ on at least four, and always on shape and on how it is hurt. | Guideline |
+| **X14.** Compare a new boss with every earlier one on the points of the boss table in section 9. It must differ on at least four, and always on shape and on how it is hurt. | Guideline |
 | **X11.** A beaten boss explodes, and its chest looks different from a stage's chest. | Decided |
+| **X15.** A boss hides until the first launch of the stage. Before that only a part of it shows, such as its head or its jaw, and then it bursts into the room before the ball can reach it. How it hides and comes in belongs to the boss (X12). | Decided |
+| **X16.** A boss stage starts with an alarm: a flashing WARNING with the boss's name, a siren and red lights on the walls. Launching ends it early, and it does not come back after a lost ball. | Decided |
 
 ## 7. Balance targets
 
@@ -351,6 +353,7 @@ both tables before drawing or building anything for a new world, and put them in
 | How it moves | Side to side, and stops to slam | One way only: into the wall, and out of it on the other row |
 | How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, then its freezer has to break |
 | How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
+| How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
 | How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
 
 **3. The test.** Take away the colours and the name. If the part could move to another world without anyone
@@ -455,6 +458,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | A boss hides until the ball is launched, and a flashing WARNING comes before it, after Mega Man Zero (X15, X16) |
 | 2026-12-31 | The Heated bat itself gives off steam, and more when it hits the ball, so it looks heated (B16) |
 | 2026-12-31 | The robot's crest takes the armour's colour, instead of a V-shaped plate on the forehead (D4). Go for the new robot and its armour |
 | 2026-12-31 | Armour changes the body a little, has one idea behind its bonus and stays robotic, like the armours of Mega Man X and Zero (D1 to D4). A first version was too much like fantasy and too noisy |

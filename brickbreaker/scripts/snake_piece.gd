@@ -37,6 +37,8 @@ func place(new_start: float) -> void:
 	start = new_start
 	var width: float = boss.HEAD_SIZE.x if kind == "head" else boss.BODY_SIZE.x
 	var places: Array = boss.get_places(start, width)
+	if places.is_empty(): # Still inside the first pipe
+		_shapes[0].position = Vector2(boss.LEFT, boss.ROWS[0])
 	for i in 2:
 		_shapes[i].disabled = i >= places.size()
 		if i < places.size():

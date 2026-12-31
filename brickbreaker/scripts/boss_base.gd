@@ -3,6 +3,7 @@ extends Node2D
 ## The rest belongs to each boss, so no two of them feel like the same fight (rule X12).
 ## `boss.gd` is the Crusher and `pipe_snake.gd` the boss of the Cooling Plant.
 
+signal arrived(at: Vector2) # It has come all the way out of hiding
 signal defeated
 signal health_changed(share: float) # From 1 to 0
 signal phase_changed(phase: int)
@@ -31,6 +32,10 @@ var _pause_left := 0.0
 ## What the screen says when a phase starts
 func get_phase_text() -> String:
 	return ""
+
+## Before the first launch only a part of it shows (rule X15). Then it comes out, and acts once this is true.
+func has_arrived() -> bool:
+	return true
 
 ## A line under the controls before the launch
 func get_hint() -> String:
