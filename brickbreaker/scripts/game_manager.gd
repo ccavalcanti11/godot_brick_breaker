@@ -11,6 +11,7 @@ var current_lives := 0 # Filled when a stage starts
 var current_level := 1
 
 var _score_at_stage_start := 0
+var workshop_item := "" # What the workshop shows first, such as "weapon/2"
 var _workshop_exit := STAGE_SELECT
 
 signal score_updated(new_score)
@@ -53,7 +54,8 @@ func go_to_stage_select() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(STAGE_SELECT)
 
-func open_workshop() -> void:
+func open_workshop(item := "") -> void:
+	workshop_item = item
 	_open_side_menu("res://scenes/RobotScreen.tscn")
 
 func open_skill_tree() -> void:

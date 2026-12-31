@@ -77,6 +77,7 @@ var swings := 0
 var parries := 0
 var blocks := 0
 var special_active := false
+var unlocked: Array[String] = [] # What the workshop can make since this stage
 var found := {} # Materials picked up in this stage
 var chest: StaticBody2D # Appears when the stage is won
 var chest_loot := {}
@@ -900,6 +901,9 @@ func _end_stage(won: bool) -> void:
 	Inventory.save_progress()
 	var result := StageResultScene.instantiate()
 	add_child(result)
+	unlocked += RobotParts.find_unlocks() # From the chest
+	if not unlocked.is_empty():
+		result.show_unlocks(unlocked)
 	result.show_exp(_xp_gained, _level_at_start)
 	result.show_result(won, stage_time, swings, parries, found, chest_loot, chest_items)
 
@@ -972,6 +976,10 @@ func _spawn_pieces(at: Vector2, style: Dictionary) -> void:
 func _pick_up(material: String, at: Vector2, count := 1) -> void:
 	Inventory.add(material, count)
 	found[material] = found.get(material, 0) + count
+	var news := RobotParts.find_unlocks()
+	if not news.is_empty() and state == State.PLAYING: # The chest's own materials stay a secret until it opens
+		ui.show_unlock(news[0])
+	unlocked += news
 	var icon := _create_icon(material, at)
 	var tween := icon.create_tween()
 	tween.tween_property(icon, "position:y", at.y + 10.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

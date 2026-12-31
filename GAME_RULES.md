@@ -161,6 +161,8 @@ examples and the bot's results.
 | Rule | Status |
 |---|---|
 | **G8.** Only weapons wear out. The starting bat never breaks, so the player always has a weapon. | Decided |
+| **G19.** The first piece of a new material unlocks what is made from it, and the game says so at once: a short note beside the field, and the new weapon in large before the stage's results, also after a loss. | Decided |
+| **G20.** Everything in the workshop that the player has not looked at yet is marked as NEW, and so are the buttons that lead there. Gear still locked says which material to find, and in which stage. | Guideline |
 | **G9.** The player starts with one weapon slot and earns more from skills or crafted gear. | Decided |
 | **G10.** A weapon made from a world's materials is strong against that world's boss. | Decided |
 | **G11.** Cosmetics never change stats or the hitbox. | Decided |
@@ -171,8 +173,8 @@ examples and the bot's results.
 | **G15.** No item is a locked door. A skilled player can pass every stage without it. | Guideline |
 | **G16.** A worn-out weapon is kept, and repairing it costs less than a new one. | Guideline |
 | **G17.** Consumables are cheap, have a small carry limit, and never cost a world's rarest material. | Guideline |
-| **G19.** Special balls start out weak, and the skill tree makes them stronger. | Decided |
-| **G20.** Each special ball has one skill of 1 point, in a branch where no skill needs another. An upgrade makes the ball better at its own job, instead of only adding damage. The upgraded ball has a + in its name. | Guideline |
+| **G21.** Special balls start out weak, and the skill tree makes them stronger. | Decided |
+| **G22.** Each special ball has one skill of 1 point, in a branch where no skill needs another. An upgrade makes the ball better at its own job, instead of only adding damage. The upgraded ball has a + in its name. | Guideline |
 
 ## 6. Bosses
 
@@ -474,7 +476,7 @@ A new stage touches all of these today:
 
 - `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its `common` brick
 - `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
-- `CHESTS` in `inventory.gd`, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
+- `CHESTS` in `inventory.gd`, and `FOUND_IN` there for a new material, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
 - `STAGE_INFO` in `level_select.gd`, and a button in `LevelSelect.tscn` (`Stages2` holds World 2)
 - `_play_stage` in `tests/bot_test.gd`, when a boss has attacks the bot has to dodge
 - for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
@@ -555,7 +557,8 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
-| 2026-12-31 | Special balls start weaker, and their full strength is part of the skill tree (G19). The explosive ball cracks cobalt, and breaks it in one explosion once upgraded (B17) |
+| 2026-12-31 | Special balls start weaker, and their full strength is part of the skill tree (G21). The explosive ball cracks cobalt, and breaks it in one explosion once upgraded (B17) |
+| 2026-12-31 | A new material tells the player which weapon it unlocks, because the way weapons are unlocked was confusing (G19) |
 | 2026-12-31 | Go for the Android version, so Carlos can play on a phone while away from the laptop (A9) |
 | 2026-12-31 | The Crusher slides over the robot before it slams, and its body shows the damage in each phase (X31, X40) |
 | 2026-12-31 | No exceptions to X37: the Crusher maul stays weak against the Pipe Snake, instead of also breaking its thick ice |

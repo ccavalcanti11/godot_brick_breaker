@@ -93,6 +93,7 @@ func _initialize() -> void:
 		await _check_swapping()
 		await _check_weapon_rows()
 		await _check_unlocking()
+		await _check_unlock_news()
 		await _check_boss_entrance()
 		await _check_boss()
 		await _check_boss_phases()
@@ -1206,6 +1207,56 @@ func _check_unlocking() -> void:
 	check(Inventory.is_unlocked(4), "clearing stage 3 opens the boss, and replaying stage 1 keeps it open")
 	Inventory.clear()
 
+## The first piece of a material unlocks what is made from it, and the game says so (G19, G20)
+func _check_unlock_news() -> void:
+	for slot in parts.SLOTS + Items.SLOTS:
+		for key in parts._get_priced_keys(slot):
+			var cost: Dictionary = parts.get_unlock_part(key)["cost"]
+			check(cost.keys().all(func(material): return Inventory.FOUND_IN.has(material)), "%s says where to find its materials" % key)
+	Inventory.clear()
+	Items.clear()
+	_equip()
+	gm.go_to_main_menu()
+	await frames(5)
+	gm.open_workshop()
+	await frames(5)
+	await _press_key(KEY_D)
+	check(current_scene.get_node("Action").text == "Locked: find scrap in stage 1", "a locked weapon says what to find (%s)" % current_scene.get_node("Action").text)
+	check(not current_scene.get_node("Rows/WeaponButton/New").visible, "nothing is new before the first material")
+	Inventory.amounts = {"scrap": 3, "gold": 3}
+	parts.find_unlocks()
+	Inventory.unlocked = {"weapon/1": true, "armour/1": true, "ball/explosive": true, "repair/patch": true}
+	var game := await open_stage(2)
+	await tap("launch_ball")
+	game._pick_up("scrap", Vector2(300, 200))
+	check(game.ui._unlock == null, "a material the player knows is no news")
+	game._pick_up("crystal", Vector2(300, 200))
+	check(is_instance_valid(game.ui._unlock) and "Long blade" in game.ui._unlock.get_child(0).text, "the first crystal tells of a new weapon during the stage")
+	game._end_stage(false)
+	var result := game.get_node("StageResult")
+	check(result._news._key == "weapon/2" and not result.get_node("Center").visible, "a lost stage shows the new weapon before the results")
+	await send_action("ui_cancel")
+	check(is_instance_valid(result._news), "a button held from playing does not close it")
+	await frames(30)
+	await _press_key(KEY_ESCAPE)
+	await frames(3)
+	check(result.get_node("Center").visible and _focused() == "RetryButton", "closing it shows the results (%s)" % _focused())
+	check(result.get_node("Center/VBoxContainer/WorkshopButton").text == "WORKSHOP: NEW GEAR", "the workshop button says there is something new")
+	gm.go_to_stage_select()
+	await frames(5)
+	check(current_scene.get_node("WorkshopButton").text == "WORKSHOP: NEW GEAR", "so do the stages")
+	gm.open_workshop("weapon/2")
+	await frames(5)
+	check(current_scene._shown["weapon"] == "weapon/2" and current_scene.get_node("Action").text.begins_with("NEW! "), "the workshop opens at the new weapon")
+	check(not current_scene.get_node("Rows/WeaponButton/New").visible and current_scene.get_node("Rows/HeadButton/New").visible, "a row is marked as new until the player has looked")
+	Inventory.unlocked = {}
+	parts._skip_old_news()
+	check(not parts.has_news() and Inventory.unlocked["weapon/2"], "an old save has no old news")
+	Inventory.pay({"crystal": 1})
+	check(Inventory.has_found("crystal"), "spending the last crystal locks nothing")
+	Inventory.clear()
+	Items.clear()
+
 ## Rules X15 and X16: an alarm comes first, and the boss hides until the launch
 func _check_boss_entrance() -> void:
 	for number in gm.BOSS_STAGES:
@@ -1926,7 +1977,7 @@ func _check_snake() -> void:
 		Skills.ranks = {"thermal_ball": rank}
 		for each in boss.pieces:
 			each.frosted = true
-		ball.item = Items.get_item("ball", 3)
+		ball.item = Items.improve(Items.ITEMS["ball"][3])
 		boss._melt_or_break(boss.pieces[3], ball)
 		check(boss.pieces.filter(func(each): return each.frosted).size() == [boss.pieces.size() - 1, 0][rank], "a Thermal ball melts the piece it hits, and an upgraded one the whole snake")
 	ball.item = {}

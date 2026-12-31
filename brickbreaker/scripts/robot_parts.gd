@@ -153,6 +153,7 @@ func _ready() -> void:
 	Inventory.load_progress()
 	Skills.load_progress()
 	Items.load_progress()
+	_skip_old_news()
 	var file := ConfigFile.new()
 	if file.load(SAVE_PATH) == OK:
 		for slot in SLOTS:
@@ -295,6 +296,55 @@ func _load_loadout(saved: Array) -> void:
 		var key := str(keys[place]) if place < keys.size() else ""
 		loadout[place] = key if Inventory.crafted.has(key) and get_kind(key) < PARTS["weapon"].size() and key not in loadout else ""
 	hold_first_weapon()
+
+# --- Unlocking ---
+
+## A save from before unlocks were announced. What it can make already is not news.
+func _skip_old_news() -> void:
+	if Inventory.unlocked.is_empty():
+		for key in find_unlocks():
+			Inventory.unlocked[key] = true
+
+## Something can be made once the player has found every material in its price. Returns what became
+## possible since the last call, weapons first. New gear and items need nothing else to be announced.
+func find_unlocks() -> Array[String]:
+	var keys: Array[String] = []
+	for slot in SLOTS + Items.SLOTS:
+		for key in _get_priced_keys(slot):
+			if not Inventory.unlocked.has(key) and Inventory.missing_finds(get_unlock_part(key)["cost"]).is_empty():
+				Inventory.unlocked[key] = false
+				keys.append(key)
+	return keys
+
+func _get_priced_keys(slot: String) -> Array:
+	if slot in Items.SLOTS:
+		return Items.ITEMS[slot].map(func(item): return "%s/%s" % [slot, item["id"]])
+	return range(1, PARTS[slot].size()).map(func(index): return _key(slot, index))
+
+## The part or item of an unlock key, such as "weapon/2" or "ball/saw"
+func get_unlock_part(key: String) -> Dictionary:
+	var slot := key.get_slice("/", 0)
+	if slot in Items.SLOTS:
+		return Items.get_item(key.get_slice("/", 1))
+	return _get_part_of(key)
+
+## The rarest material of a price, which is the one that unlocked it
+func get_main_material(cost: Dictionary) -> String:
+	var materials := Inventory.MATERIALS.filter(func(material): return material != "gold" and cost.has(material))
+	return materials.back() if materials else "gold"
+
+## Is there anything the player has not looked at in the workshop yet, in one slot or in all of them?
+func has_news(slot := "") -> bool:
+	find_unlocks()
+	return Inventory.unlocked.keys().any(func(key): return not Inventory.unlocked[key] and (slot == "" or key.get_slice("/", 0) == slot))
+
+## The player looked at it. Returns true the first time.
+func see(key: String) -> bool:
+	if Inventory.unlocked.get(key, true):
+		return false
+	Inventory.unlocked[key] = true
+	Inventory.save_progress()
+	return true
 
 # --- Crafting ---
 

@@ -20,7 +20,7 @@ const SLOTS := ["ball", "repair"]
 ## None costs brass, so an item never competes with the strongest gear for the rarest material.
 ##
 ## A ball starts out weak. `upgrade` is what changes once its skill is learned: the skill adds to the
-## stat "<id>_ball" (see skills.gd). Always read an item with get_item() or get_selected(), which apply it.
+## stat "<id>_ball" (see skills.gd). Before using an item, pass it through improve(), as get_selected() does.
 const ITEMS := {
 	"ball": [
 		{"id": "explosive", "name": "Explosive ball", "frame": 0, "carry": 3, "color": "ff7828",
@@ -80,11 +80,10 @@ static func ball_texture(frame: int) -> AtlasTexture:
 	return texture
 
 static func get_selected(slot: String) -> Dictionary:
-	return get_item(slot, selected[slot])
+	return improve(ITEMS[slot][selected[slot]])
 
 ## The item as it is now, with its upgrade if the robot has learned it. An upgraded one has a + in its name.
-static func get_item(slot: String, index: int) -> Dictionary:
-	var item: Dictionary = ITEMS[slot][index]
+static func improve(item: Dictionary) -> Dictionary:
 	if not item.has("upgrade") or Skills.improve(item["id"] + "_ball", 0) == 0:
 		return item
 	var better := item.merged(item["upgrade"], true)
@@ -97,6 +96,10 @@ static func amount(id: String) -> int:
 
 static func has_any() -> bool:
 	return SLOTS.any(func(slot): return amount(get_selected(slot)["id"]) > 0)
+
+static func get_item(id: String) -> Dictionary:
+	var place := _find(id)
+	return ITEMS[place[0]][place[1]]
 
 static func _find(id: String) -> Array: # [slot, index]
 	for slot in SLOTS:
@@ -144,7 +147,7 @@ static func open_chest(stage: int) -> Array[Dictionary]:
 	var got: Array[Dictionary] = []
 	for id in GIFTS.get(stage, []):
 		var place := _find(id)
-		var item := get_item(place[0], place[1])
+		var item := improve(ITEMS[place[0]][place[1]])
 		if is_full(item):
 			continue
 		_add(place[0], id)
