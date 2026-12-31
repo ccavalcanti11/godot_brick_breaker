@@ -8,12 +8,15 @@ extends SceneTree
 ##   ... -- play 4 7 1 2 skills=net,heart,legs:2  (the same with learned skills)
 ##   ... -- play 4 7 0 2 weapons=3,2,1  (the same with several weapons, swapped during the fight)
 ##   ... -- play 4 7 1 2 items=sniper:3,patch:2  (the same with consumables)
+##   ... -- play 2 7 1 1 varied  (a new layout, as from the second try on)
+##   ... -- play 2 7 1 1 blueprint=3  (the same, from the blueprint with this number, starting at 0)
 
 const Skills = preload("res://scripts/skills.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
+const LevelMaker = preload("res://scripts/level_maker.gd")
 
 var failures := 0
 var gm: Node
@@ -25,6 +28,7 @@ func _initialize() -> void:
 	parts = root.get_node("RobotParts")
 	parts.saving_enabled = false
 	Inventory.saving_enabled = false
+	LevelMaker.varied = false
 	var args := OS.get_cmdline_user_args()
 	await process_frame # The player's save is loaded in the first frame, so clear it after that
 	Inventory.clear()
@@ -38,7 +42,11 @@ func _initialize() -> void:
 			_give_item("weapon", int(args[3]))
 			_give_item("armour", int(args[4]))
 		for arg in args.slice(5): # Such as head=1
-			if arg.begins_with("items="):
+			if arg == "varied" or arg.begins_with("blueprint="):
+				LevelMaker.varied = true
+				LevelMaker.only = int(arg.get_slice("=", 1)) if "=" in arg else -1
+				Inventory.layouts[int(args[1])] = [] # Not the first try any more
+			elif arg.begins_with("items="):
 				for item in arg.trim_prefix("items=").split(",", false):
 					_carry(item.get_slice(":", 0), int(item.get_slice(":", 1)) if ":" in item else 1)
 			elif arg.begins_with("weapons="):
@@ -97,6 +105,8 @@ func _initialize() -> void:
 		await _check_snake()
 		await _check_snake_attacks()
 		await _check_valve()
+		_check_blueprints()
+		await _check_varied_layouts()
 		await _check_sliding_row()
 		await _check_last_bricks()
 		await _check_coins()
@@ -731,6 +741,65 @@ func _check_old_brass() -> void:
 	Inventory.crafted = {"weapon/1": 9}
 	Inventory._convert(1)
 	check(Inventory.crafted == {"weapon/3": 9} and Inventory.amounts.is_empty(), "the oldest saves still get their hammer back")
+	Inventory.clear()
+
+## Every blueprint gives fair layouts with the same loot (rules L2 to L10).
+func _check_blueprints() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for stage in [1, 2, 3, 5, 6, 7]:
+		var level: Node2D = load("res://scenes/levels/Level%d.tscn" % stage).instantiate()
+		var made := []
+		var unfair := []
+		var used := {}
+		for i in 40:
+			var next := LevelMaker.make(level, made.slice(-2), rng)
+			if next.is_empty():
+				unfair.append("none made")
+				continue
+			unfair.append_array(LevelMaker.find_problems(next["layout"], level))
+			if made and next["blueprint"] == made[-1]["blueprint"]:
+				unfair.append("blueprint %d twice" % next["blueprint"])
+			for old in made.slice(-2):
+				if LevelMaker.get_difference(next["layout"], old["layout"]) < LevelMaker.LEAST_CHANGE:
+					unfair.append("too similar")
+			made.append(next)
+			used[next["blueprint"]] = true
+		check(unfair.is_empty(), "40 new layouts of stage %d are fair and different %s" % [stage, unfair])
+		check(used.size() == level.blueprints.size() and used.size() >= 3, "and use all of its %d blueprints" % level.blueprints.size())
+		level.free()
+	var level: Node2D = load("res://scenes/levels/Level2.tscn").instantiate()
+	level.recipe = {}
+	check("no way up" in LevelMaker.find_problems("BBBBBBBBBBBB", level), "a full row leaves no way up")
+	check(not "no way up" in LevelMaker.find_problems("BBBBBCCBBBBB", level), "but the ball goes through coins")
+	check("a brick is closed in" in LevelMaker.find_problems("SB..........\nBS..........\nS...........", level), "solids can close in a brick")
+	level.free()
+
+## A stage teaches its lesson with one layout, and changes from the second try on (rules L7, L8 and L12).
+func _check_varied_layouts() -> void:
+	Inventory.clear()
+	LevelMaker.varied = true
+	var game := await open_stage(2)
+	var first: String = game.level.layout
+	game = await open_stage(2)
+	check(game.level.layout == first, "a stage keeps its first layout until the first launch")
+	await place_ball(game, Vector2(320, 300), Vector2.UP)
+	check(Inventory.layouts[2].size() == 1, "the launch counts as a try")
+	game = await open_stage(2)
+	var second: String = game.level.layout
+	check(second != first and game.level.bricks_left == LevelMaker.read(second).values().filter(func(letter): return letter != "S").size(), "the second try has a new layout")
+	await place_ball(game, Vector2(320, 300), Vector2.UP)
+	game._on_ball_lost(game.main_ball)
+	await frames(30)
+	await tap("launch_ball")
+	check(game.level.layout == second and Inventory.layouts[2].size() == 2, "a lost ball does not change it")
+	Inventory.clear()
+	Inventory.stages_cleared = 8
+	game = await open_stage(1)
+	check(Inventory.layouts.is_empty() and game._blueprint >= 0, "a stage cleared in an old save changes at once")
+	game = await open_stage(4)
+	check(game._blueprint == -1, "a boss stage never changes")
+	LevelMaker.varied = false
 	Inventory.clear()
 
 ## Every brick fills its block, so the player sees where the ball bounces, and neighbours of a type look different.

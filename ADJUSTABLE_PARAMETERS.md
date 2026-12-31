@@ -348,6 +348,27 @@ the Crusher the Heated bat wins as often as the spiked bat (24 of 78 and 24 of 8
 
 The walls are in `scenes/LevelBoundaries.tscn`. If you move them, also change `LEFT` and `RIGHT` in `scripts/level.gd`.
 
+### Layouts that change each run: `scripts/level_maker.gd`
+
+The first try of a stage uses `layout`. From the second try on, the bricks are shuffled into one of its `blueprints`
+([how to draw one](LEVEL_GENERATION.md)). Set these in each stage's scene:
+
+| Parameter | What it does |
+|---|---|
+| `blueprints` | Shapes drawn by hand. `#` is wall, `f` is wall under frost, `?` is a spot for a bomb or a coin |
+| `recipe` | How many bricks of each letter go into the marks. The same in every run, so the loot stays the same |
+| `common` | The brick that fills the rest: scrap in stages 1 and 2, crystal in 3, ice in 5 to 7 |
+
+| Constant in `level_maker.gd` | Default | What it does |
+|---|---|---|
+| `HITS_SPREAD` | 0.15 | How far the hits a layout needs may be from those of the first layout |
+| `LEAST_CHANGE` | 0.25 | Share of the cells that must differ from each of the last two layouts |
+| `TRIES` | 50 | Layouts to try before the game falls back to the first layout |
+
+The last two layouts of each stage are saved in `user://progress.cfg`. The bot plays a new layout with
+`play 2 <seed> 1 1 clumsy varied`, and the fourth blueprint with `play 2 <seed> 1 1 clumsy blueprint=3`. Its results are in
+`LEVEL_GENERATION.md`.
+
 ## Controls: `scripts/controls.gd`
 
 `ACTIONS` has every action with its keys and controller buttons. Text on screen names an action in
