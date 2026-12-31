@@ -65,7 +65,7 @@ If something is too hard, first give the player a better tool. Making the threat
 
 | Rule | Status |
 |---|---|
-| **R1.** The player is always a robot, seen from the front. Its arms and bat are drawn over its body. | Decided |
+| **R1.** The player is always a robot, seen from the front. Its arms and bat are drawn over its body, and the bat is in front of the arms. Only the fists close over its handle. | Decided |
 | **R2.** The bat is safe and the body is not. A ball that touches the body costs a heart. The robot starts with 2 hearts, and upgrades can add more. | Decided |
 | **R3.** The robot cannot swing before the ball is launched. | Decided |
 | **R4.** Swings aim left or right. Standing still and hitting with the middle of the bat sends the ball straight up. More directions may come later. | Decided |
@@ -458,6 +458,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The bat is drawn in front of the robot's arms (R1) |
 | 2026-12-31 | The Pipe Snake's last phase is a bit harder: steel belly, thick ice below that takes several hits, and frost on top. From above a hit still does full damage |
 | 2026-12-31 | A boss hides until the ball is launched, and a flashing WARNING comes before it, after Mega Man Zero (X15, X16) |
 | 2026-12-31 | The Heated bat itself gives off steam, and more when it hits the ball, so it looks heated (B16) |
