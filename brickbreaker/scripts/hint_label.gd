@@ -10,4 +10,5 @@ func _ready() -> void:
 	refresh_hints()
 
 func refresh_hints() -> void:
-	text = Controls.fill(_template)
+	# Fingers need no words to find a button in a menu
+	text = "" if Controls.kind == Controls.TOUCH and "{menu_" in _template else Controls.fill(_template)

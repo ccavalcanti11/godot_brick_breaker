@@ -2,6 +2,7 @@ extends Control
 ## The skill tree screen. It is built from Skills.TREE, so a new skill shows up by itself.
 
 const Skills = preload("res://scripts/skills.gd")
+const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const Controls = preload("res://scripts/controls.gd")
 const NODE_SIZE := Vector2(144, 40)
 const COLUMN_GAP := 156.0
@@ -35,10 +36,11 @@ func _ready() -> void:
 			button.name = "%s%d" % [branch.capitalize(), index + 1]
 			button.position = Vector2(center - NODE_SIZE.x / 2.0, TREE_TOP + index * ROW_GAP)
 			button.size = NODE_SIZE
-			button.pressed.connect(_learn.bind(branch, index))
+			button.pressed.connect(_on_skill_pressed.bind(branch, index))
 			button.focus_entered.connect(_select.bind(branch, index))
 			add_child(button)
 			_buttons["%s/%d" % [branch, index]] = button
+	PhoneScreen.add_button(self, "OK", Rect2(540, 306, 88, 46), func(): _learn(_branch, _index))
 	move_child($ResetButton, -1) # After the skills when going through the buttons in order
 	move_child($BackButton, -1)
 	_refresh()
@@ -56,6 +58,11 @@ func _select(branch: String, index: int) -> void:
 	_branch = branch
 	_index = index
 	_refresh()
+
+## A finger can only look at a skill by pressing it, so learning has its own button there.
+func _on_skill_pressed(branch: String, index: int) -> void:
+	if Controls.kind != Controls.TOUCH:
+		_learn(branch, index)
 
 func _learn(branch: String, index: int) -> void:
 	Sfx.play("craft" if Skills.learn(branch, index) else "clank")

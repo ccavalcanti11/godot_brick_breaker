@@ -405,6 +405,26 @@ in `assets/fonts/button_icons.png`.
 
 `STICK_ON`, `REPEAT_DELAY` and `REPEAT_GAP` set how the stick moves through menus.
 
+## Touch controls: `scripts/touch_controls.gd`
+
+They show as soon as a finger touches the screen, and hide when a key or a controller button is pressed.
+
+| Constant | Default | What it does |
+|---|---|---|
+| `FULL_SPEED` | 16 | Pixels the thumb slides for full speed. Less turns around faster, more is calmer |
+| `STILL` | 3 | Slides shorter than this do not move the robot |
+| `REACH` | 14 | How far outside a button a finger still presses it |
+| `SMALL` / `LARGE` | 24 / 45 | Radius of the buttons and of the swing |
+| `ARC` / `COLUMNS` | | Where the buttons are on long phones, and on tablets and short phones |
+
+`scripts/phone_screen.gd` fits every screen to the shape of the phone.
+
+## The Android app
+
+`tools/android/build.sh game.apk` builds it, and its first lines say what it needs. The version number is the number of commits.
+Every build must be signed with the same key. Otherwise Android refuses the update, and removing the old
+app also removes its saves. The key is not in this repository.
+
 ## Automatic checks
 
 From the `brickbreaker` folder:
