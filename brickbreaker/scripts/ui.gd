@@ -6,6 +6,7 @@ const Controls = preload("res://scripts/controls.gd")
 const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const TouchControls = preload("res://scripts/touch_controls.gd")
 const Skills = preload("res://scripts/skills.gd")
+const UnlockToast = preload("res://scripts/unlock_toast.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
 
@@ -17,6 +18,7 @@ const HeartTexture = preload("res://assets/sprites/heart.png")
 const TOUCH_PLACES := {"LivesLabel": 8.0, "Hearts": 24.0, "WeaponLabel": 40.0, "LevelLabel": 56.0, "ExpBar": 70.0, "NoExpLabel": 68.0, "ScoreLabel": 82.0}
 const TOUCH_MARGIN := 8.0
 const TOUCH_MATERIALS_WIDTH := 104.0
+const UNLOCK_GAP := 6.0 # Between the material counters and the note about new gear
 
 var _prompt := "" # With the names of actions, not of keys
 var _touch_prompt := ""
@@ -24,6 +26,7 @@ var _ball_loaded := false
 var touch: Control # The buttons on a touch screen
 var _places := {} # Where the scene has each panel
 var _boss_fill: Tween
+var _unlock # The note about new gear, while it shows
 
 @onready var score_label: Label = $ScoreLabel
 @onready var lives_label: Label = $LivesLabel
@@ -102,6 +105,15 @@ func update_materials(in_air := {}) -> void:
 
 func get_material_position(material: String) -> Vector2:
 	return _materials.get_icon_position(material)
+
+## A new material makes something new possible in the workshop.
+func show_unlock(key: String) -> void:
+	if is_instance_valid(_unlock):
+		_unlock.queue_free()
+	_unlock = UnlockToast.new()
+	add_child(_unlock)
+	_unlock.show_key(key)
+	_unlock.position = Vector2(_materials.position.x - 4.0, _materials.position.y + _materials.size.y + UNLOCK_GAP)
 
 func update_weapon() -> void:
 	var uses: int = RobotParts.get_weapon_uses(RobotParts.get_held())

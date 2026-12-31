@@ -77,6 +77,10 @@ static func amount(id: String) -> int:
 static func has_any() -> bool:
 	return SLOTS.any(func(slot): return amount(get_selected(slot)["id"]) > 0)
 
+static func get_item(id: String) -> Dictionary:
+	var place := _find(id)
+	return ITEMS[place[0]][place[1]]
+
 static func _find(id: String) -> Array: # [slot, index]
 	for slot in SLOTS:
 		for index in ITEMS[slot].size():

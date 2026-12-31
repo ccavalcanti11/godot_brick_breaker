@@ -27,6 +27,7 @@ const WEAPON_ROWS := ["weapon", "weapon2", "weapon3"]
 
 var _slot := "weapon"
 var _weapon_row := "weapon" # The one whose weapon the robot holds up
+var _new_key := "" # The new item being looked at, until the player moves on
 var _shown := {} # The item each row is showing, which may not be crafted yet. Weapon rows hold a weapon's key.
 
 func _ready() -> void:
@@ -40,8 +41,35 @@ func _ready() -> void:
 	PhoneScreen.add_button(self, "<", Rect2(576, 54, 60, 52), func(): _change(_slot, -1))
 	PhoneScreen.add_button(self, ">", Rect2(576, 114, 60, 52), func(): _change(_slot, 1))
 	PhoneScreen.add_button(self, "OK", Rect2(576, 174, 60, 52), func(): _craft(_slot))
-	_refresh()
-	_rows["weapon"].grab_focus()
+	RobotParts.find_unlocks()
+	_create_new_marks()
+	var first := _show_first_item()
+	_rows[first].grab_focus()
+	_select(first)
+
+## The word NEW at the end of each row with something the player has not looked at yet
+func _create_new_marks() -> void:
+	for slot in _rows:
+		var mark := Label.new()
+		mark.name = "New"
+		mark.text = "NEW"
+		mark.modulate = Color("ffcc5c")
+		mark.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 4)
+		_rows[slot].add_child(mark)
+
+## Goes to the item another screen asked for, and returns its row
+func _show_first_item() -> String:
+	var key: String = GameManager.workshop_item
+	GameManager.workshop_item = ""
+	if key == "":
+		return "weapon"
+	var slot := key.get_slice("/", 0)
+	if slot in Items.SLOTS:
+		_shown[slot] = Items.ITEMS[slot].find(Items.get_item(key.get_slice("/", 1)))
+		Items.select(slot, _shown[slot])
+	else:
+		_shown[slot] = key if slot == "weapon" else int(key.get_slice("/", 1))
+	return slot
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -130,12 +158,39 @@ func _refresh() -> void:
 		_show_weapon(_shown[_slot])
 	else:
 		_show_part()
+	_look_at(_get_shown_key())
 	_action.text = Controls.fill(_action.text)
+	for slot in _rows:
+		_rows[slot].get_node("New").visible = RobotParts.has_news(slot)
 	_show_durability()
 	$Materials.show_owned()
 	var visible_parts := _shown.duplicate()
 	visible_parts["weapon"] = RobotParts.get_kind(_shown[_weapon_row])
 	$RobotVisual.refresh(visible_parts)
+
+## The key of the item of the chosen row, as in Inventory.unlocked
+func _get_shown_key() -> String:
+	if _slot in Items.SLOTS:
+		return "%s/%s" % [_slot, Items.get_selected(_slot)["id"]]
+	return "weapon/%d" % RobotParts.get_kind(_shown[_slot]) if _slot in WEAPON_ROWS else "%s/%d" % [_slot, _shown[_slot]]
+
+func _look_at(key: String) -> void:
+	if RobotParts.see(key):
+		_new_key = key
+	elif key != _new_key:
+		_new_key = ""
+	if key == _new_key:
+		_action.text = "NEW! " + _action.text
+
+## Why an item cannot be made, and where to find what it needs
+func _missing(cost: Dictionary) -> String:
+	var finds := Inventory.missing_finds(cost)
+	if finds.is_empty():
+		return "Not enough materials"
+	var material := RobotParts.get_main_material(cost)
+	if material not in finds:
+		material = finds[0]
+	return "Locked: find %s in stage %d" % [Inventory.NAMES[material].to_lower(), Inventory.FOUND_IN[material]]
 
 func _is_weapon_ready(key: String) -> bool:
 	return key == "" or RobotParts.get_weapon_uses(key) > 0
@@ -159,7 +214,7 @@ func _show_item(item: Dictionary) -> void:
 	if Items.is_full(item):
 		_action.text += "In a stage: {use_%s}" % _slot
 	else:
-		_action.text += "{accept}: make one" if Items.can_craft(item) else "Not enough materials"
+		_action.text += "{accept}: make one" if Items.can_craft(item) else _missing(item["cost"])
 
 func _show_part() -> void:
 	var index: int = _shown[_slot]
@@ -169,14 +224,14 @@ func _show_part() -> void:
 	if RobotParts.is_owned(_slot, index):
 		_action.text = "Equipped"
 	else:
-		_action.text = "{accept}: craft" if RobotParts.can_craft(_slot, index) else "Not enough materials"
+		_action.text = "{accept}: craft" if RobotParts.can_craft(_slot, index) else _missing(part["cost"])
 
 func _show_weapon(key: String) -> void:
 	_info.text = RobotParts.get_weapon(key)["info"]
 	_cost.show_cost(RobotParts.get_key_cost(key))
 	var can_pay := RobotParts.can_make(key)
 	if key != "" and not Inventory.crafted.has(key):
-		_action.text = "{accept}: craft" if can_pay else "Not enough materials"
+		_action.text = "{accept}: craft" if can_pay else _missing(RobotParts.get_key_cost(key))
 	else:
 		_action.text = "Equipped" if _is_weapon_ready(key) else "Broken"
 		if RobotParts.is_worn(key):
