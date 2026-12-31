@@ -44,6 +44,7 @@ const TRAIL_LOOKS := [[Color("4cc9f0"), 3], [Color("0b7a9c"), 2], [Color("0b7a9c
 const TRAIL_LOOK_TIME := 0.06 # Seconds each look shows
 const TRAIL_GAP := 34.0 # Pixels between two copies
 const BODY_RADIUS := 23.0
+const BALL_RADIUS := 7.0
 const BODY_HEIGHT := 52.0
 
 var aim := 1.0 # -1 is up-left, 1 is up-right
@@ -89,6 +90,7 @@ var _arm_tween: Tween
 var _balls_hit: Array[Node2D] = [] # Balls and junk hit by this swing
 var _wanted_weapon := -1 # The place of the weapon to swap to when the swing ends, or -1
 var _swing_wore := false # This swing has already worn the weapon
+var _last_places := {} # Where each ball and piece of junk was in the last frame, from the robot
 var _time_in_reach := {} # Seconds each ball or piece of junk has been inside the swing area
 
 @onready var _body: CollisionShape2D = $CollisionShape2D
@@ -259,6 +261,7 @@ func _physics_process(delta: float) -> void:
 	if _hit_time_left > 0.0:
 		_hit_balls_in_reach()
 		_hit_time_left -= delta
+	_watch_balls(delta)
 
 ## A short burst to the side the robot is moving to. It ends at normal speed, so it is easy to stop.
 func _dash(input: float, delta: float) -> void:
@@ -309,6 +312,29 @@ func _track_balls_in_reach(delta: float) -> void:
 		if area.is_in_group("junk") and not area.returned:
 			now[area] = _time_in_reach.get(area, -delta) + delta
 	_time_in_reach = now
+
+## Tells the swing what it is about to hit, so the bat arrives together with the ball.
+## The robot counts as standing still here, so its own movement is part of the ball's.
+func _watch_balls(delta: float) -> void:
+	var places := {}
+	var area := Rect2(_weapon_area.position - _weapon_hitbox.shape.size / 2.0, _weapon_hitbox.shape.size)
+	var soonest := floori(_hit_time_left / delta) if _balls_hit.is_empty() else 0
+	var meeting := Vector2.INF
+	for ball in get_tree().get_nodes_in_group("ball") + get_tree().get_nodes_in_group("junk"):
+		var place: Vector2 = ball.global_position - global_position
+		places[ball] = place
+		var step: Vector2 = place - _last_places.get(ball, place)
+		if step == Vector2.ZERO or ball.get("returned"):
+			continue
+		for i in range(1, soonest):
+			var next := place + step * i
+			if next.distance_to(next.clamp(area.position, area.end)) < BALL_RADIUS:
+				soonest = i
+				meeting = next
+				break
+	_last_places = places
+	if meeting != Vector2.INF:
+		_swing_effect.meet(global_position + meeting, soonest * delta)
 
 func _start_swing() -> void:
 	_hit_time_left = hit_duration

@@ -52,6 +52,7 @@ func _initialize() -> void:
 	else:
 		await _check_no_swing_before_launch()
 		await _check_swing()
+		await _check_bat_meets_ball()
 		await _check_straight_swing()
 		await _check_side_contact()
 		await _check_parry()
@@ -202,6 +203,31 @@ func _check_no_swing_before_launch() -> void:
 	await tap("launch_ball")
 	await tap("player_hit")
 	check(game.player._cooldown_left > 0.0, "swinging works after launch")
+
+## An early swing used to finish its arc before the ball came, and then jump back to it.
+func _check_bat_meets_ball() -> void:
+	for x in [-30.0, 0.0, 30.0]:
+		for y in [90.0, 105.0, 120.0]:
+			var game := await open_stage(1)
+			var player: Node2D = game.player
+			var swing: Node2D = player._swing_effect
+			var ball := await place_ball(game, player.global_position + Vector2(x, -250), Vector2.UP)
+			await frames(4) # The ball leaves the reach of the bat
+			ball.global_position = player.global_position + Vector2(x, -y)
+			ball._set_direction(Vector2.DOWN)
+			Input.action_press("player_hit")
+			await frames(2)
+			var last := 0.0
+			var jumped_back := false
+			var gap := INF # Between the bat and the ball at the hit, as a share of the arc
+			for i in 25:
+				jumped_back = jumped_back or swing._progress < last
+				last = swing._progress
+				if gap == INF and not player._balls_hit.is_empty():
+					gap = absf(swing._progress - swing._get_progress_at(ball.global_position))
+				await physics_frame
+			Input.action_release("player_hit")
+			check(not jumped_back and gap < 0.05 and not swing.is_playing(), "the bat meets a ball from %s without jumping back (%.3f)" % [Vector2(x, -y), gap])
 
 func _check_swing() -> void:
 	for side in [-1.0, 1.0]:
