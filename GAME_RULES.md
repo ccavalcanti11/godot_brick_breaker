@@ -243,7 +243,7 @@ Pipe Snake do on each rule.
 | Rule | Status |
 |---|---|
 | **X36.** A defence shows what it protects and how to beat it. A stopped hit looks and sounds different from one that hurts. The player meets each defence alone before it is combined with another. The thick ice of the Pipe Snake is Carlos's exception. | Decided |
-| **X37.** A weapon takes away at most one kind of defence. The rest of the fight stays. | Decided |
+| **X37.** A weapon takes away at most one kind of defence. The rest of the fight stays. There are no exceptions: the Crusher maul breaks the Pipe Snake's steel but not its thick ice, and may stay weak there. | Decided |
 | **X38.** The limit of two strong hits for each swing (X17) counts for every boss with room above it. | Decided |
 | **X39.** A later boss is harder because it asks new questions, not because it has more health or warns less. | Decided |
 | **X40.** The body shows the damage in each phase, so the player can follow the fight without the health bar. | Decided |
@@ -514,7 +514,7 @@ Fix these when work reaches them. Do not copy them into new content.
 | The Crusher slams wherever it is, instead of moving over the robot first | X31 |
 | The Crusher shows its damage only with a red tint in the last phase | X40 |
 | The strongest weapons end a phase before each attack has shown twice | X20 |
-| The bot beats the Pipe Snake with the Crusher maul in only 17 of 160 fights, and with the Heated bat in 83 | Balance targets |
+| The bot beats the Pipe Snake with the Heated bat in only 83 of 160 fights | Balance targets |
 
 ## Planned, not approved
 
@@ -551,6 +551,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | No exceptions to X37: the Crusher maul stays weak against the Pipe Snake, instead of also breaking its thick ice |
 | 2026-12-31 | The boss rules X18 to X40 are approved |
 | 2026-12-31 | The Pipe Snake's last phase takes turns between breath and icicles, and the hammer gets stronger against it at the same time |
 | 2026-12-31 | Both bosses look at the robot before they attack, and wait a moment after they hurt it |
