@@ -344,7 +344,9 @@ is built.
 4. **World 2's boss:** the Compressor, with three phases.
 5. **Quiet moments:** a magnet pulse to bend the ball.
 
-World 2 will be blue (**decided**). The rest of the World 2 proposal still needs a go.
+World 2 will be blue, and its bricks are drawn as factory walls like World 1's (**decided**). The drawings of the
+ice, cobalt, freezer and frosted bricks are in the [style guide][style], not in the game. How these bricks behave,
+the stages, the prices and the boss still need a go.
 
 Worlds 3 to 5 (Greenhouse, Foundry, The Core) are ideas only.
 
@@ -367,6 +369,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-30 | World 2's bricks are drawn in the same style as World 1's, as frosty blue factory walls. This is a go for the drawings only |
 | 2026-12-30 | Bricks look like pieces of a dirty industrial brick wall, after the brick tiles of Terraria, with the material set in them (B10) |
 | 2026-12-30 | Bricks are full blocks with a clear edge, and each type has a few drawings (B10, B11) |
 | 2026-12-30 | Go for the new bricks and materials of World 1: scrap bales, crystal clusters, gearboxes and coin stacks. Gearboxes always give brass, and brass prices rise to match (B12) |
