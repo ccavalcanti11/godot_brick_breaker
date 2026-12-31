@@ -1,71 +1,10 @@
 [gd_scene format=3 uid="uid://dwoo5vrcqpgwm"]
 
 [ext_resource type="Script" uid="uid://bjym2oqir6u2p" path="res://scripts/main_menu.gd" id="1_yqorp"]
-[ext_resource type="Script" path="res://scripts/hint_label.gd" id="hint"]
-
-[sub_resource type="LabelSettings" id="LabelSettings_yqorp"]
-font_size = 32
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
 script = ExtResource("1_yqorp")
-
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 13
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -300.0
-offset_right = 300.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="Label" type="Label" parent="VBoxContainer"]
-layout_mode = 2
-size_flags_vertical = 0
-text = "ROBOT BRICK BREAKER"
-horizontal_alignment = 1
-label_settings = SubResource("LabelSettings_yqorp")
-
-[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer"]
-custom_minimum_size = Vector2(150, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 7
-alignment = 1
-
-[node name="StartButton" type="Button" parent="VBoxContainer/VBoxContainer"]
-layout_mode = 2
-text = "START"
-
-[node name="RobotButton" type="Button" parent="VBoxContainer/VBoxContainer"]
-layout_mode = 2
-text = "WORKSHOP"
-
-[node name="QuitButton" type="Button" parent="VBoxContainer/VBoxContainer"]
-layout_mode = 2
-text = "QUIT"
-
-[node name="Hint" type="Label" parent="."]
-layout_mode = 0
-offset_top = 336.0
-offset_right = 640.0
-offset_bottom = 348.0
-modulate = Color(1, 1, 1, 0.6)
-script = ExtResource("hint")
-text = "{menu_move}: move   {accept}: select"
-horizontal_alignment = 1
-
-[connection signal="pressed" from="VBoxContainer/VBoxContainer/StartButton" to="." method="_on_start_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/VBoxContainer/RobotButton" to="." method="_on_robot_button_pressed"]
-[connection signal="pressed" from="VBoxContainer/VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]

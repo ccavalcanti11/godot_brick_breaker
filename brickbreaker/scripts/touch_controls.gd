@@ -276,7 +276,8 @@ func _draw_uses(at: Vector2) -> void:
 
 func _write(text: String, at: Vector2) -> void:
 	var font := get_theme_default_font()
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	var from := Vector2(roundf(at.x - width / 2.0), at.y)
-	draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 4, OUTLINE)
-	draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, LIGHT)
+	var letters := get_theme_default_font_size()
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+	var from := Vector2(roundf(at.x - width / 2.0), at.y + floorf(letters / 8.0) * 2.0 - 2.0)
+	draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, 4, OUTLINE)
+	draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, LIGHT)

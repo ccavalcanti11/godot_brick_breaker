@@ -24,27 +24,27 @@ const SLOTS := ["ball", "repair"]
 const ITEMS := {
 	"ball": [
 		{"id": "explosive", "name": "Explosive ball", "frame": 0, "carry": 3, "color": "ff7828",
-			"info": "1 damage around the first brick, cracks cobalt\nBest for thick walls   Boss: +4 damage",
+			"info": "Hits all around the first brick for 1\nCracks cobalt, best for thick walls\nHits a boss for 4 more",
 			"hits": 1, "blast_damage": 1, "blast_radius": 40.0, "boss_damage": 4,
-			"upgrade": {"info": "2 damage in a big circle, breaks cobalt\nBest for thick walls   Boss: +6 damage",
+			"upgrade": {"info": "Hits a big circle for 2\nBreaks cobalt, best for thick walls\nHits a boss for 6 more",
 				"blast_damage": 2, "blast_radius": 52.0, "boss_damage": 6},
 			"cost": {"scrap": 6, "gold": 4}},
 		{"id": "saw", "name": "Saw ball", "frame": 1, "carry": 3, "color": "dfe7f2",
-			"info": "2 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
+			"info": "Cuts the bricks next to it, 2 times\nBest for loose rows\nHits a boss for 2 more each time",
 			"hits": 2, "saw_damage": 1, "boss_damage": 2,
-			"upgrade": {"info": "4 hits that also cut the bricks next to it\nBest for loose rows   Boss: +2 damage a hit",
+			"upgrade": {"info": "Cuts the bricks next to it, 4 times\nBest for loose rows\nHits a boss for 2 more each time",
 				"hits": 4},
 			"cost": {"scrap": 4, "crystal": 2, "gold": 4}},
 		{"id": "sniper", "name": "Sniper ball", "frame": 2, "carry": 3, "color": "4cc9f0",
-			"info": "A fast shot along a line, through 3 bricks\nBest for gear bricks   Boss: +6 damage",
+			"info": "A fast line shot, through 3 bricks\nBest for gear bricks\nHits a boss for 6 more",
 			"hits": 1, "passes": 3, "boss_damage": 6,
-			"upgrade": {"info": "A fast shot along a line, through every brick\nBest for gear bricks   Boss: +10 damage",
+			"upgrade": {"info": "A fast line shot, through every brick\nBest for gear bricks\nHits a boss for 10 more",
 				"passes": 999, "boss_damage": 10},
 			"cost": {"crystal": 4, "gold": 6}},
 		{"id": "thermal", "name": "Thermal ball", "frame": 5, "ball_frame": 4, "carry": 3, "color": "ff7828",
-			"info": "Melts the first brick and the ones beside it\nBest for frozen walls   Boss: +4 damage",
+			"info": "Melts the first brick and its sides\nBest for frozen walls\nHits a boss for 4 more",
 			"hits": 1, "melt_radius": 34.0, "boss_damage": 4,
-			"upgrade": {"info": "Melts the frost far around the first hit\nBest for frozen walls   Boss: +6 damage",
+			"upgrade": {"info": "Melts frost far around the first hit\nBest for frozen walls\nHits a boss for 6 more",
 				"melt_radius": 80.0, "melts_boss": true, "boss_damage": 6},
 			"cost": {"ice": 6, "scrap": 4, "gold": 4}},
 	],
@@ -53,7 +53,7 @@ const ITEMS := {
 			"info": "Gives back 1 heart during a stage", "hearts": 1,
 			"cost": {"scrap": 6, "gold": 4}},
 		{"id": "overhaul", "name": "Overhaul kit", "frame": 4, "carry": 1, "color": "5fd38d",
-			"info": "Gives back every heart, and nothing can\nhurt the robot for 2 seconds", "hearts": 99, "safe_time": 2.0,
+			"info": "Gives back every heart\nNothing can hurt the robot for 2 seconds", "hearts": 99, "safe_time": 2.0,
 			"cost": {"crystal": 6, "gold": 10}},
 	],
 }
@@ -107,15 +107,6 @@ static func _find(id: String) -> Array: # [slot, index]
 			if ITEMS[slot][index]["id"] == id:
 				return [slot, index]
 	return []
-
-## The item a number of steps away, without the ones made from a material the player does not know yet
-static func get_next(slot: String, index: int, step: int) -> int:
-	var next := index
-	for i in ITEMS[slot].size():
-		next = wrapi(next + step, 0, ITEMS[slot].size())
-		if amount(ITEMS[slot][next]["id"]) > 0 or Inventory.knows(ITEMS[slot][next]["cost"]):
-			return next
-	return index
 
 # --- Getting items ---
 

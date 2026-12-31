@@ -53,13 +53,13 @@ const TREE := {
 			"add": {"weapon_slots": 1}},
 	],
 	"balls": [ # What each one changes is in `upgrade` in items.gd
-		{"id": "explosive_ball", "name": "Explosive ball+", "info": "A bigger blast with 2 damage, breaks cobalt at once. Boss: +6 instead of +4", "ranks": 1, "cost": 1,
+		{"id": "explosive_ball", "name": "Explosive ball+", "info": "Bigger blast, 2 damage, breaks cobalt. Boss: +6, not +4", "ranks": 1, "cost": 1,
 			"add": {"explosive_ball": 1}},
 		{"id": "saw_ball", "name": "Saw ball+", "info": "Stays sharp for 4 hits instead of 2", "ranks": 1, "cost": 1,
 			"add": {"saw_ball": 1}},
-		{"id": "sniper_ball", "name": "Sniper ball+", "info": "Goes through every brick, not just 3. Boss: +10 instead of +6", "ranks": 1, "cost": 1,
+		{"id": "sniper_ball", "name": "Sniper ball+", "info": "Goes through every brick, not just 3. Boss: +10, not +6", "ranks": 1, "cost": 1,
 			"add": {"sniper_ball": 1}},
-		{"id": "thermal_ball", "name": "Thermal ball+", "info": "Melts much more frost, also on a boss. Boss: +6 instead of +4", "ranks": 1, "cost": 1,
+		{"id": "thermal_ball", "name": "Thermal ball+", "info": "Melts much more frost, also on a boss. Boss: +6, not +4", "ranks": 1, "cost": 1,
 			"add": {"thermal_ball": 1}, "material": "ice"},
 	],
 }

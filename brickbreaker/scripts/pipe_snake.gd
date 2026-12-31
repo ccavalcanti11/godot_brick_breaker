@@ -9,6 +9,7 @@ extends "res://scripts/boss_base.gd"
 ## Its eye turns to the robot before each attack.
 ## Every hit takes from the same health. As that goes down it loses pieces from its tail, so it gets shorter and faster.
 
+const Settings = preload("res://scripts/settings.gd")
 signal frost_cracked(points: int, at: Vector2)
 signal frost_melted(points: int, at: Vector2, delay: float)
 signal frost_held(at: Vector2)
@@ -409,13 +410,13 @@ func _draw_snake() -> void:
 			var flipped: bool = place["row"] == 1
 			_view.draw_set_transform(at + Vector2(size.x if flipped else 0.0, 0), 0.0, Vector2(-1 if flipped else 1, 1))
 			_view.draw_texture_rect_region(HeadSheet if is_head else BodySheet, Rect2(Vector2.ZERO, size),
-					Rect2(Vector2(frame * size.x, 0), size), Color(2.5, 2.5, 2.5) if piece.flash > 0.0 else Color.WHITE)
+					Rect2(Vector2(frame * size.x, 0), size), Settings.flash(Color(2.5, 2.5, 2.5)) if piece.flash > 0.0 else Color.WHITE)
 			if is_head and _is_looking():
 				_draw_eye(place, flipped)
 			if piece.ice > 0:
 				var ice_frame := int(piece.ice < ice_layers) + (0 if is_head else 2 * ["pipe", "freezer", "tail"].find(piece.kind))
 				_view.draw_texture_rect_region(IceHeadSheet if is_head else IceBodySheet, Rect2(Vector2.ZERO, size + ICE_DROP),
-						Rect2(Vector2(ice_frame * size.x, 0), size + ICE_DROP), Color(2.5, 2.5, 2.5) if piece.flash > 0.0 else Color.WHITE)
+						Rect2(Vector2(ice_frame * size.x, 0), size + ICE_DROP), Settings.flash(Color(2.5, 2.5, 2.5)) if piece.flash > 0.0 else Color.WHITE)
 	_view.draw_set_transform(Vector2.ZERO)
 	for y in ROWS:
 		for x in [LEFT, RIGHT - MouthTexture.get_width()]:

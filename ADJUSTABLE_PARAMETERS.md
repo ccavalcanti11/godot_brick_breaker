@@ -50,8 +50,8 @@ One pass of stage 3 gives 13 brass: 10 gearboxes and 3 in the chest. One of each
 | Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
 | Stage 3 | Heavy hammer (x6 to every boss, goes through a boss's frost and breaks its thick ice in one hit with `smashes_ice`), Brass plating (4 hearts), cores | The strongest gear |
 | The Crusher | Crusher maul (x4 to every boss, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
-| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop hides both until World 2 is open |
-| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop hides it until stage 6 is open |
+| Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | Two passes pay for the bat, since one gives 23 ice. The workshop shows them as locked until then |
+| Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | One pass gives 11 cobalt, and it costs 8. The workshop shows it as locked until then |
 | The Pipe Snake | Freeze core (slows the ball and stops a boss for 3 seconds) | One win gives the valve it needs. It also costs 8 cobalt and 60 gold |
 
 ## EXP, robot level and skill tree: `scripts/skills.gd`
@@ -434,10 +434,26 @@ in `assets/fonts/button_icons.png`.
 | Repair | E | D-pad up or RB | D-pad up or R1 | D-pad up or R |
 | Swap weapon | Up / down arrows, or 1 to 3 | D-pad left / right | D-pad left / right | D-pad left / right |
 | Pause | Esc | Menu | Options | + |
+| Menus: change tab | Q / E | LB / RB | L1 / R1 | L / R |
 | Menus: move | Arrows or WASD | D-pad or stick | D-pad or stick | D-pad or stick |
 | Menus: confirm / back | Enter / Esc | A / B | Cross / Circle | A / B |
 
 `STICK_ON`, `REPEAT_DELAY` and `REPEAT_GAP` set how the stick moves through menus.
+
+## Menus: `scripts/menu_kit.gd` and the screens
+
+`menu_kit.gd` has the colours, the letters (`SIZES`, `LARGE_SMALL`) and the drawing of plates, tags and bars.
+A font is only sharp at its own size: Silkscreen at 8, 16, 24 or 32, and Jersey 10 at 19.
+
+| Where | What it sets |
+|---|---|
+| `info` in `robot_parts.gd` and `items.gd` | One effect on each line, at most 3 lines. `+ ` or `- ` in front colours it. The check `menu_texts` says if a line is too long |
+| `SLOTS`, `COMPARED` in `robot_screen.gd` | Places of the slots, and the bars that compare gear, with what a full bar is worth |
+| `STAGE_INFO`, `FINDS`, `WORLDS` in `level_select.gd` | The text, the materials and the title of each stage and world |
+| `COLORS` in `skill_screen.gd` | The colour of each branch of skills |
+| `FLASH_LEFT` in `settings.gd` | How much of a flash stays when flashes are off (0.25) |
+
+The settings are saved in `user://settings.cfg`. Text starts large on phones and normal elsewhere.
 
 ## Touch controls: `scripts/touch_controls.gd`
 

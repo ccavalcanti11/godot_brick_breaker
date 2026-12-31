@@ -5,6 +5,8 @@ extends Control
 
 signal finished
 
+const Kit = preload("res://scripts/menu_kit.gd")
+const Settings = preload("res://scripts/settings.gd")
 const BAND := Rect2(128, 186, 384, 82) # From wall to wall, below the bricks and above the robot
 const LIGHTS := [Rect2(120, 24, 8, 336), Rect2(512, 24, 8, 336)] # The walls of the room
 const STRIPES := 8.0 # Height of the hazard stripes at both edges
@@ -13,7 +15,6 @@ const STRIPE_SPEED := 36.0
 const OPEN_TIME := 0.1 # Seconds to open, and to close
 const TITLE := "WARNING"
 const TITLE_SIZE := 56
-const NAME_SIZE := 8
 const DARK := Color("0c0810")
 const GOLD := Color("ffcc5c")
 const RED := Color("f04030")
@@ -55,7 +56,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _is_lit() -> bool:
-	return fmod(_time, flash_time) < flash_time * lit_share
+	return not Settings.flashes or fmod(_time, flash_time) < flash_time * lit_share
 
 func _draw() -> void:
 	for light in LIGHTS:
@@ -68,9 +69,9 @@ func _draw() -> void:
 		return
 	_draw_stripes(band.position.y + 1.0, 1.0)
 	_draw_stripes(band.end.y - STRIPES - 1.0, -1.0)
-	var font := get_theme_default_font()
+	var font := Kit.Silkscreen
 	_draw_line(font, TITLE, TITLE_SIZE, band.position.y + 50.0, RED if _is_lit() else DARK_RED)
-	_draw_line(font, _boss_name, NAME_SIZE, band.position.y + 65.0, WHITE)
+	_draw_line(Kit.get_font(Kit.SMALL), _boss_name, Kit.get_size(Kit.SMALL), band.position.y + (67.0 if Settings.large_text else 65.0), WHITE)
 
 func _draw_line(font: Font, text: String, font_size: int, base: float, color: Color) -> void:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x

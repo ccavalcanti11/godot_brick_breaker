@@ -8,6 +8,7 @@ extends "res://scripts/boss_base.gd"
 ## Attacks wait when they would land together with the ball. Its eyes turn to the robot before each one.
 ## Its body breaks a little more in each phase, and in the last one it has lost an eye.
 
+const Settings = preload("res://scripts/settings.gd")
 signal slammed(at: Vector2)
 signal open_hit # The ball struck it while the jaw was out
 
@@ -110,7 +111,7 @@ func _get_damage(damage: int) -> int:
 
 func _show_hit() -> void:
 	Sfx.play("boss_hit")
-	_sprite.modulate = Color(2.5, 2.5, 2.5)
+	_sprite.modulate = Settings.flash(Color(2.5, 2.5, 2.5))
 	create_tween().tween_property(_sprite, "modulate", _color(), 0.2)
 
 func _on_phase_started() -> void:
@@ -231,13 +232,13 @@ func explode() -> void:
 		var spot := Vector2(randf_range(-48, 48), randf_range(10, 90))
 		blasted.emit(global_position + spot, 26.0)
 		_throw_particles(spot, Vector2(12, 12), 8)
-		_sprite.modulate = Color(2.5, 2.2, 2.0)
+		_sprite.modulate = Settings.flash(Color(2.5, 2.2, 2.0))
 		var tween := create_tween()
 		tween.tween_property(_sprite, "modulate", _color(), 0.1)
 		for step in 3:
 			tween.tween_property(_sprite, "position", start + Vector2(randf_range(-5, 5), randf_range(-3, 3)), 0.06)
 		await tween.finished
-	_sprite.modulate = Color(2.5, 2.5, 2.5)
+	_sprite.modulate = Settings.flash(Color(2.5, 2.5, 2.5))
 	await get_tree().create_timer(death_freeze, false, true).timeout
 	_sprite.hide()
 	blasted.emit(global_position + MIDDLE, 100.0)

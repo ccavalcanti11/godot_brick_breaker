@@ -2,13 +2,14 @@
 
 This is the source of truth for how the game is designed and built. Every change must follow it.
 It combines the [game design document][gdd], the [level, progression and boss study][study], the
-[art, animation and UI style guide][style], the [boss design guide][bosses], and the decisions Carlos made
+[art, animation and UI style guide][style], the [boss design guide][bosses], the [menu and workshop guide][menus], and the decisions Carlos made
 while playing.
 
 [gdd]: https://claude.ai/artifact/DTcR3xgf5yEDLSyrtrm8pj
 [study]: https://claude.ai/artifact/Sq3Q23UdPAuE3Ct9e9Ec5p
 [style]: https://claude.ai/artifact/DcyQg6jVeR9KgHRmbPvpd3
 [bosses]: https://claude.ai/artifact/F1UfBR7jEVeRnmdscmz8sw
+[menus]: https://claude.ai/artifact/WU2o5XAspMYyLJBoKY1WRc
 
 ## How to use this file
 
@@ -25,7 +26,7 @@ When two sources disagree, the higher one wins:
 
 1. Carlos's latest decision
 2. This file
-3. The design document, the study, the style guide and the boss design guide, which explain the reasons behind the rules
+3. The design document, the study, the style guide, the boss design guide and the menu guide, which explain the reasons behind the rules
 4. The older files in this repository: `PROJECT_OVERVIEW.md`, `MVP_DOCUMENT.md`, `PROJECT_TIMELINE.md`,
    `PROJECT_DOCUMENTATION.md` and `README.md`. They are history, and parts of them are out of date
 
@@ -405,15 +406,42 @@ reference. The [design document][gdd] shows the drawings and the games they come
 | **V35.** Every panel is the same plate: dark edge, metal frame, four bolts, dark screen. | Decided |
 | **V36.** A button has four looks: rest, chosen, pressed and not yet available. Chosen always has the gold frame. | Decided |
 | **V37.** Colour is never the only sign. | Decided |
-| **V38.** Silkscreen is for titles, numbers and labels of one to three words. Sentences use a second font with small letters. Pixelify Sans is the first one to try. | Decided |
+| **V38.** Silkscreen is for titles, numbers and labels of one to three words. Sentences use a second font with small letters: Jersey 10. Pixelify Sans was tried first, but its 2, 5 and 8 look alike. | Decided, but the choice of Jersey 10 is a Guideline |
 | **V39.** Sentences use letters about 10 pixels tall. Text has at least 4.5 to 1 contrast, or 3 to 1 when an option is not available. | Guideline |
 | **V40.** Instructions show the button's picture and one verb. Teach one thing at a time, when it is first needed. | Guideline |
 | **V41.** A menu answers within 2 frames and finishes moving within 10. | Guideline |
 | **V42.** Leave space for texts 30% longer than English, and use fonts with accents. | Guideline |
 | **V43.** With touch, moving is on the left and the swing on the right. The swing button is the largest, about 90 pixels. | Guideline |
-| **V44.** Other touch buttons are at least 48 pixels wide, with 8 between them. | Guideline |
+| **V44.** Other touch buttons are at least 48 pixels wide, with 8 between them. In menus U17 applies. | Guideline |
 | **V45.** Fingers never cover the field. On long phones the screen gets wider and the field stays the same. | Guideline |
-| **V46.** Phones have a larger text setting. | Guideline |
+| **V46.** Phones have a larger text setting, and start with it on. It gives labels letters twice as tall. | Guideline |
+
+### Menus and workshop
+
+Carlos approved these on 2026-12-31, with a go to build them. The [menu and workshop guide][menus] has the reasons,
+the drawings and the games they come from. `scripts/menu_kit.gd` draws the plates, texts, tags and bars of every menu,
+so use it for a new screen.
+
+| Rule | Status |
+|---|---|
+| **U1.** Stages, Workshop and Skills are tabs in the same place on every screen, one press apart. | Decided |
+| **U2.** Every screen shows where the player is. Back is always at the top left and goes one step up. | Decided |
+| **U3.** Each screen has one main action. It has the largest button. | Decided |
+| **U4.** There is always exactly one gold frame, and it is on what a press will act on. Coming back to a screen puts it where it was. | Decided |
+| **U5.** A button does the same job on every screen: accept, back, change tab. | Decided |
+| **U6.** Things to choose from are cards with a picture, all visible together. No lists that show one item at a time. | Decided |
+| **U7.** A card has five states: wearing, yours, can make, need more, locked. Each has its own mark, never only a colour. | Decided |
+| **U8.** Something locked shows its shape, what to find and where. | Decided |
+| **U9.** Details are always in the same plate and order: name, effects, comparison with what the robot wears, price, action. | Decided |
+| **U10.** A price shows what the player has and needs. What is missing is red. | Decided |
+| **U11.** An action that cannot work says why next to its button. | Decided |
+| **U12.** Choosing never spends anything. Spending has its own button, which names what it does. | Decided |
+| **U13.** A new weapon is shown once, in large, after the stage. During play it is only a short note beside the field. | Decided |
+| **U14.** A NEW tag marks the whole way there: the tab, the slot and the card. It goes away once the player has looked. | Decided |
+| **U15.** At most one such panel comes after a stage. It shows the best item and counts the rest. | Decided |
+| **U16.** An effect is one line of at most 8 words. "World", "stage" and "robot level" each mean one thing. | Decided |
+| **U17.** Everything a finger presses in a menu is at least 48 pixels in one direction and 42 in the other, with gaps between. | Decided |
+| **U18.** Settings open from the title and from pause: text size, shake, flashes and sound. | Decided |
 
 ## 9. Designing a new world
 
@@ -466,6 +494,7 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
 - **C4.** Keys and buttons go in `ACTIONS` in `scripts/controls.gd`. Text on screen names an action in braces,
   such as `{launch_ball}`.
   A new action also needs a button in `scripts/touch_controls.gd`.
+  Anything that flashes takes its colour from `Settings.flash()` (V28).
 - **C5.** Old saves must keep working. When a saved format or a list order changes, convert old saves and add
   a check for it.
 - **C6.** Avoid editing `project.godot`. Carlos has a local change in it.
@@ -477,7 +506,7 @@ A new stage touches all of these today:
 - `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its `common` brick
 - `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
 - `CHESTS` in `inventory.gd`, and `FOUND_IN` there for a new material, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
-- `STAGE_INFO` in `level_select.gd`, and a button in `LevelSelect.tscn` (`Stages2` holds World 2)
+- `STAGE_INFO` and `FINDS` in `level_select.gd`, and `WORLDS` there for a new world
 - `_play_stage` in `tests/bot_test.gd`, when a boss has attacks the bot has to dodge
 - for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
 
@@ -514,8 +543,6 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| Phones have no larger text setting yet | V46 |
-| The rows of the workshop are only 18 pixels tall for a finger, about 3 to 4 mm on a phone | V44 |
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V59 |
 | The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
@@ -557,6 +584,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | Go for the new menus: one base with three tabs, a workshop of cards, a new stage and results screen, settings and large text (U1 to U18) |
 | 2026-12-31 | Special balls start weaker, and their full strength is part of the skill tree (G21). The explosive ball cracks cobalt, and breaks it in one explosion once upgraded (B17) |
 | 2026-12-31 | A new material tells the player which weapon it unlocks, because the way weapons are unlocked was confusing (G19) |
 | 2026-12-31 | Go for the Android version, so Carlos can play on a phone while away from the laptop (A9) |

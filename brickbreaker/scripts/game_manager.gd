@@ -11,8 +11,8 @@ var current_lives := 0 # Filled when a stage starts
 var current_level := 1
 
 var _score_at_stage_start := 0
+var shown_skill := "" # The same for the skill tree
 var workshop_item := "" # What the workshop shows first, such as "weapon/2"
-var _workshop_exit := STAGE_SELECT
 
 signal score_updated(new_score)
 signal lives_updated(new_lives)
@@ -56,20 +56,14 @@ func go_to_stage_select() -> void:
 
 func open_workshop(item := "") -> void:
 	workshop_item = item
-	_open_side_menu("res://scenes/RobotScreen.tscn")
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/RobotScreen.tscn")
 
-func open_skill_tree() -> void:
-	_open_side_menu("res://scenes/SkillScreen.tscn")
-
-## Leaving the workshop or the skill tree leads back to the menu it was opened from,
-## or to the stages after a stage.
-func _open_side_menu(scene: String) -> void:
-	var from := get_tree().current_scene.scene_file_path
-	_workshop_exit = STAGE_SELECT if from.ends_with("Game.tscn") else from
-	get_tree().change_scene_to_file(scene)
-
-func leave_workshop() -> void:
-	get_tree().change_scene_to_file(_workshop_exit)
+## `skill` is the id of the one to show first, such as "holster".
+func open_skill_tree(skill := "") -> void:
+	shown_skill = skill
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/SkillScreen.tscn")
 
 func _open_game() -> void:
 	_refill_lives()

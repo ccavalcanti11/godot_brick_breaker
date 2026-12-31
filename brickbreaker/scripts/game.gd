@@ -8,6 +8,7 @@ const Inventory = preload("res://scripts/inventory.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Items = preload("res://scripts/items.gd")
 const LevelMaker = preload("res://scripts/level_maker.gd")
+const Settings = preload("res://scripts/settings.gd")
 const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
@@ -288,7 +289,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - shake_decay * delta)
-	camera.offset = Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)).round() # Whole pixels
+	camera.offset = Vector2.ZERO if not Settings.shake else Vector2(randf_range(-_shake, _shake), randf_range(-_shake, _shake)).round() # Whole pixels
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and state != State.ENDED:

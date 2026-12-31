@@ -4,13 +4,10 @@ extends Node
 ## Everything is still placed on the 640×360 screen, which sits in the middle of the real one.
 ## Nodes in the "screen" group get a call to fit_screen() when the size changes.
 
-const Controls = preload("res://scripts/controls.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Skills = preload("res://scripts/skills.gd")
 const BASE := Vector2(640, 360)
 const CHECK_TIME := 0.5 # Seconds between two looks at the camera hole, which changes sides when the phone turns
-const BUTTON_HEIGHT := 28.0 # Of the buttons in a menu
-const BACK_BUTTON := Rect2(12, 318, 80, 34)
 
 ## The part of the screen without camera holes and round corners, in pixels of the game
 static var safe_area := Rect2(Vector2.ZERO, BASE)
@@ -71,25 +68,6 @@ func _center(menu: Control) -> void:
 func _on_node_added(node: Node) -> void:
 	if node is Control and node.get_parent() == get_tree().root and screen_size != BASE:
 		_center(node)
-	if node is Button and Controls.kind == Controls.TOUCH:
-		if node.name == "BackButton":
-			node.position = BACK_BUTTON.position
-			node.size = BACK_BUTTON.size
-		elif node.get_parent() is VBoxContainer and node.custom_minimum_size.y == 0.0:
-			node.custom_minimum_size.y = BUTTON_HEIGHT
-
-## A button for fingers only, for what a key does elsewhere. It never takes the highlight.
-static func add_button(menu: Control, text: String, place: Rect2, action: Callable) -> void:
-	var button := Button.new()
-	button.text = text
-	button.position = place.position
-	button.size = place.size
-	button.add_theme_font_size_override("font_size", 16)
-	button.focus_mode = Control.FOCUS_NONE
-	button.visible = Controls.kind == Controls.TOUCH
-	button.add_to_group("touch_only")
-	button.pressed.connect(action)
-	menu.add_child(button)
 
 # --- What only a phone does ---
 
