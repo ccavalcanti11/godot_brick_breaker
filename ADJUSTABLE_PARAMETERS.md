@@ -15,8 +15,9 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 |---|---|---|
 | `parry_window` | 0.05 | How exact a parry must be, in seconds |
 | `swing_boost` | 1.5 | Ball speed multiplier after a swing |
-| `power_window` | 0.3 | Share of the strength bar that is gold. With `power_fill_time` 0.8 that is 0.24 seconds |
+| `power_window` | 0.24 | Share of the strength bar that is gold. With `power_fill_time` 1.0 that is 0.24 seconds |
 | `power_boost` | 1.35 | Multiplies the ball's speed after a power hit, on top of `swing_boost` |
+| `overheld_boost` | 1.15 | The same when the button is held past the gold. It adds no damage |
 | `power_damage` | 1 | Damage a power hit adds to the ball's next hit. A parry's damage comes on top |
 | `swing_reach` | 1.0 | Swing width multiplier |
 | `swing_cooldown` | 0.5 | Seconds between the start of two swings |
@@ -187,7 +188,7 @@ together did not clearly change. Lower `MULTIPLIERS` if a playtest finds the bos
 | `TRAIL_LOOKS` / `TRAIL_LOOK_TIME` / `TRAIL_GAP` | 3 looks / 0.06 / 34 | Colours of the dash trail, seconds each one shows, and pixels between copies. These are constants in `scripts/player.gd` |
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
-| `power_fill_time` | 0.8 | Seconds for the strength bar to fill while the button is held. It starts once the bat is ready, and a full bar starts again |
+| `power_fill_time` / `power_start` | 1.0 / 0.56 | Seconds for the strength bar to fill while the button is held, and the share of it where the gold starts. It starts once the bat is ready, and a full bar stays full |
 | `show_power_after` | 0.1 | A tap shorter than this shows no bar. In this time a press also still swings at once if the ball comes near |
 | `launch_wait` | 0.35 | Seconds before a new ball can be launched, so a late swing at a lost ball does not launch the next one |
 | `hit_recovery` | 0.4 | Share of the delay between swings left after a swing hits the ball or junk. A miss costs all of it |

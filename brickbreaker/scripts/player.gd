@@ -2,7 +2,7 @@ extends CharacterBody2D
 ## The robot. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
 
 signal weapon_hit(ball, parried: bool, powered: bool) # Emitted when the swing connects with a ball
-signal launch_released(powered: bool) # The button was let go while the ball waits on the robot
+signal launch_released(powered: bool, boost: float) # The button was let go while the ball waits on the robot
 signal junk_hit(at: Vector2, parried: bool) # Emitted when the swing connects with boss junk
 signal weapon_swapped
 signal weapon_broke(weapon_name: String)
@@ -28,8 +28,10 @@ signal broke_down # The last heart is gone
 @export var swing_angle_spread := 14.0 # How much the hit position changes the angle
 @export var still_angle_spread := 35.0 # The same when standing still, where the middle goes straight up
 
-# Holding the button winds the bat up and fills the strength bar. Letting go in the gold part gives a power hit.
-@export var power_fill_time := 0.8 # Seconds for the bar to fill. Then it starts again.
+# Holding the button winds the bat up and fills the strength bar. Letting go in the gold part gives a power hit,
+# and after it a hit that is only a little faster than a tap.
+@export var power_fill_time := 1.0 # Seconds for the bar to fill. Then it stays full.
+@export var power_start := 0.56 # Where the gold part starts, as a share of the bar
 @export var show_power_after := 0.1 # Seconds before the bar and the wound up bat show, so a tap shows neither
 @export var launch_wait := 0.35 # Seconds before a new ball can be launched, so a late swing at a lost one does not do it
 
@@ -97,6 +99,7 @@ var _press_age := INF # Seconds since the button went down
 var _late_press := false # The button went down while a hit froze the robot
 var _launch_wait_left := 0.0
 var _powered := false # This swing is a power hit
+var _swing_boost := 1.0 # Multiplies the speed of this swing's hit. More than 1 if the button was held past the gold.
 var _something_near := false # A swing that starts now would hit something
 
 var _hit_time_left := 0.0
@@ -305,7 +308,7 @@ func _read_hit_button(delta: float) -> void:
 	var hits_now := _something_near or not _time_in_reach.is_empty()
 	if (pressed or (_holding and _press_age < show_power_after)) and can_swing and _cooldown_left == 0.0 and hits_now:
 		stop_holding()
-		_start_swing(false)
+		_start_swing(false, 1.0)
 	elif pressed and (can_swing or (can_launch and _launch_wait_left == 0.0)):
 		_holding = true
 		_held_time = 0.0
@@ -320,13 +323,14 @@ func _read_hit_button(delta: float) -> void:
 
 func _let_go() -> void:
 	var powered := is_power_ready()
+	var boost: float = RobotParts.get_stat("overheld_boost") if is_past_power() else 1.0
 	stop_holding()
 	if can_launch:
 		_play_swing()
 		_cooldown_left = _hit_cooldown * hit_recovery
-		launch_released.emit(powered)
+		launch_released.emit(powered, boost)
 	elif can_swing and _cooldown_left == 0.0:
-		_start_swing(powered)
+		_start_swing(powered, boost)
 
 ## After a lost ball
 func delay_launch() -> void:
@@ -338,12 +342,19 @@ func stop_holding() -> void:
 	if is_node_ready():
 		_show_hold()
 
-## How full the strength bar is, from 0 to 1. A full bar empties and fills again, so holding on is no safe way to a power hit.
+## How full the strength bar is, from 0 to 1. A full bar stays full.
 func get_power_share() -> float:
-	return fmod(_held_time, power_fill_time) / power_fill_time
+	return minf(_held_time / power_fill_time, 1.0)
 
 func is_power_ready() -> bool:
-	return get_power_share() >= 1.0 - RobotParts.get_stat("power_window")
+	return get_power_share() >= power_start and not is_past_power()
+
+## Held for too long: the best moment is over
+func is_past_power() -> bool:
+	return get_power_share() > _get_power_end()
+
+func _get_power_end() -> float:
+	return power_start + RobotParts.get_stat("power_window")
 
 func is_winding_up() -> bool:
 	return _holding and _held_time > show_power_after
@@ -356,7 +367,8 @@ func _show_hold() -> void:
 	elif _swing_effect.winding:
 		_swing_effect.winding = false
 		_visual.show_arms(true)
-	_power_bar.window = RobotParts.get_stat("power_window")
+	_power_bar.gold_start = power_start
+	_power_bar.gold_end = _get_power_end()
 	_power_bar.value = get_power_share()
 	_power_bar.visible = is_winding_up()
 
@@ -441,8 +453,9 @@ func _watch_balls(delta: float) -> void:
 	if meeting != Vector2.INF:
 		_swing_effect.meet(global_position + meeting, soonest * delta)
 
-func _start_swing(powered: bool) -> void:
+func _start_swing(powered: bool, boost: float) -> void:
 	_powered = powered
+	_swing_boost = boost
 	_hit_time_left = hit_duration
 	_cooldown_left = _hit_cooldown
 	_balls_hit.clear()
@@ -476,7 +489,7 @@ func _hit_balls_in_reach() -> void:
 		ball.brick_power = RobotParts.get_stat("brick_power")
 		ball.melts_frost = RobotParts.get_stat("melts_frost")
 		ball.smashes_ice = RobotParts.get_stat("smashes_ice")
-		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried, _powered)
+		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost * _swing_boost, parried, _powered)
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried or _powered) if not ball.is_rage_ball else 0.0, parried)
 		if _powered:
 			_play_hit("power_hit")

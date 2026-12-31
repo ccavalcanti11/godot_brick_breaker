@@ -80,7 +80,7 @@ If something is too hard, first give the player a better tool. Making the threat
 | **R9.** The Pierce special stays stronger than any weapon's power to go through bricks. | Decided |
 | **R10.** A parry is a bonus. No stage or boss may require one. | Decided |
 | **R11.** Holding the hit button fills a strength bar, and letting go hits the ball. Letting go at the right moment gives a power hit: a faster ball that does more damage. It works on every hit, the launch included. | Decided |
-| **R12.** The right moment is the gold part at the top of the bar. A full bar empties and fills again, so holding on is not a safe way to a power hit. Letting go outside the gold is still a normal swing, and the robot moves freely while holding. | Guideline |
+| **R12.** The right moment is the gold part near the top of the bar. A tap, or letting go before the gold, is a normal hit. Holding past the gold gives a hit that is only a little stronger than normal: a bit faster, with no extra damage. The bar then stays full and never starts again. The robot moves freely while holding. | Decided, but the numbers are a Guideline |
 | **R13.** A quick tap is a normal swing. A press hits at once when the ball or a boss attack is already coming into reach, so a parry stays exact. A hit can be both a parry and a power hit. | The tap is Decided, the rest is a Guideline |
 | **R14.** Like a parry, a power hit is a bonus. No stage or boss may require one. | Guideline |
 
@@ -394,7 +394,7 @@ What the colours mean (V6):
 | **V27.** No more than 3 flashes a second if they cover 20% of the screen or more. | Decided |
 | **V28.** Settings can turn off shake and flashes. | Decided |
 | **V47.** The robot has lit eyes that show its mood: calm, effort, hurt, worn out, Rage and win. | Decided |
-| **V60.** While the button is held, the bat is pulled back and a strength bar shows on both sides of the robot, over the bat. On gold the bar gets a thick gold edge, the bat lights up and a short sound plays, so the player can keep looking at the ball (A7). On touch screens the swing button fills too. | Guideline |
+| **V60.** While the button is held, the bat is pulled back and a strength bar shows on both sides of the robot, over the bat. The gold part lies between two white lines, and the bar fills through it to the top. On gold the bar gets a thick gold edge, the bat lights up and a short sound plays, so the player can keep looking at the ball (A7). On touch screens the swing button fills too. | Guideline |
 | **V59.** Effort is a swing, a held swing or a dash, hurt is a lost heart or a lost life, and worn out is the last heart. The eyes have a dark outline of their own, and nothing covers them. | Guideline |
 
 **Skills**
@@ -630,6 +630,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The strength bar does not start again when the button is held too long, because that is counterintuitive. Past the gold the hit is a little stronger than a normal one (R12) |
 | 2026-12-31 | Go for the hype meter and the burning ball. The four hype skills come after a playtest |
 | 2026-12-31 | The hype rules H1 to H15 are approved, and every player has the meter from the first stage instead of unlocking it with a skill. Building it still needs a go |
 | 2026-12-31 | The launch button is gone. Holding the hit button fills a strength bar, and letting go at the right moment gives more power and speed, on every hit and also the launch (R3, R11 to R14) |
