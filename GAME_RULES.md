@@ -2,11 +2,13 @@
 
 This is the source of truth for how the game is designed and built. Every change must follow it.
 It combines the [game design document][gdd], the [level, progression and boss study][study], the
-[art, animation and UI style guide][style], and the decisions Carlos made while playing.
+[art, animation and UI style guide][style], the [boss design guide][bosses], and the decisions Carlos made
+while playing.
 
 [gdd]: https://claude.ai/artifact/DTcR3xgf5yEDLSyrtrm8pj
 [study]: https://claude.ai/artifact/Sq3Q23UdPAuE3Ct9e9Ec5p
 [style]: https://claude.ai/artifact/DcyQg6jVeR9KgHRmbPvpd3
+[bosses]: https://claude.ai/artifact/F1UfBR7jEVeRnmdscmz8sw
 
 ## How to use this file
 
@@ -23,7 +25,7 @@ When two sources disagree, the higher one wins:
 
 1. Carlos's latest decision
 2. This file
-3. The design document, the study and the style guide, which explain the reasons behind the rules
+3. The design document, the study, the style guide and the boss design guide, which explain the reasons behind the rules
 4. The older files in this repository: `PROJECT_OVERVIEW.md`, `MVP_DOCUMENT.md`, `PROJECT_TIMELINE.md`,
    `PROJECT_DOCUMENTATION.md` and `README.md`. They are history, and parts of them are out of date
 
@@ -191,6 +193,60 @@ examples and the bot's results.
 | **X11.** A beaten boss explodes, and its chest looks different from a stage's chest. | Decided |
 | **X15.** A boss hides until the first launch of the stage. Before that only a part of it shows, such as its head or its jaw, and then it bursts into the room before the ball can reach it. How it hides and comes in belongs to the boss (X12). | Decided |
 | **X16.** A boss stage starts with an alarm: a flashing WARNING with the boss's name, a siren and red lights on the walls. It always plays to its end, and until then no button does anything except pause. It does not come back after a lost ball. | Decided |
+
+### Proposed boss rules
+
+Carlos asked for a complete set of boss rules on 2026-12-31, for new bosses and for the ones in the game. All of these are
+**proposed** until Carlos approves them. The [boss design guide][bosses] has the reasons, the sources, drawings, and how
+the Crusher and the Pipe Snake do on each rule. A decided rule always wins over one of these.
+
+**The fight**
+
+| Rule | Status |
+|---|---|
+| **X18.** One sentence says what the boss is and what it does to the player, and one or two words give its character. Its entrance, moves and death all show that character. | Proposed |
+| **X19.** Phase 1 shows an attack alone. Phase 2 brings a new attack or a new defence. Phase 3 mixes what the player has met. | Proposed |
+| **X20.** A win takes about 45 to 90 seconds with the gear a player arrives with, and at least 30 with the world's best weapon. In 9 wins of 10, each attack shows up at least twice. | Proposed |
+| **X21.** A boss moves faster in each phase. Its warnings never get shorter. Carlos asked for the speed on the Crusher and the Pipe Snake. | Proposed |
+
+**Behaviour**
+
+| Rule | Status |
+|---|---|
+| **X22.** A boss repeats choose, move, warn, strike, rest. The rest lasts at least 1.5 seconds in phase 1 and 0.5 seconds in phase 2. In phase 3 the next warning may start as the last attack lands. | Proposed |
+| **X23.** The player can guess where the boss will be when the ball gets there, about half a second after the hit. A boss 128 pixels wide moves at about 100 pixels a second at most, and a long one may go faster. It never turns around without a reason that the player can see. | Proposed |
+
+**Attacks**
+
+| Rule | Status |
+|---|---|
+| **X24.** Each attack has one clear answer that fits in a few words. A boss's 2 or 3 attacks need at least two different answers. | Proposed |
+| **X25.** From World 2 on, one attack changes the room for a while: the floor, the walls, the air or the bricks. The change always ends by itself. | Proposed |
+| **X26.** An attack may slow, bend or hold the ball. It warns first, never sends the ball faster than the stage's limit, and never costs the player the ball by itself. | Proposed |
+| **X27.** One attack costs at most one heart, even if several of its pieces touch the robot. | Proposed |
+| **X28.** At most two dangers are in play besides the ball. A group of shots counts as one, and so does a dangerous floor. | Proposed |
+
+**Intelligence**
+
+| Rule | Status |
+|---|---|
+| **X29.** A boss uses only what the player can also see: never the buttons, a swing that has just started, the gear or the lives left. Its target is fixed when the warning starts, or for a thrown shot, when it leaves the boss. | Proposed |
+| **X30.** It chooses from a short list. The first attack of a phase is always the phase's new one. After that, no attack comes more than twice in a row, and none waits longer than three choices. | Proposed |
+| **X31.** It decides first, then moves into place, and then warns. | Proposed |
+| **X32.** It shows its thoughts: its eyes or head turn to the target before the warning. | Proposed |
+| **X33.** From World 3 on, it answers one habit of the player, such as always standing in one corner. It needs to see the habit three times, and gives a clear sign before it answers. | Proposed |
+| **X34.** The player can turn one of its attacks against it. | Proposed |
+| **X35.** No new warning starts for 1 second after the robot loses a heart, or for 2 seconds after a new launch. The boss never gets easier or harder in secret. | Proposed |
+
+**Defence and difficulty**
+
+| Rule | Status |
+|---|---|
+| **X36.** A defence shows what it protects and how to beat it. A stopped hit looks and sounds different from one that hurts. The player meets each defence alone before it is combined with another. The thick ice of the Pipe Snake is Carlos's exception. | Proposed |
+| **X37.** A weapon takes away at most one kind of defence. The rest of the fight stays. | Proposed |
+| **X38.** The limit of two strong hits for each swing (X17) counts for every boss with room above it. | Proposed |
+| **X39.** A later boss is harder because it asks new questions, not because it has more health or warns less. | Proposed |
+| **X40.** The body shows the damage in each phase, so the player can follow the fight without the health bar. | Proposed |
 
 ## 7. Balance targets
 
@@ -381,6 +437,8 @@ both tables before drawing or building anything for a new world, and put them in
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
 | How it changes as it loses | Same body, faster and angrier | Loses pieces of its tail, so it is shorter and faster |
 
+The [boss design guide][bosses] proposes a longer sheet, with the boss's idea, character, attacks, answers and thinking (X18 to X40).
+
 **3. The test.** Take away the colours and the name. If the part could move to another world without anyone
 noticing, it does not belong to this one yet. Change what it does first, and how it looks second.
 
@@ -479,7 +537,10 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 ## Open questions for Carlos
 
-None at the moment. Add new ones here, with what to do until Carlos answers.
+Add new ones here, with what to do until Carlos answers.
+
+- Are the boss rules X18 to X40 approved? Until then, do not apply them to anything new, and do not change the two
+  bosses to match them.
 
 ## Decision log
 
