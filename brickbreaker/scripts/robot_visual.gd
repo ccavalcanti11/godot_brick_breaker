@@ -1,9 +1,11 @@
 extends Node2D
 ## Draws the robot from its equipped parts. Used in the game and on the robot screen.
 
+const SHOULDER := Vector2(17, -26)
+const HAND := Vector2(3, 13) # From the shoulder
 const BOB_TIME := 0.33 # Seconds per idle step
 
-## Shows the weapon in the hand. Off in the game, where the swing draws the weapon.
+## Shows the weapon in the hand. In a stage it hides with the arms during a swing, which draws both.
 @export var holds_weapon := false
 
 var _time := 0.0
@@ -28,6 +30,8 @@ func refresh(parts: Dictionary = RobotParts.equipped) -> void:
 func set_arm_scale(size: float) -> void:
 	$Arms/Left.scale = Vector2.ONE * size
 	$Arms/Right.scale = Vector2.ONE * size
+	$Arms/Weapon.scale = Vector2.ONE * size
+	$Arms/Weapon.position = SHOULDER + HAND * size
 
 func show_arms(shown: bool) -> void:
 	$Arms.visible = shown

@@ -1,20 +1,18 @@
 extends Node2D
-## Draws the bat, its trail and the arms holding it during a swing.
+## Draws the weapon, its trail and the arms holding it during a swing.
 ## The arc matches the area that can hit the ball.
 
 signal finished
 
 const TRAIL := Color("b86a3c")
 const PARRY_TRAIL := Color("ffcc5c")
-const WEAPONS := [Color("e8b27a"), Color("e8b27a"), Color("a88cff"), Color("d68e22"), Color("b03060")] # Bat, spiked bat, blade, hammer, maul
-const NAILS := Color("dfe7f2")
+const WeaponSheet := preload("res://assets/sprites/weapon_swing.png") # One frame per weapon, upright, with the tip at the top
+const FRAME := Vector2(40, 56)
+const TIP := 1.04 # Where the tip of the weapon is, as a share of the swing's hit area
+const GRIPS := [[47.0, 38.0], [47.0, 38.0], [52.0, 46.0], [47.0, 38.0], [47.0, 38.0]] # Where the far and the near hand hold each one, in pixels from the tip
 const OUTLINE := Color("0c0810")
 const ARM := Color("73275c")
 const HANDS := [Color("de5c82"), Color("a8b2c6"), Color("ffcc5c")] # One per arms part
-const SPIKED := 1
-const HAMMER := 3
-const MAUL := 4
-const HAZARD := Color("ffcc5c")
 const SHOULDER := Vector2(17, -25) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
@@ -90,27 +88,15 @@ func _draw() -> void:
 			inner.append(_point(t, lerpf(0.98, 0.6, k)))
 		inner.reverse()
 		draw_colored_polygon(outer + inner, _color)
-	draw_line(_point(head, 0.3), _point(head, 1.02), OUTLINE, 4.0 * _arm_scale + 3.0)
-	draw_line(_point(head, 0.34), _point(head, 0.98), WEAPONS[_weapon], 4.0 * _arm_scale)
-	if _weapon == SPIKED:
-		var side := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 5.0 * _arm_scale
-		for depth in [0.66, 0.78, 0.9]:
-			draw_line(_point(head, depth) - side, _point(head, depth) + side, NAILS, 2.0)
-	if _weapon == HAMMER:
-		var across := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 10.0 * _arm_scale
-		var top := _point(head, 0.92)
-		draw_line(top - across * 1.15, top + across * 1.15, OUTLINE, 12.0 * _arm_scale + 3.0)
-		draw_line(top - across, top + across, WEAPONS[HAMMER], 12.0 * _arm_scale)
-	if _weapon == MAUL: # A piece of the Crusher's striped jaw
-		var across := (_point(head, 1.0) - _point(head, 0.3)).normalized().orthogonal() * 12.0 * _arm_scale
-		var top := _point(head, 0.9)
-		draw_line(top - across * 1.12, top + across * 1.12, OUTLINE, 13.0 * _arm_scale + 3.0)
-		draw_line(top - across, top + across, HAZARD, 13.0 * _arm_scale)
-		for at in [-0.62, 0.0, 0.62]:
-			draw_line(top + across * (at - 0.12), top + across * (at + 0.12), OUTLINE, 13.0 * _arm_scale)
-	# The arm on the far side of the bat holds the end of the handle
-	_draw_arm(-_side, _point(head, 0.36))
-	_draw_arm(_side, _point(head, 0.5))
+	# The tip follows the edge of the hit area, so a larger drawing does not promise more reach
+	var tip := _point(head, TIP)
+	var along := tip.normalized()
+	draw_set_transform(tip.round(), along.angle() + PI / 2.0, Vector2(_side, 1.0) * _arm_scale)
+	draw_texture_rect_region(WeaponSheet, Rect2(Vector2(-FRAME.x / 2.0, 0.0), FRAME), Rect2(Vector2(FRAME.x * _weapon, 0.0), FRAME))
+	draw_set_transform(Vector2.ZERO)
+	# The arm on the far side of the weapon holds the end of the handle
+	_draw_arm(-_side, tip - along * GRIPS[_weapon][0] * _arm_scale)
+	_draw_arm(_side, tip - along * GRIPS[_weapon][1] * _arm_scale)
 
 func _draw_arm(side: float, hand: Vector2) -> void:
 	var shoulder := Vector2(SHOULDER.x * side, SHOULDER.y) * _robot_scale - position

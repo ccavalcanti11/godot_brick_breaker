@@ -900,6 +900,9 @@ func _check_swapping() -> void:
 	var player: Node2D = game.player
 	check(parts.in_hand == 0 and parts.get_held() == "weapon/1", "a stage starts with the first weapon")
 	await tap("weapon_next")
+	await frames(1)
+	var held: Sprite2D = player.get_node("RobotVisual/Arms/Weapon")
+	check(held.is_visible_in_tree() and held.frame == 1, "the robot holds its weapon in a stage")
 	check(parts.get_held() == "weapon/1/2", "next goes to the second weapon")
 	await _press_pad(JOY_BUTTON_DPAD_RIGHT)
 	check(parts.get_held() == "weapon/3" and is_equal_approx(player._hit_cooldown, 0.7), "right on the D-pad goes on to the hammer, with its own speed")
@@ -924,6 +927,7 @@ func _check_swapping() -> void:
 	await tap("player_hit")
 	await tap("weapon_next")
 	check(parts.in_hand == 1, "a swap waits for the swing to end")
+	check(not held.is_visible_in_tree() and player._swing_effect.visible, "the swing takes the place of the weapon at rest")
 	while game.swings == 0:
 		await physics_frame
 	await frames(30)
