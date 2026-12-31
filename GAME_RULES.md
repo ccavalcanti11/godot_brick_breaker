@@ -15,6 +15,7 @@ Each rule has a number, so a pull request can name it, and a status:
 - **Decided**: Carlos decided or approved it. Only Carlos can change it.
 - **Guideline**: it comes from the study or from a choice made while building. Follow it by default. A pull
   request may depart from it if playtesting or the bot gives a reason, and it must say so.
+- **Proposed**: Claude suggests it, and Carlos has not approved it yet. Do not apply it to anything new until he does.
 
 Anything under [Planned, not approved](#planned-not-approved) is neither. Do not build it until Carlos says go.
 
@@ -244,6 +245,22 @@ What the colours mean (V6):
 | **V28.** Settings can turn off shake and flashes. | Decided |
 | **V47.** The robot has lit eyes that show its mood: calm, effort, hurt, worn out, Rage and win. | Decided |
 
+**Skills**
+
+These describe the skills the player triggers, and how they look in play. Carlos asked for them on 2026-12-31. The
+dash is the first example: arrows at the robot's feet go dark, fill up, and light up again.
+
+| Rule | Status |
+|---|---|
+| **K1.** A skill that needs time to recharge shows it next to the robot, not in a side panel. The mark appears only once the skill is learned (A5). | Proposed |
+| **K2.** Marks sit beside the feet, on both sides, so a wall never hides both. They stay out of the space above the robot, where the bat meets the ball, and are drawn behind the robot and the ball. | Proposed |
+| **K3.** A mark has four looks. Used: dark, from the next frame. Recharging: it fills up in steel grey. Ready again: a white flash of about 8 frames and a small jump. Ready: lit and still. | Proposed |
+| **K4.** A mark's shape says what the skill does, such as arrows for the dash. It is never round, red or pale gold, because those belong to the ball. | Proposed |
+| **K5.** A skill that is ready again also has its own short, quiet sound. It never shakes or freezes the game, and never flashes the robot's body, which means it was hurt. | Proposed |
+| **K6.** Bars are for power the player earns by playing, such as the special. Marks are for skills that recharge with time. | Proposed |
+| **K7.** A skill's effect is made of cyan, hard-edged pieces, behind the robot and the ball. It ends within 0.2 seconds of the move. Gold stays for parries, and orange for fire and Rage. | Proposed |
+| **K8.** With touch controls, the skill's button fills up in the same way as its mark. | Proposed |
+
 **Worlds**
 
 | Rule | Status |
@@ -330,6 +347,7 @@ Fix these when work reaches them. Do not copy them into new content.
 | Today | Rule |
 |---|---|
 | Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V57 |
+| The dash leaves see-through copies of the robot behind it | V14, and K7 if approved |
 | Stages 1 and 2 have less than a 2-brick gap in their top rows | S4 |
 | A crafted weapon's boss bonus works on every boss. This matters once there is a second one | G10 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
@@ -362,7 +380,9 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 ## Open questions for Carlos
 
-None at the moment. Add new ones here, with what to do until Carlos answers.
+Add new ones here, with what to do until Carlos answers.
+
+- Are the rules for skills right (K1 to K8)? Until then, only the dash follows them.
 
 ## Decision log
 
@@ -370,6 +390,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The dash shows when it is ready, with a mark close to the robot. The look of skills becomes a set of proposed rules (K1 to K8) |
 | 2026-12-30 | Materials grow out of the wall in World 2 and every later world (V57). World 1's scrap and crystal bricks are redrawn the same way, and the freezer keeps its window with ice cubes for its industrial feeling |
 | 2026-12-30 | World 2's bricks are drawn in the same style as World 1's, as frosty blue factory walls. This is a go for the drawings only |
 | 2026-12-30 | Bricks look like pieces of a dirty industrial brick wall, after the brick tiles of Terraria, with the material set in them (B10) |
