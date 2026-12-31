@@ -132,6 +132,7 @@ func _ready() -> void:
 	ui.update_score(GameManager.current_score)
 	player.weapon_hit.connect(_on_weapon_hit)
 	player.junk_hit.connect(_on_junk_hit)
+	player.launch_released.connect(_launch)
 	player.weapon_broke.connect(_on_weapon_broke)
 	player.weapon_swapped.connect(_on_weapon_swapped)
 	_last_hearts = player.hearts
@@ -243,18 +244,19 @@ func _give_ball() -> void:
 	state = State.READY
 	_life_lost = false
 	player.can_swing = false
+	player.can_launch = true
 	player.refill_hearts()
 	_show_loaded()
 	if chest:
-		ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
+		ui.show_prompt("Hold {player_hit}, let go to launch,\nthen hit the ball into the chest!")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	var boss_hint: String = "\n" + level.boss.get_hint() if level.boss else ""
 	var swap := "   Swap: {weapon_swap}" if RobotParts.get_usable_places().size() > 1 else ""
-	ui.show_prompt("Press {launch_ball} to launch\nMove: {move}   Swing: {player_hit}%s\n%s: {special_attack} when the bar is full" % [swap, special]
+	ui.show_prompt("Hold {player_hit}, let go to hit the ball\nLet go on gold: power hit\nMove: {move}%s\n%s: {special_attack} when the bar is full" % [swap, special]
 			+ ("   Dash: {dash}" if RobotParts.get_stat("dash") > 0 else "")
 			+ (_items_hint() if Items.has_any() else "")
-			+ boss_hint, "Tap {launch_ball} to launch\nSlide your left thumb to move" + boss_hint)
+			+ boss_hint, "Hold {player_hit}, let go to hit the ball\nLet go on gold: power hit\nSlide your left thumb to move" + boss_hint)
 
 func _physics_process(delta: float) -> void:
 	if _landing_marker:
@@ -274,21 +276,31 @@ func _physics_process(delta: float) -> void:
 	if state != State.ENDED:
 		_read_weapon_keys()
 	_update_sight()
-	if state == State.READY:
-		if Input.is_action_just_pressed("launch_ball"):
-			state = State.CHEST if chest else State.PLAYING
-			player.can_swing = true
-			_remember_layout()
-			main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0))
-			ui.show_prompt("Hit the ball into the chest!" if chest else "")
-			if level.boss:
-				level.boss.keep_calm(level.boss.launch_calm)
-				if not level.boss.has_arrived():
-					_call_boss()
-	elif state == State.PLAYING:
+	if state == State.PLAYING:
 		stage_time += delta
 		if Input.is_action_just_pressed("special_attack") and _charge >= 1.0:
 			_start_special()
+
+## The player let go of the button while the ball was waiting on the robot.
+func _launch(powered: bool) -> void:
+	state = State.CHEST if chest else State.PLAYING
+	player.can_launch = false
+	player.can_swing = true
+	_remember_layout()
+	main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0), powered)
+	if powered:
+		Sfx.play("power_hit")
+		_show_power(main_ball.global_position)
+	ui.show_prompt("Hit the ball into the chest!" if chest else "")
+	if level.boss:
+		level.boss.keep_calm(level.boss.launch_calm)
+		if not level.boss.has_arrived():
+			_call_boss()
+
+func _show_power(at: Vector2) -> void:
+	_shake = maxf(_shake, 4.0)
+	_spawn_debris(at, Color("ffcc5c"))
+	_spawn_popup(at + Vector2(0, 30), "POWER HIT!", Color("ffcc5c"), 0.8)
 
 func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - shake_decay * delta)
@@ -314,7 +326,7 @@ func _on_ball_blocked() -> void:
 	_add_charge(block_charge)
 	player.take_hit() # The body is not a paddle: only the bat is safe
 
-func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
+func _on_weapon_hit(ball: Node2D, parried: bool, powered: bool) -> void:
 	if ball != main_ball: # Rage balls give no charge, or Rage would refill itself
 		return
 	if chest:
@@ -334,7 +346,9 @@ func _on_weapon_hit(ball: Node2D, parried: bool) -> void:
 		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
 	ui.update_weapon.call_deferred() # After the hit has worn the weapon
 	_shake = 4.0 if parried else 2.0
-	_hitstop(ball.get_hit_freeze(parried))
+	if powered:
+		_show_power(ball.global_position)
+	_hitstop(ball.get_hit_freeze(parried or powered))
 
 func _on_junk_hit(at: Vector2, parried: bool) -> void:
 	_shake = maxf(_shake, 4.0 if parried else 2.0)
@@ -349,6 +363,7 @@ func _on_ball_lost(ball: Node2D) -> void:
 	ball.queue_free()
 	if ball != main_ball:
 		return
+	player.delay_launch()
 	if state == State.CHEST:
 		_give_ball.call_deferred() # Nothing is lost any more, so just try again
 	else:
@@ -448,6 +463,7 @@ func _lose_life() -> void:
 	if state != State.PLAYING or _life_lost:
 		return
 	_life_lost = true # Both can happen in the same frame
+	player.delay_launch()
 	player.show_hurt()
 	_clear_balls()
 	if level.boss:
@@ -662,7 +678,7 @@ func _items_hint() -> String:
 
 func _create_item_marks() -> void:
 	_loaded_icon = Sprite2D.new()
-	_loaded_icon.position = Vector2(34, -46)
+	_loaded_icon.position = Vector2(48, -46) # Outside the strength bar
 	player.add_child(_loaded_icon)
 	_sight = Line2D.new()
 	_sight.width = 2.0
@@ -809,6 +825,7 @@ func _on_stage_won() -> void:
 	# First the ball returns to the robot under a clear message, then the chest drops in
 	_give_ball()
 	state = State.WAITING
+	player.can_launch = false
 	ui.show_prompt("")
 	ui.show_banner(message)
 	Sfx.play("stage_clear", 0.0)
@@ -816,7 +833,8 @@ func _on_stage_won() -> void:
 	ui.show_banner("")
 	_show_chest(chest_texture)
 	state = State.READY
-	ui.show_prompt("Press {launch_ball}, then hit the ball into the chest!")
+	player.can_launch = true
+	ui.show_prompt("Hold {player_hit}, let go to launch,\nthen hit the ball into the chest!")
 
 func _show_chest(texture: Texture2D) -> void:
 	chest = ChestScene.instantiate()

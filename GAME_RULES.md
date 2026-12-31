@@ -70,7 +70,7 @@ If something is too hard, first give the player a better tool. Making the threat
 |---|---|
 | **R1.** The player is always a robot, seen from the front. Its arms and bat are drawn over its body, and the bat is in front of the arms. Only the fists close over its handle. | Decided |
 | **R2.** The bat is safe and the body is not. A ball that touches the body costs a heart. The robot starts with 2 hearts, and upgrades can add more. | Decided |
-| **R3.** The robot cannot swing before the ball is launched. | Decided |
+| **R3.** One button launches the ball and swings. Before the launch it only launches: the robot holds the ball, and letting go of the button sends it up. That is not a hit with the weapon, so B13 still holds. | Decided, but that a launch is not a hit is a Guideline |
 | **R4.** Swings aim left or right. Standing still and hitting with the middle of the bat sends the ball straight up. More directions may come later. | Decided |
 | **R5.** A hit must feel heavy: the ball squashes, everything freezes for a moment, and the hands follow the bat. A parry looks and sounds stronger than a normal hit. | Decided |
 | **R6.** A good swing must be able to return the ball. If the ball often comes back before the next swing is ready, fix the ball speed, the brick height or the delay. | Decided |
@@ -78,6 +78,10 @@ If something is too hard, first give the player a better tool. Making the threat
 | **R8.** When the main ball is lost, the extra balls and the special end with it. | Decided |
 | **R9.** The Pierce special stays stronger than any weapon's power to go through bricks. | Decided |
 | **R10.** A parry is a bonus. No stage or boss may require one. | Decided |
+| **R11.** Holding the hit button fills a strength bar, and letting go hits the ball. Letting go at the right moment gives a power hit: a faster ball that does more damage. It works on every hit, the launch included. | Decided |
+| **R12.** The right moment is the gold part at the top of the bar. A full bar empties and fills again, so holding on is not a safe way to a power hit. Letting go outside the gold is still a normal swing, and the robot moves freely while holding. | Guideline |
+| **R13.** A quick tap is a normal swing. A press hits at once when the ball or a boss attack is already coming into reach, so a parry stays exact. A hit can be both a parry and a power hit. | The tap is Decided, the rest is a Guideline |
+| **R14.** Like a parry, a power hit is a bonus. No stage or boss may require one. | Guideline |
 
 ## 3. Bricks and materials
 
@@ -338,7 +342,7 @@ them. In one sentence: bright, outlined machines on a dark workshop wall, where 
 What the colours mean (V6):
 
 - pale gold: the ball's rim, the core of fire, coins
-- gold: chosen, warning, parry, loot
+- gold: chosen, warning, parry, power hit, loot
 - orange: fire and Rage
 - red: the ball, hearts, danger
 - cyan: friendly energy, the robot's eyes, EXP
@@ -365,7 +369,8 @@ What the colours mean (V6):
 | **V27.** No more than 3 flashes a second if they cover 20% of the screen or more. | Decided |
 | **V28.** Settings can turn off shake and flashes. | Decided |
 | **V47.** The robot has lit eyes that show its mood: calm, effort, hurt, worn out, Rage and win. | Decided |
-| **V59.** Effort is a swing or a dash, hurt is a lost heart or a lost life, and worn out is the last heart. The eyes have a dark outline of their own, and nothing covers them. | Guideline |
+| **V60.** While the button is held, the bat is pulled back and a strength bar shows on both sides of the robot, over the bat. On gold the bar gets a thick gold edge, the bat lights up and a short sound plays, so the player can keep looking at the ball (A7). On touch screens the swing button fills too. | Guideline |
+| **V59.** Effort is a swing, a held swing or a dash, hurt is a lost heart or a lost life, and worn out is the last heart. The eyes have a dark outline of their own, and nothing covers them. | Guideline |
 
 **Skills**
 
@@ -507,7 +512,7 @@ These are **guidelines** that keep new content cheap to add. The game uses Godot
 - **C3.** Draw stages as text in the `layout` of their scene, one letter per brick.
   A stage that changes each run (L1) uses blueprints, drawn in the same way.
 - **C4.** Keys and buttons go in `ACTIONS` in `scripts/controls.gd`. Text on screen names an action in braces,
-  such as `{launch_ball}`.
+  such as `{player_hit}`.
   A new action also needs a button in `scripts/touch_controls.gd`.
   Anything that flashes takes its colour from `Settings.flash()` (V28).
 - **C5.** Old saves must keep working. When a saved format or a list order changes, convert old saves and add
@@ -558,7 +563,7 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V59 |
+| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V60 |
 | The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
 | World 1 has no drawn room behind its bricks. World 2 has one | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
@@ -585,7 +590,7 @@ Carlos wants these, but has not said when. Plan for them, and ask before buildin
 
 - session lengths, with waves of bricks
 - bonuses for matching sets of robot parts
-- from the design document: the slow-motion zone, the power launch, cosmetics, the map and checkpoints
+- from the design document: the slow-motion zone, cosmetics, the map and checkpoints
 
 ## Open questions for Carlos
 
@@ -599,6 +604,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The launch button is gone. Holding the hit button fills a strength bar, and letting go at the right moment gives more power and speed, on every hit and also the launch (R3, R11 to R14) |
 | 2026-12-31 | Every ore changes in number from run to run, in the order of its value: common stays the most common, then medium, then rare. This replaces the fixed loot of L3 and B12 |
 | 2026-12-31 | Each world has its own common, medium and rare ore, and rare ore is not in every run, so stages are worth playing again (B19, B20). Gear of a world is made from that world's ores (G13). Scrap and crystal left World 2, and copper took their place |
 | 2026-12-31 | Go for the new menus: one base with three tabs, a workshop of cards, a new stage and results screen, settings and large text (U1 to U18) |

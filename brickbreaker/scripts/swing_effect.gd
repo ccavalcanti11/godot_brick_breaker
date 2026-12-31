@@ -14,6 +14,7 @@ const OUTLINE := Color("0c0810")
 const JOINT := Color("434c60") # From the shoulder to the elbow
 const FOREARM := Color("b03060")
 const HANDS := [Color("6a7488"), Color("a8b2c6"), Color("ff7828")] # One per arms part
+const LIT := Color(1.8, 1.5, 0.7) # The bat while a power hit is ready
 const SHOULDER := Vector2(16, -24) # From the robot's feet
 const START_ANGLE := -2.0
 const END_ANGLE := 1.4
@@ -21,6 +22,9 @@ const MEETING_MEMORY := 0.05
 const HEAD_SPEED := 1.3 # The bat arrives before the trail has faded
 
 var arm_tint := Color.WHITE # Matches the color of the body
+var winding := false # The bat is pulled back while the button is held
+
+var _lit := false # Letting go now gives a power hit
 
 var _side := 1.0
 var _weapon := 0 # Kept for the whole swing, even if this hit breaks the weapon
@@ -49,6 +53,17 @@ func play(side: float, area: Vector2, duration: float, robot_scale: float, arm_s
 	_hold_left = 0.0
 	_meeting_is_fresh = 0.0
 	_playing = true
+	winding = false
+
+## Holds the bat behind the robot, ready to swing. Call it in every frame, since the robot may turn around.
+func wind_up(side: float, area: Vector2, robot_scale: float, arm_scale: float, lit: bool) -> void:
+	winding = true
+	_side = side
+	_weapon = RobotParts.equipped["weapon"]
+	_size = Vector2(area.x / 2.0, area.y)
+	_robot_scale = robot_scale
+	_arm_scale = arm_scale
+	_lit = lit
 
 ## Something will come into reach at this place after a time. The bat slows down to meet it there.
 ## Without this it would reach the end of its arc too early and have to jump back. Call it in every frame.
@@ -75,13 +90,13 @@ func is_playing() -> bool:
 
 ## The middle of the weapon's head during a swing
 func get_head_position() -> Vector2:
-	var tip := _point(minf(_progress * HEAD_SPEED, 1.0), TIP)
+	var tip := _point(0.0 if winding else minf(_progress * HEAD_SPEED, 1.0), TIP)
 	return to_global(tip - tip.normalized() * 14.0 * _arm_scale)
 
 func _process(delta: float) -> void:
 	if _playing:
 		_move(delta)
-	visible = is_playing()
+	visible = is_playing() or winding
 	queue_redraw()
 
 func _move(delta: float) -> void:
@@ -104,7 +119,7 @@ func _point(t: float, depth: float) -> Vector2:
 	return Vector2(sin(angle) * _size.x, -cos(angle) * _size.y) * depth
 
 func _draw() -> void:
-	var head := minf(_progress * HEAD_SPEED, 1.0)
+	var head := 0.0 if winding else minf(_progress * HEAD_SPEED, 1.0)
 	var tail := maxf(0.0, _progress * 1.6 - 0.6)
 	if head - tail > 0.02:
 		var outer := PackedVector2Array()
@@ -126,7 +141,8 @@ func _draw() -> void:
 	_draw_arm(-_side, far_hand)
 	_draw_arm(_side, near_hand)
 	draw_set_transform(tip.round(), along.angle() + PI / 2.0, Vector2(_side, 1.0) * _arm_scale)
-	draw_texture_rect_region(WeaponSheet, Rect2(Vector2(-FRAME.x / 2.0, 0.0), FRAME), Rect2(Vector2(FRAME.x * _weapon, 0.0), FRAME))
+	draw_texture_rect_region(WeaponSheet, Rect2(Vector2(-FRAME.x / 2.0, 0.0), FRAME), Rect2(Vector2(FRAME.x * _weapon, 0.0), FRAME),
+			LIT if winding and _lit else Color.WHITE)
 	draw_set_transform(Vector2.ZERO)
 	_draw_fist(far_hand)
 	_draw_fist(near_hand)

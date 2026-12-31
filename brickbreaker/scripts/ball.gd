@@ -25,7 +25,7 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 @export var hit_squash := 0.4 # Flattened against the bat during the freeze
 @export var hit_stretch := 1.9 # Stretched out as it shoots away
 @export var hit_freeze_time := 0.15 # Seconds the ball stays crushed against the bat
-@export var parry_freeze_time := 0.2 # The same for a parry
+@export var parry_freeze_time := 0.2 # The same for a parry or a power hit
 @export var hit_stretch_time := 0.09 # Seconds to spring from flat to stretched
 @export var hit_recover_time := 0.6 # Seconds of wobble before it is round again
 
@@ -37,7 +37,7 @@ var direction := Vector2.UP
 var launched := false
 var swung := false # The bat was the last part of the robot to touch it. Frost only cracks from such a ball.
 var is_rage_ball := false
-var bonus_damage := 0 # Extra damage for the next brick, earned by a parry
+var bonus_damage := 0 # Extra damage for the next brick, earned by a parry or a power hit
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
 var boss_damage := 1 # Multiplier against the boss, also set by the weapon
 var boss_hits := 0 # Times it hurt the boss since the last swing. The Pipe Snake only takes the first few at full strength.
@@ -70,9 +70,19 @@ var _deform_tween: Tween
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
-func launch(dir: Vector2) -> void:
+func launch(dir: Vector2, powered := false) -> void:
 	launched = true
 	_set_direction(dir)
+	if powered:
+		_add_power(1.0, 0)
+		_play_hit_deformation(0.05)
+
+## A power hit is faster than a normal one, and does more damage to the next thing it hits.
+func _add_power(boost: float, damage: int) -> void:
+	bonus_damage = damage + int(RobotParts.get_stat("power_damage"))
+	_update_color()
+	_boost = boost * RobotParts.get_stat("power_boost")
+	_boost_fade_rate = (_boost - 1.0) / boost_fade_time
 
 ## Turns this ball into one of the extra balls thrown by the Rage attack.
 func make_rage_ball() -> void:
@@ -268,7 +278,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	blocked.emit()
 
 ## Called by the robot when its swing connects.
-func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
+func swing_hit(dir: Vector2, boost: float, parried := false, powered := false) -> void:
 	swung = true
 	boss_hits = 0
 	if parried:
@@ -276,15 +286,17 @@ func swing_hit(dir: Vector2, boost: float, parried := false) -> void:
 		_update_color()
 	_boost = boost
 	_boost_fade_rate = (boost - 1.0) / boost_fade_time
+	if powered:
+		_add_power(boost, bonus_damage if parried else 0)
 	_idle_bounces = 0
 	_set_direction(dir)
-	_play_hit_deformation(0.05 if is_rage_ball else get_hit_freeze(parried))
+	_play_hit_deformation(0.05 if is_rage_ball else get_hit_freeze(parried or powered))
 
 ## How long the hit freezes. The ball, bat and robot all stop for this time.
-func get_hit_freeze(parried: bool) -> float:
-	return parry_freeze_time if parried else hit_freeze_time
+func get_hit_freeze(strong: bool) -> float:
+	return parry_freeze_time if strong else hit_freeze_time
 
-## White hot after a parry, blue while piercing
+## White hot after a parry or a power hit, blue while piercing
 func _update_color() -> void:
 	if piercing:
 		_sprite.modulate = Color(0.5, 1.5, 3.0)

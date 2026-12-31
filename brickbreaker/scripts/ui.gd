@@ -184,7 +184,7 @@ func show_banner(text: String) -> void:
 	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.35) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-## `text` can name actions, such as "{launch_ball}" (see controls.gd). With touch the buttons have names
+## `text` can name actions, such as "{player_hit}" (see controls.gd). With touch the buttons have names
 ## of their own, so `touch_text` can be shorter.
 func show_prompt(text: String, touch_text := text) -> void:
 	_prompt = text

@@ -44,7 +44,7 @@ func _ready() -> void:
 	_steam.spread = 20.0
 	_steam.initial_velocity_min = 22.0
 	_steam.initial_velocity_max = 40.0
-	get_parent().weapon_hit.connect(func(ball, parried): burst(ball.global_position, parried))
+	get_parent().weapon_hit.connect(func(ball, parried, _powered): burst(ball.global_position, parried))
 	get_parent().junk_hit.connect(burst)
 
 func burst(at: Vector2, parried: bool) -> void:
@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 	hot = RobotParts.get_stat("melts_frost")
 	if not hot:
 		return
-	_steam.global_position = _swing.get_head_position() if _swing.is_playing() else _weapon.to_global(HEAD)
+	_steam.global_position = _swing.get_head_position() if _swing.is_playing() or _swing.winding else _weapon.to_global(HEAD)
 	_time += delta
 	_glow_left = maxf(0.0, _glow_left - delta)
 	_glow.set_shader_parameter("struck", _glow_left > 0.0)

@@ -1,7 +1,8 @@
 extends CharacterBody2D
 ## The robot. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
 
-signal weapon_hit(ball, parried: bool) # Emitted when the swing connects with a ball
+signal weapon_hit(ball, parried: bool, powered: bool) # Emitted when the swing connects with a ball
+signal launch_released(powered: bool) # The button was let go while the ball waits on the robot
 signal junk_hit(at: Vector2, parried: bool) # Emitted when the swing connects with boss junk
 signal weapon_swapped
 signal weapon_broke(weapon_name: String)
@@ -26,6 +27,11 @@ signal broke_down # The last heart is gone
 @export var swing_angle := 28.0 # Degrees from vertical
 @export var swing_angle_spread := 14.0 # How much the hit position changes the angle
 @export var still_angle_spread := 35.0 # The same when standing still, where the middle goes straight up
+
+# Holding the button winds the bat up and fills the strength bar. Letting go in the gold part gives a power hit.
+@export var power_fill_time := 0.8 # Seconds for the bar to fill. Then it starts again.
+@export var show_power_after := 0.1 # Seconds before the bar and the wound up bat show, so a tap shows neither
+@export var launch_wait := 0.35 # Seconds before a new ball can be launched, so a late swing at a lost one does not do it
 
 # Rage
 @export var rage_scale := 1.35 # Size of the body
@@ -54,6 +60,10 @@ var won := false # The stage is cleared, so the robot is happy
 var _still := true # Not moving, so the swing aims by where the ball meets the bat
 var locked := false # During the warning before a boss, when no button does anything
 var can_swing := false # Off while the ball waits to be launched
+var can_launch := false: # On while the ball waits on the robot
+	set(value):
+		can_launch = value
+		stop_holding()
 var max_speed: float = RobotParts.get_stat("max_speed")
 
 var max_hearts: int = RobotParts.get_stat("hearts")
@@ -80,6 +90,14 @@ var _dash_wait := 0.0
 var _dash_direction := 1.0
 var _last_copy_x := 0.0
 
+var _holding := false # The button is down and the bat is wound up
+var _held_time := 0.0 # Seconds the bar has been filling
+var _press_age := INF # Seconds since the button went down
+var _late_press := false # The button went down while a hit froze the robot
+var _launch_wait_left := 0.0
+var _powered := false # This swing is a power hit
+var _something_near := false # A swing that starts now would hit something
+
 var _hit_time_left := 0.0
 var _cooldown_left := 0.0
 var _size := 1.0
@@ -100,11 +118,12 @@ var _time_in_reach := {} # Seconds each ball or piece of junk has been inside th
 @onready var _visual: Node2D = $RobotVisual
 @onready var _swing_effect: Node2D = $SwingEffect
 @onready var _dash_mark: Node2D = $DashMark
+@onready var _power_bar: Node2D = $PowerBar
 
 func _ready() -> void:
 	_body.shape = CapsuleShape2D.new()
 	_weapon_hitbox.shape = RectangleShape2D.new()
-	_swing_effect.finished.connect(func(): _visual.show_arms(true))
+	_swing_effect.finished.connect(func(): _visual.show_arms(not _swing_effect.winding))
 	_equip_weapon()
 	_set_size(1.0)
 	_dash_mark.visible = _can_dash
@@ -208,6 +227,7 @@ func _set_size(size: float) -> void:
 	_body.position.y = -BODY_HEIGHT * size / 2.0
 	_swing_effect.position.y = -BODY_HEIGHT * 0.7 * size
 	_dash_mark.robot_scale = size
+	_power_bar.robot_scale = size
 	create_tween().tween_property(_visual, "scale", Vector2.ONE * size, 0.15)
 	_update_reach()
 
@@ -218,10 +238,16 @@ func _update_reach() -> void:
 	_weapon_area.position.y = -39.0 * _size - area.y / 2.0
 	_visual.set_arm_scale(_arm_scale / _size)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and is_node_ready(): # Letting go in the pause menu must not swing
+		stop_holding()
+
 func _process(delta: float) -> void:
+	if not is_physics_processing() and Input.is_action_just_pressed("player_hit"):
+		_late_press = true
 	_hurt_face_left = maxf(0.0, _hurt_face_left - delta)
 	_effort_face_left = maxf(0.0, _effort_face_left - delta)
-	if _swing_effect.is_playing() or (_dash_time_left > 0.0 and is_physics_processing()): # The end of a stage can stop a dash halfway
+	if _swing_effect.is_playing() or _swing_effect.winding or (_dash_time_left > 0.0 and is_physics_processing()): # The end of a stage can stop a dash halfway
 		_effort_face_left = effort_face_time
 	_visual.mood = _get_mood()
 
@@ -257,12 +283,81 @@ func _physics_process(delta: float) -> void:
 	_track_balls_in_reach(delta)
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	_swap_when_ready()
-	if Input.is_action_just_pressed("player_hit") and can_swing and _cooldown_left == 0.0:
-		_start_swing()
+	_read_hit_button(delta)
 	if _hit_time_left > 0.0:
 		_hit_balls_in_reach()
 		_hit_time_left -= delta
 	_watch_balls(delta)
+
+# --- Holding the button ---
+
+## A press swings at once when that would hit something, so a tap is as quick as it can be and a
+## parry stays exact. That also counts for something that comes near a moment after the press. Otherwise the robot winds up, and swings when the button is let go.
+func _read_hit_button(delta: float) -> void:
+	_launch_wait_left = maxf(0.0, _launch_wait_left - delta)
+	var pressed := Input.is_action_just_pressed("player_hit") or (_late_press and Input.is_action_pressed("player_hit"))
+	_late_press = false
+	if locked:
+		stop_holding()
+		return
+	_press_age = 0.0 if pressed else _press_age + delta
+	var hits_now := _something_near or not _time_in_reach.is_empty()
+	if (pressed or (_holding and _press_age < show_power_after)) and can_swing and _cooldown_left == 0.0 and hits_now:
+		stop_holding()
+		_start_swing(false)
+	elif pressed and (can_swing or (can_launch and _launch_wait_left == 0.0)):
+		_holding = true
+		_held_time = 0.0
+	if _holding and not Input.is_action_pressed("player_hit"):
+		_let_go()
+	elif _holding and _cooldown_left == 0.0: # The bar waits until the bat is ready
+		var was_strong := is_power_ready()
+		_held_time += delta
+		if is_power_ready() and not was_strong:
+			Sfx.play("power_ready", 0.0)
+	_show_hold()
+
+func _let_go() -> void:
+	var powered := is_power_ready()
+	stop_holding()
+	if can_launch:
+		_play_swing()
+		_cooldown_left = _hit_cooldown * hit_recovery
+		launch_released.emit(powered)
+	elif can_swing and _cooldown_left == 0.0:
+		_start_swing(powered)
+
+## After a lost ball
+func delay_launch() -> void:
+	_launch_wait_left = launch_wait
+
+func stop_holding() -> void:
+	_holding = false
+	_held_time = 0.0
+	if is_node_ready():
+		_show_hold()
+
+## How full the strength bar is, from 0 to 1. A full bar empties and fills again, so holding on is no safe way to a power hit.
+func get_power_share() -> float:
+	return fmod(_held_time, power_fill_time) / power_fill_time
+
+func is_power_ready() -> bool:
+	return get_power_share() >= 1.0 - RobotParts.get_stat("power_window")
+
+func is_winding_up() -> bool:
+	return _holding and _held_time > show_power_after
+
+func _show_hold() -> void:
+	var winding: bool = is_winding_up() and not _swing_effect.is_playing()
+	if winding:
+		_swing_effect.wind_up(aim, _get_swing_size(), _size, _arm_scale, is_power_ready())
+		_visual.show_arms(false)
+	elif _swing_effect.winding:
+		_swing_effect.winding = false
+		_visual.show_arms(true)
+	_power_bar.window = RobotParts.get_stat("power_window")
+	_power_bar.value = get_power_share()
+	_power_bar.visible = is_winding_up()
 
 ## From 0, just used, to 1, ready again
 func get_dash_share() -> float:
@@ -323,7 +418,9 @@ func _track_balls_in_reach(delta: float) -> void:
 func _watch_balls(delta: float) -> void:
 	var places := {}
 	var area := Rect2(_weapon_area.position - _weapon_hitbox.shape.size / 2.0, _weapon_hitbox.shape.size)
+	var hit_frames := floori(hit_duration / delta)
 	var soonest := floori(_hit_time_left / delta) if _balls_hit.is_empty() else 0
+	_something_near = false
 	var meeting := Vector2.INF
 	for ball in get_tree().get_nodes_in_group("ball") + get_tree().get_nodes_in_group("junk"):
 		var place: Vector2 = ball.global_position - global_position
@@ -331,24 +428,33 @@ func _watch_balls(delta: float) -> void:
 		var step: Vector2 = place - _last_places.get(ball, place)
 		if step == Vector2.ZERO or ball.get("returned"):
 			continue
-		for i in range(1, soonest):
+		for i in range(1, hit_frames):
 			var next := place + step * i
 			if next.distance_to(next.clamp(area.position, area.end)) < BALL_RADIUS:
-				soonest = i
-				meeting = next
+				_something_near = true
+				if i < soonest:
+					soonest = i
+					meeting = next
 				break
 	_last_places = places
 	if meeting != Vector2.INF:
 		_swing_effect.meet(global_position + meeting, soonest * delta)
 
-func _start_swing() -> void:
+func _start_swing(powered: bool) -> void:
+	_powered = powered
 	_hit_time_left = hit_duration
 	_cooldown_left = _hit_cooldown
 	_balls_hit.clear()
 	_swing_wore = false
-	_swing_effect.play(aim, Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _arm_scale), hit_duration, _size, _arm_scale)
+	_play_swing()
+
+func _play_swing() -> void:
+	_swing_effect.play(aim, _get_swing_size(), hit_duration, _size, _arm_scale)
 	_visual.show_arms(false) # The swing draws the arms holding the bat
 	Sfx.play("swing")
+
+func _get_swing_size() -> Vector2:
+	return Vector2(_weapon_hitbox.shape.size.x, weapon_size.y * 1.2 * _arm_scale)
 
 func _hit_balls_in_reach() -> void:
 	var hit_ball := false
@@ -369,10 +475,13 @@ func _hit_balls_in_reach() -> void:
 		ball.brick_power = RobotParts.get_stat("brick_power")
 		ball.melts_frost = RobotParts.get_stat("melts_frost")
 		ball.smashes_ice = RobotParts.get_stat("smashes_ice")
-		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried)
-		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried) if not ball.is_rage_ball else 0.0, parried)
-		Sfx.play("parry" if parried else "swing_hit")
-		weapon_hit.emit(ball, parried)
+		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost, parried, _powered)
+		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried or _powered) if not ball.is_rage_ball else 0.0, parried)
+		if _powered:
+			Sfx.play("power_hit")
+		if parried or not _powered:
+			Sfx.play("parry" if parried else "swing_hit")
+		weapon_hit.emit(ball, parried, _powered)
 	if _balls_hit.size() > hits_before: # Only a miss costs the full delay, so a fast ball can be returned
 		_cooldown_left = minf(_cooldown_left, _hit_cooldown * hit_recovery)
 	if hit_ball and not _swing_wore:

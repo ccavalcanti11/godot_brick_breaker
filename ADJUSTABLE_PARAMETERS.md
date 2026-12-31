@@ -15,6 +15,9 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 |---|---|---|
 | `parry_window` | 0.05 | How exact a parry must be, in seconds |
 | `swing_boost` | 1.5 | Ball speed multiplier after a swing |
+| `power_window` | 0.3 | Share of the strength bar that is gold. With `power_fill_time` 0.8 that is 0.24 seconds |
+| `power_boost` | 1.35 | Multiplies the ball's speed after a power hit, on top of `swing_boost` |
+| `power_damage` | 1 | Damage a power hit adds to the ball's next hit. A parry's damage comes on top |
 | `swing_reach` | 1.0 | Swing width multiplier |
 | `swing_cooldown` | 0.5 | Seconds between the start of two swings |
 | `max_speed` / `acceleration` | 320 / 1600 | Robot movement |
@@ -132,6 +135,20 @@ balls the bot won 1 of 240 fights with the snake.
 
 `GIFTS` are the items in each stage's chest. `sniper_speed` (2.2) in `scenes/Ball.tscn` multiplies the speed of a sniper shot.
 
+## Power hits
+
+The clumsy bot with and without `power`, no skills or items. About 3 of 10 of its hits were power hits. It wins about as often and a little faster.
+
+| Stage and gear | Games each | Wins, taps only | Wins with power hits | Middle win time |
+|---|---|---|---|---|
+| Stage 2, spiked bat, scrap plating | 30 | 29 | 27 | 22s, 19s |
+| Stage 5, the same | 30 | 23 | 25 | 32s, 30s |
+| The Crusher, the same, `defend` | 40 | 18 | 21 | 42s, 36s |
+| The Crusher, heavy hammer, brass plating, `defend` | 40 | 35 | 35 | 31s, 29s |
+| The Pipe Snake, heavy hammer, Cobalt plating, `defend` | 40 | 19 | 18 | 44s, 38s |
+
+A person who times it better gains more than the bot does.
+
 ## Robot: `scenes/Player.tscn`
 
 | Parameter | Default | What it does |
@@ -142,6 +159,9 @@ balls the bot won 1 of 240 fights with the snake.
 | `TRAIL_LOOKS` / `TRAIL_LOOK_TIME` / `TRAIL_GAP` | 3 looks / 0.06 / 34 | Colours of the dash trail, seconds each one shows, and pixels between copies. These are constants in `scripts/player.gd` |
 | `weapon_size` | 92 × 46 | Size of the area a swing can hit, before `swing_reach` |
 | `hit_duration` | 0.2 | Seconds a swing can hit the ball |
+| `power_fill_time` | 0.8 | Seconds for the strength bar to fill while the button is held. It starts once the bat is ready, and a full bar starts again |
+| `show_power_after` | 0.1 | A tap shorter than this shows no bar. In this time a press also still swings at once if the ball comes near |
+| `launch_wait` | 0.35 | Seconds before a new ball can be launched, so a late swing at a lost ball does not launch the next one |
 | `hit_recovery` | 0.4 | Share of the delay between swings left after a swing hits the ball or junk. A miss costs all of it |
 | `swing_angle` | 28 | Aim of a swing, in degrees from vertical |
 | `swing_angle_spread` | 14 | How much the hit position changes that angle while moving |
@@ -163,7 +183,7 @@ balls the bot won 1 of 240 fights with the snake.
 | `brick_speed_gain` | 9 | Speed gained for each brick hit, shrinking to 0 near the limit |
 | `boost_fade_time` | 1 | Seconds for a swing's extra speed to fade |
 | `hit_squash` / `hit_stretch` | 0.4 / 1.9 | Ball length when the bat flattens it, then as it shoots away (1 = round) |
-| `hit_freeze_time` / `parry_freeze_time` | 0.15 / 0.2 | Seconds the ball, bat and robot freeze with the ball crushed |
+| `hit_freeze_time` / `parry_freeze_time` | 0.15 / 0.2 | Seconds the ball, bat and robot freeze with the ball crushed. A power hit uses the second one |
 | `hit_stretch_time` | 0.09 | Seconds to spring from flat to stretched |
 | `hit_recover_time` | 0.6 | Seconds of wobble before the ball is round again |
 | `max_angle` | 75 | Flattest angle allowed, in degrees from vertical |
@@ -435,7 +455,7 @@ The last two layouts of each stage are saved in `user://progress.cfg`. The bot p
 ## Controls: `scripts/controls.gd`
 
 `ACTIONS` has every action with its keys and controller buttons. Text on screen names an action in
-braces, such as `{launch_ball}`, and shows the key or the icon of the controller in use. The icons are
+braces, such as `{player_hit}`, and shows the key or the icon of the controller in use. The icons are
 in `assets/fonts/button_icons.png`.
 
 | Action | Keyboard | Xbox | PlayStation | Nintendo |
@@ -499,6 +519,7 @@ godot --headless --fixed-fps 60 -s tests/bot_test.gd            # checks the rul
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 2  # a bot plays stage 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2  # the boss, seed 7, weapon 1, armour 2
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 head=1 defend clumsy  # more items, and a bot that plays worse
+godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 power  # the bot holds the button and tries to let go on gold
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 0 2 weapons=3,2  # with several weapons, swapped during the fight
 godot --headless --fixed-fps 60 -s tests/bot_test.gd -- play 4 7 1 2 items=sniper:3,patch:2  # with consumables
 ```
