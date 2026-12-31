@@ -436,6 +436,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | World 2's boss is the Pipe Snake, picked over a giant fan |
 | 2026-12-31 | Every world is its own: its mechanics, levels, boss, weapons and items all belong to it, and no two bosses feel alike (P6, X12, X13) |
 | 2026-12-31 | The Compressor is dropped as World 2's boss, because it looked and played too much like the Crusher |
 | 2026-12-31 | Go for the rest of World 2: stages 6 and 7, and a new boss |
