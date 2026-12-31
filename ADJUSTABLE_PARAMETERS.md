@@ -223,6 +223,11 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `death_freeze` | 0.25 | Seconds it stands still and white before the last blast |
 | `chest_texture` | boss_chest.png | The chest it leaves: closed, open and empty, 72×64 each |
 | `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
+| `hidden_part` / `lurk_speed` | 74 / 32 | Pixels of it above the ceiling before the launch, and how fast its jaw sinks into view |
+| `drop_speedup` | 1500 | How hard it falls into the room at the launch |
+
+The alarm before every boss is `scripts/boss_warning.gd`: `flashes` (4), `flash_time` (0.5 seconds each) and `lit_share`
+(0.65 of that time lit). Keep `flash_time` above 0.34, because of rule V27.
 
 The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS` in `scripts/boss_base.gd` sets them for every boss:
 
@@ -258,6 +263,8 @@ the Crusher.
 |---|---|---|
 | `most_pieces` / `fewest_pieces` | 9 / 4 | Pieces behind its head, with full health and near the end |
 | `speed` / `last_speed` | 42 / 84 | How fast it goes, at its longest and at its shortest |
+| `peek` / `peek_speed` | 68 / 36 | How far its head looks out of the pipe before the launch, and how fast it gets there |
+| `entrance` / `entrance_speed` | 250 / 380 | How far it shoots into the room at the launch, and how fast |
 | `icicle_interval` / `last_icicle_interval` | 4 / 2.8 | Seconds between icicles, in the first and the last phase |
 | `icicle_gap` | 104 | Pixels between two icicles |
 | `breath_interval` | 3.4 | Seconds between two breaths |

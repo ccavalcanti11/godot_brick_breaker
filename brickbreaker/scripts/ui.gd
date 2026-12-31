@@ -7,10 +7,13 @@ const Skills = preload("res://scripts/skills.gd")
 const PLAY_MATERIALS := ["scrap", "crystal", "brass", "gold"] # The ones a stage gives
 const HEART_SIZE := Vector2(9, 8)
 
+const PROMPT_BOTTOM := 260.0 # Just above the ball on the robot
+
 const HeartTexture = preload("res://assets/sprites/heart.png")
 
 var _prompt := "" # With the names of actions, not of keys
 var _ball_loaded := false
+var _boss_fill: Tween
 
 @onready var score_label: Label = $ScoreLabel
 @onready var lives_label: Label = $LivesLabel
@@ -22,9 +25,12 @@ var _ball_loaded := false
 @onready var _hearts: Node2D = $Hearts
 @onready var _banner: Label = $Banner
 @onready var _boss_bar: ColorRect = $BossBar
+@onready var _prompt_top := prompt_label.position.y
+@onready var warning: Control = $BossWarning
 
 func _ready() -> void:
 	add_to_group("hints")
+	warning.finished.connect(refresh_hints)
 
 ## The player changed to another device, so the buttons on screen change too.
 func refresh_hints() -> void:
@@ -87,7 +93,18 @@ func show_stage(text: String) -> void:
 
 ## From 1 to 0. A negative share hides the bar.
 func show_boss_health(share: float) -> void:
+	if _boss_fill:
+		_boss_fill.kill()
 	_boss_bar.visible = share >= 0.0
+	_set_boss_share(share)
+
+## The bar fills up while the boss comes in. The first hit stops that.
+func fill_boss_health() -> void:
+	show_boss_health(0.0)
+	_boss_fill = create_tween()
+	_boss_fill.tween_method(_set_boss_share, 0.0, 1.0, 0.8)
+
+func _set_boss_share(share: float) -> void:
 	$BossBar/Fill.size.x = (_boss_bar.size.x - 2.0) * maxf(share, 0.0)
 
 ## Marks on the boss's health bar show where its phases end.
@@ -112,4 +129,6 @@ func show_banner(text: String) -> void:
 func show_prompt(text: String) -> void:
 	_prompt = text
 	prompt_label.text = Controls.fill(text)
-	prompt_label.visible = text != ""
+	prompt_label.visible = text != "" and not warning.visible # One thing at a time
+	prompt_label.size.y = 0.0 # As high as its lines
+	prompt_label.position.y = minf(_prompt_top, PROMPT_BOTTOM - prompt_label.size.y)

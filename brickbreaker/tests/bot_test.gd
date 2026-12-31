@@ -80,6 +80,7 @@ func _initialize() -> void:
 		await _check_swapping()
 		await _check_weapon_rows()
 		await _check_unlocking()
+		await _check_boss_entrance()
 		await _check_boss()
 		await _check_boss_phases()
 		await _check_slam()
@@ -186,6 +187,7 @@ func open_stage(number: int) -> Node:
 func place_ball(game: Node, at: Vector2, dir: Vector2) -> Node:
 	if game.state == 0:
 		await tap("launch_ball")
+	await _wait_for_boss(game, at)
 	game.main_ball.global_position = at
 	game.main_ball._set_direction(dir)
 	game.main_ball.speed = 230.0 # The checks count frames, so they do not depend on the tuned speed
@@ -1098,6 +1100,40 @@ func _check_unlocking() -> void:
 	check(Inventory.is_unlocked(4), "clearing stage 3 opens the boss, and replaying stage 1 keeps it open")
 	Inventory.clear()
 
+## Rules X15 and X16: an alarm comes first, and the boss hides until the launch
+func _check_boss_entrance() -> void:
+	for number in gm.BOSS_STAGES:
+		var game := await open_stage(number)
+		var boss: Node2D = game.level.boss
+		var warning: Control = game.ui.warning
+		check(warning.visible and not game.ui.prompt_label.visible, "stage %d starts with a warning and nothing else to read" % number)
+		await create_timer(warning.flashes * warning.flash_time + 0.1).timeout
+		check(not warning.visible and game.ui.prompt_label.visible, "then it says how to launch")
+		check(game.ui.prompt_label.get_rect().end.y < game.main_ball.global_position.y - 9.0, "above the ball (%.0f)" % game.ui.prompt_label.get_rect().end.y)
+		await frames(120)
+		check(not boss.has_arrived(), "the boss stays hidden before the launch")
+		if number == 4:
+			check(boss._sprite.region_rect.size.y < 64.0, "only the Crusher's jaw shows")
+		else:
+			check(boss.pieces.all(func(piece): return boss.get_places(piece.start, 30.0).is_empty() or piece == boss.pieces[0]), "only the snake's head shows")
+		await tap("launch_ball")
+		var count := 0
+		while not boss.has_arrived() and count < 200:
+			count += 1
+			await physics_frame
+		check(count < 75, "it is in the room %.2f seconds after the launch" % (count / 60.0))
+		check(boss.health == boss.max_health and game.main_ball.global_position.y > 90.0, "before the ball can reach it (%.0f)" % game.main_ball.global_position.y)
+		# Losing a ball does not send it back, and does not sound the alarm again
+		game._lose_life()
+		await frames(5)
+		check(boss.has_arrived() and not warning.visible and game.state == 0, "after a lost ball it stays")
+	var again := await open_stage(4)
+	await tap("launch_ball")
+	check(not again.ui.warning.visible and again.state == 1, "launching ends the warning early")
+	for number in [1, 5]:
+		var plain := await open_stage(number)
+		check(not plain.ui.warning.visible, "stage %d has no warning" % number)
+
 func _check_boss() -> void:
 	var game := await open_stage(4)
 	var boss: Node2D = game.level.boss
@@ -1185,11 +1221,19 @@ func _check_boss_phases() -> void:
 	ball._set_direction(Vector2.DOWN) # Half a second away from the bat
 	check(boss.is_ball_due(0.4) and boss.is_ball_due(0.8) and not boss.is_ball_due(1.0) and not boss.is_ball_due(0.0), "an attack waits if it would land together with the ball")
 
+## The boss comes in at the first launch. The ball waits in place until it is there.
+func _wait_for_boss(game: Node, at: Vector2) -> void:
+	while game.level.boss and not game.level.boss.has_arrived():
+		game.main_ball.global_position = at if at.y > 200.0 else Vector2(320, 250)
+		await physics_frame
+
 ## Keeps the ball out of the way, so only the boss acts
 func _hold_ball(game: Node) -> void:
 	await tap("launch_ball")
 	game.main_ball.launched = false
 	game.main_ball.collision_layer = 0
+	while game.level.boss and not game.level.boss.has_arrived():
+		await physics_frame
 	await frames(3)
 
 ## A slam with the robot below the boss, up to the moment the jaw starts to fall

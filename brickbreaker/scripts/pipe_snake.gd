@@ -1,6 +1,7 @@
 extends "res://scripts/boss_base.gd"
 ## The Pipe Snake, the boss of the Cooling Plant: a chain of coolant pipes that crosses the room to the right,
 ## goes into the wall and comes back on the row below. Each phase tests one stage of its world:
+## Until the launch only its head looks out of the pipe. Then it shoots into the room.
 ##   1. Frost covers it, as in stage 5. It shakes icicles off the ceiling.
 ##   2. Steel plates protect its belly, as in stage 6. Its breath turns part of the floor into slippery ice.
 ##   3. A freezer in its body brings the frost back, as in stage 7. The icicles fall more often.
@@ -26,6 +27,7 @@ const ROWS := [66.0, 128.0] # Middle of the row it crosses to the right, and of 
 const HEAD_SIZE := Vector2(78, 60)
 const BODY_SIZE := Vector2(38, 36)
 const BODY_STEP := 34.0 # From one piece to the next. The rubber between them is under the next one.
+const HIDDEN_FRONT := 13.0 # Its nose is just behind the mouth of the pipe
 const PLATE_PHASE := 1
 const FREEZER_PHASE := 2
 const FREEZER_PLACE := 2 # Pieces behind the head
@@ -37,6 +39,10 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var fewest_pieces := 4
 @export var speed := 42.0 # At full length
 @export var last_speed := 84.0 # At its shortest
+@export var peek := 68.0 # How far its head looks out before the launch
+@export var peek_speed := 36.0
+@export var entrance := 250.0 # How far it shoots into the room at the launch
+@export var entrance_speed := 380.0
 @export var icicle_interval := 4.0 # Seconds
 @export var last_icicle_interval := 2.8 # In the last phase
 @export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
@@ -73,8 +79,11 @@ func _ready() -> void:
 		piece.drawing = i % 3
 		add_child(piece)
 		pieces.append(piece)
-	_front = 250.0
+	_front = HIDDEN_FRONT
 	_place_pieces()
+
+func has_arrived() -> bool:
+	return _front >= entrance
 
 func get_phase_text() -> String:
 	return PHASE_TEXTS[phase]
@@ -93,6 +102,12 @@ func _physics_process(delta: float) -> void:
 		piece.flash = maxf(0.0, piece.flash - delta)
 	_view.queue_redraw()
 	if not active:
+		if _front < peek:
+			_front = minf(peek, _front + peek_speed * delta)
+			_place_pieces()
+		return
+	if not has_arrived():
+		_shoot_out(delta)
 		return
 	if _pause_left > 0.0:
 		_pause_left -= delta
@@ -111,6 +126,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		_drop_icicles()
 
+## Fast at first, and slower as it reaches its normal speed
+func _shoot_out(delta: float) -> void:
+	_front += clampf((entrance - _front) * 6.0, get_speed(), entrance_speed) * delta
+	_place_pieces()
+	if has_arrived():
+		arrived.emit(get_head_place())
+
 func get_speed() -> float:
 	return lerpf(last_speed, speed, inverse_lerp(fewest_pieces, most_pieces, pieces.size() - 1))
 
@@ -121,10 +143,11 @@ func _place_pieces() -> void:
 		pieces[i].place(_front - HEAD_SIZE.x if i == 0 else back - i * BODY_STEP + 2.0)
 
 ## Where a piece shows: for each row it is on, the left side on screen and whether it faces left.
+## A piece that has not come out of the first pipe yet, with a start below 0, shows nowhere.
 func get_places(start: float, width: float) -> Array[Dictionary]:
 	var places: Array[Dictionary] = []
 	var length := RIGHT - LEFT
-	for step in range(floori(start / length), floori((start + width - 1.0) / length) + 1):
+	for step in range(maxi(0, floori(start / length)), floori((start + width - 1.0) / length) + 1):
 		var row := posmod(step, 2)
 		var x := start - step * length
 		places.append({"row": row, "x": LEFT + x if row == 0 else RIGHT - x - width})
