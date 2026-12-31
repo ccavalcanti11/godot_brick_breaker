@@ -275,6 +275,7 @@ the Crusher.
 | `speed` / `last_speed` | 42 / 84 | How fast it goes, at its longest and at its shortest |
 | `peek` / `peek_speed` | 68 / 36 | How far its head looks out of the pipe before the launch, and how fast it gets there |
 | `entrance` / `entrance_speed` | 250 / 380 | How far it shoots into the room at the launch, and how fast |
+| `phase_speeds` | 1, 1.5, 1.8 | Multiply its speed in each phase |
 | `icicle_interval` / `last_icicle_interval` | 4 / 2.8 | Seconds between icicles, in the first and the last phase |
 | `icicle_gap` | 104 | Pixels between two icicles |
 | `breath_interval` | 3.4 | Seconds between two breaths |
@@ -300,9 +301,9 @@ Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without ski
 |---|---|---|
 | Spiked bat, scrap plating | 5 of 80 | 59 s |
 | Spiked bat, Cobalt plating | 18 of 80 | 72 s |
-| Heavy hammer, Cobalt plating | 37 of 160 (76 before the ice, the hard plates and `full_hits`) | 51 s |
-| Crusher maul, Cobalt plating | 25 of 160 (39 of 80 before) | 58 s |
-| Heated bat, scrap plating | 100 of 160 (126 before) | 27 s |
+| Heavy hammer, Cobalt plating | 29 of 160 (76 before the ice, the hard plates, `full_hits` and `phase_speeds`) | 51 s |
+| Crusher maul, Cobalt plating | 49 of 160 (39 of 80 before) | 58 s |
+| Heated bat, scrap plating | 96 of 160 (126 before) | 27 s |
 | Heated bat, Cobalt plating | 72 of 80 | 26 s |
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level8.tscn`

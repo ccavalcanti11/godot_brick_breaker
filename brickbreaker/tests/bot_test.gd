@@ -1938,21 +1938,31 @@ func _check_snake_attacks() -> void:
 	player.velocity.x = 200.0
 	await frames(3)
 	check(on_ice > player.velocity.x + 20.0, "the robot slides on it (%.0f, and %.0f without)" % [on_ice, player.velocity.x])
-	# A real ball never gets stuck in the walls while the whole snake goes by
-	game = await open_stage(8)
-	boss = game.level.boss
-	await tap("launch_ball")
-	var outside := 0
-	for i in 60 * 14:
-		game.player.hearts = 2
-		boss.health = boss.max_health
-		if game.state == game.State.PLAYING:
-			var at: Vector2 = game.main_ball.global_position
-			outside += int(at.x < 126.0 or at.x > 514.0 or at.y < 20.0)
-			if at.y > 270.0: # Send it back up, so it stays near the snake
-				game.main_ball.direction = Vector2(randf_range(-0.6, 0.6), -1).normalized()
-		await physics_frame
-	check(outside == 0, "the snake never pushes the ball out of the room (%d frames)" % outside)
+	# A real ball never gets stuck in the walls while the whole snake goes by, also at its fastest
+	for last_phase in [false, true]:
+		game = await open_stage(8)
+		boss = game.level.boss
+		await tap("launch_ball")
+		if last_phase:
+			while not boss.has_arrived():
+				await physics_frame
+			var slow: float = boss.get_speed()
+			_next_snake_phase(boss)
+			var faster: float = boss.get_speed()
+			_next_snake_phase(boss)
+			check(faster > slow * 1.5 and boss.get_speed() > faster * 1.2, "the snake gets faster in each phase (%.0f, %.0f, %.0f)" % [slow, faster, boss.get_speed()])
+		var full: int = boss.health
+		var outside := 0
+		for i in 60 * 14:
+			game.player.hearts = 2
+			boss.health = full
+			if game.state == game.State.PLAYING:
+				var at: Vector2 = game.main_ball.global_position
+				outside += int(at.x < 126.0 or at.x > 514.0 or at.y < 20.0)
+				if at.y > 270.0: # Send it back up, so it stays near the snake
+					game.main_ball.direction = Vector2(randf_range(-0.6, 0.6), -1).normalized()
+			await physics_frame
+		check(outside == 0, "the snake never pushes the ball out of the room (%d frames)" % outside)
 
 ## Weapons are strongest against their own world's boss (rule G10), and its valve pays for the Freeze core
 func _check_valve() -> void:
