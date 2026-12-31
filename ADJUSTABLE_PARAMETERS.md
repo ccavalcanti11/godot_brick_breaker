@@ -110,7 +110,25 @@ A ball starts out weak. Its skill in the `balls` branch of the skill tree (1 poi
 
 A blast needs `PLATE_BLAST` damage (2, in `scripts/brick.gd`) to break cobalt through its plate. A bomb has it.
 
-@@RESULTS@@
+Test bot wins with 3 balls of one kind, without other skills. The upgraded balls are as strong as every ball was before the upgrades existed:
+
+| Stage and gear | No balls | Ball | At first | Upgraded |
+|---|---|---|---|---|
+| The Crusher, spiked bat, scrap plating (160 fights) | 69 | Explosive | 87 | 92 |
+| | | Saw | 87 | 88 |
+| | | Sniper | 89 | 90 |
+| The Pipe Snake, heavy hammer, Cobalt plating (160 fights) | 81 | Sniper | 87 | 110 |
+| The same (400 fights) | | Thermal | 212 | 185 |
+| Stage 3, spiked bat, scrap plating (80 games) | 58 | Explosive | 64 | 64 |
+| | | Saw | 60 | 67 |
+| | | Sniper | 57 | 52 |
+| Stage 5, the same (80 games) | 63 | Thermal | 67 | 67 |
+| Stage 6, the same (80 games) | 59 | Explosive | 55 | 65 |
+
+In stage 6 the upgraded explosive ball also makes a win faster: 27 seconds instead of 36. The upgraded Thermal ball did not
+help the bot. Its first 160 fights with the snake looked worse than the weak ball (70 against 89), and 240 more with other seeds showed
+no clear difference (115 against 123). The hammer already hits through the snake's frost, so melting it adds little there. With the spiked bat and 3 Thermal
+balls the bot won 1 of 240 fights with the snake.
 
 `GIFTS` are the items in each stage's chest. `sniper_speed` (2.2) in `scenes/Ball.tscn` multiplies the speed of a sniper shot.
 
