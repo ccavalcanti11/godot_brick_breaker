@@ -498,11 +498,7 @@ func _hit_balls_in_reach() -> void:
 		var offset := clampf((ball.global_position.x - global_position.x) / (_weapon_hitbox.shape.size.x / 2.0), -1.0, 1.0)
 		var angle := _get_swing_angle(offset)
 		var parried := _is_parry(ball)
-		ball.swing_damage = RobotParts.get_stat("weapon_damage")
-		ball.boss_damage = RobotParts.get_boss_damage()
-		ball.brick_power = RobotParts.get_stat("brick_power")
-		ball.melts_frost = RobotParts.get_stat("melts_frost")
-		ball.smashes_ice = RobotParts.get_stat("smashes_ice")
+		_give_weapon_power(ball)
 		ball.swing_hit(Vector2.UP.rotated(deg_to_rad(angle)), _hit_boost * _swing_boost, parried, _powered)
 		_swing_effect.hit(ball.global_position, ball.get_hit_freeze(parried or _powered) if not ball.is_rage_ball else 0.0, parried)
 		if _powered:
@@ -515,6 +511,19 @@ func _hit_balls_in_reach() -> void:
 	if hit_ball and not _swing_wore:
 		_swing_wore = true
 		_wear_weapon()
+
+## What the weapon gives the ball. It lasts until the ball touches the body.
+func _give_weapon_power(ball: Node2D) -> void:
+	ball.swing_damage = RobotParts.get_stat("weapon_damage")
+	ball.boss_damage = RobotParts.get_boss_damage()
+	ball.brick_power = RobotParts.get_stat("brick_power")
+	ball.melts_frost = RobotParts.get_stat("melts_frost")
+	ball.smashes_ice = RobotParts.get_stat("smashes_ice")
+
+## The launch is a hit with the weapon too, so it also wears it.
+func launch_ball(ball: Node2D) -> void:
+	_give_weapon_power(ball)
+	_wear_weapon()
 
 ## A streak rises in small steps, so the usual change in pitch would hide it.
 func _play_hit(sound: String) -> void:

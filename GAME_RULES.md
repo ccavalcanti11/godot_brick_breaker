@@ -71,7 +71,7 @@ If something is too hard, first give the player a better tool. Making the threat
 |---|---|
 | **R1.** The player is always a robot, seen from the front. It flies on two jets below its feet and moves only to the sides. Its arms and bat are drawn over its body, and the bat is in front of the arms. Only the fists close over its handle. | Decided |
 | **R2.** The bat is safe and the body is not. A ball that touches the body costs a heart. The robot starts with 2 hearts, and upgrades can add more. | Decided |
-| **R3.** One button launches the ball and swings. Before the launch it only launches: the robot holds the ball, and letting go of the button sends it up. That is not a hit with the weapon, so B13 still holds. | Decided, but that a launch is not a hit is a Guideline |
+| **R3.** One button launches the ball and swings. Before the launch it only launches: the robot holds the ball, and letting go of the button sends it up. The launch hits with the weapon in hand: the ball gets its damage, its bonus against bosses, its power to go through bricks and its heat, and the weapon wears once. It is not a swing at a flying ball, so it builds no hype and does not crack frost (B13). | Decided, but the wear and the hype are a Guideline |
 | **R4.** Swings aim left or right. Standing still and hitting with the middle of the bat sends the ball straight up. More directions may come later. | Decided |
 | **R5.** A hit must feel heavy: the ball squashes, everything freezes for a moment, and the hands follow the bat. A parry looks and sounds stronger than a normal hit. | Decided |
 | **R6.** A good swing must be able to return the ball. If the ball often comes back before the next swing is ready, fix the ball speed, the brick height or the delay. | Decided |
@@ -127,7 +127,7 @@ playtest and a go. The [hype meter guide][hype] has the pictures, the research a
 | **B10.** Every brick is a piece of a dirty factory wall: rows of real bricks with dark mortar, chips and soot, and its material stuck in the wall. A black edge runs all the way round, exactly where the ball bounces. | Decided |
 | **B11.** Each brick type has a few drawings that are clearly the same type. Two neighbours of one type never use the same drawing, and the same layout always gets the same drawings. | Decided |
 | **B12.** What a brick shows always drops. How many bricks of each ore a run has does change (B19, L3). | Decided |
-| **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. | Decided |
+| **B13.** World 2's rule is frost: a layer on any brick that cracks only from a ball the bat has hit, never from one that only bounced off the robot's body or was just launched. A weapon that melts frost, such as the Heated bat, melts it with the launch too. | Decided, but the melting launch is a Guideline |
 | **B14.** Frost takes one whole hit from every weapon, and then the brick below is bare. A blast and a Rage ball also crack it. Pierce and the sniper ball go through frost and brick at once. The Heavy hammer hits a boss through its frost and breaks its thick ice in one hit, but frost on a brick still takes its whole hit. The Heated bat melts it and hits the brick below in one go, and a Thermal ball melts its first brick and the ones beside it, or a wide circle once upgraded. A ball on fire from hype melts frost too (H7). | Guideline |
 | **B15.** Ice breaks in 1 hit and gives ice. Crafted weapons send the ball through it, like scrap. Copper takes 2 hits, and it is the only brick that frost holds on. | Guideline |
 | **B16.** Breaking and melting frost look and sound different. A cold hit throws ice shards. The Heated bat and the Thermal ball send out a heat wave, with drops and steam. A wave stays close to the bricks it melts, so it never seems to miss one. The Heated bat always steams, and it glows and lets out a burst of steam when it hits. | Guideline |
@@ -642,6 +642,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The launch hits with the weapon: its damage and its power to go through bricks count from the first hit (R3) |
 | 2027-01-01 | The robot flies over an open drop instead of standing on a floor, because then not losing the ball explains itself (R1, V29). This replaces V29's metal floor and V58's beam. The Crusher's slam and the Pipe Snake's ice now work in the air |
 | 2027-01-01 | The floor of the Cooling Plant also looked like a row of bricks, so it is now one long beam (V58) |
 | 2027-01-01 | The gold inside the chest stayed too long after the loot, so the chest is empty once its last coin or ore is out (G3) |

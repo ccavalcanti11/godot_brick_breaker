@@ -323,6 +323,8 @@ func _launch(powered: bool, boost: float) -> void:
 	player.can_launch = false
 	player.can_swing = true
 	_remember_layout()
+	player.launch_ball(main_ball)
+	ui.update_weapon()
 	main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0), powered, boost)
 	if chest:
 		main_ball.aim_at(chest.position) # The first hit is enough for the reward

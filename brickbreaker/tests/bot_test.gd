@@ -77,6 +77,7 @@ func _initialize() -> void:
 		await _play_stage(int(args[1]))
 	else:
 		await _check_no_swing_before_launch()
+		await _check_launch_weapon()
 		await _check_swing()
 		await _check_hold()
 		await _check_bat_meets_ball()
@@ -260,7 +261,7 @@ func _check_no_swing_before_launch() -> void:
 	check(game.state == 0 and game.player._cooldown_left == 0.0 and game.player._swing_effect.winding, "holding the button winds up before the launch, and nothing flies yet")
 	Input.action_release("player_hit")
 	await frames(2)
-	check(game.state == 1 and game.player._hit_time_left == 0.0 and not game.main_ball.swung, "letting go launches the ball, which is not a hit with the weapon")
+	check(game.state == 1 and game.player._hit_time_left == 0.0 and not game.main_ball.swung, "letting go launches the ball, which does not count as a swing at it")
 	await place_ball(game, Vector2(480, 350), Vector2.DOWN)
 	await frames(20)
 	await tap("player_hit")
@@ -268,6 +269,36 @@ func _check_no_swing_before_launch() -> void:
 	await launch()
 	await tap("player_hit")
 	check(game.player._cooldown_left > 0.0, "swinging works after launch")
+
+## The launch hits with the weapon's damage and its power to go through bricks (rule R3).
+func _check_launch_weapon() -> void:
+	for weapon in parts.PARTS["weapon"].size():
+		_equip()
+		_give_item("weapon", weapon)
+		var game := await open_stage(1)
+		var uses: int = parts.get_uses("weapon", weapon)
+		await launch()
+		var ball: Node2D = game.main_ball
+		var label: String = parts.get_part("weapon")["name"]
+		check(ball.swing_damage == parts.get_stat("weapon_damage") and ball.boss_damage == parts.get_boss_damage() and ball.brick_power == parts.get_stat("brick_power")
+				and ball.melts_frost == parts.get_stat("melts_frost") and ball.smashes_ice == parts.get_stat("smashes_ice") and not ball.swung,
+				"%s: the launched ball has the power of the weapon" % label)
+		check(uses == -1 or parts.get_uses("weapon", weapon) == uses - 1, "%s: the launch wears it once" % label)
+		var target: Node2D = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.points == 100)[-1] # A low one, with nothing below it
+		ball.global_position = target.global_position + Vector2(0, 26)
+		ball._set_direction(Vector2.UP)
+		while is_instance_valid(target) and target.health > 0:
+			await physics_frame
+		await frames(1)
+		check((ball.direction.y < 0.0) == (weapon > 0), "%s: the launched ball %s a scrap brick" % [label, "goes through" if weapon else "bounces off"])
+	_give_item("weapon", 4)
+	var game := await open_stage(5)
+	var frosted: Array = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted)
+	await launch()
+	await frames(90)
+	check(frosted.any(func(brick): return not is_instance_valid(brick) or not brick.frosted) == bool(parts.get_stat("melts_frost")), "only a weapon that melts frost takes it off with the launch")
+	_equip()
+	Inventory.clear()
 
 ## Holding the button winds the bat up, and letting go on gold gives a power hit.
 func _check_hold() -> void:
@@ -1569,7 +1600,7 @@ func _check_weapons() -> void:
 		await physics_frame
 	check(game.player._cooldown_left <= 0.28 + 0.001, "a swing that hits is ready again much sooner")
 	game = await open_stage(1)
-	Inventory.crafted["weapon/3"] = 1
+	Inventory.crafted["weapon/3"] = 2 # The launch takes one
 	await place_ball(game, game.player.global_position + Vector2(0, -115), Vector2.DOWN)
 	await tap("player_hit")
 	while game.swings == 0:
@@ -1759,7 +1790,7 @@ func _check_swapping() -> void:
 	await frames(30)
 	check(parts.in_hand == 2, "and then happens")
 	check(game.main_ball.swing_damage == 1 and game.main_ball.boss_damage == 3, "the ball keeps the damage of the weapon that hit it")
-	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 49, "weapon/3": 50}, "only the weapon that hit wears %s" % Inventory.crafted)
+	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 48, "weapon/3": 50}, "only the weapon that launched and hit wears %s" % Inventory.crafted)
 
 	# A swap does not end the wait after a miss
 	await place_ball(game, Vector2(480, 200), Vector2.UP)
@@ -2189,7 +2220,7 @@ func _check_defence() -> void:
 	var boss: Node2D = game.level.boss
 	await frames(60)
 	check(get_nodes_in_group("junk").is_empty() and game.player.hearts == 2 and boss.health == boss.max_health, "a swing smashes the junk")
-	check(parts.get_uses("weapon", 1) == 50 and game.swings == 0, "smashing junk does not wear the weapon")
+	check(parts.get_uses("weapon", 1) == 49 and game.swings == 0, "smashing junk does not wear the weapon")
 	game = await _defend_after(0)
 	boss = game.level.boss
 	var returned: Array = get_nodes_in_group("junk").filter(func(junk): return junk.returned)
