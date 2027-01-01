@@ -358,11 +358,11 @@ lock in `chest_locks.png`, and three broken bits.
 | `attack_interval` / `warning_time` | 3.6 / 0.7 | Seconds between attacks, and of glowing eyes before one |
 | `hit_safe_time` | 0.35 | Seconds after a hit when it takes no damage |
 | `phase_speeds` | 1, 1.7, 2.2 | Multiply its speed in each phase |
-| `angry_attack_factor` | 2 | Throws this much more often in the last phase |
-| `slam_interval` | 0.6 | Seconds from the end of a slam to the next warning, in the second phase |
-| `angry_slam_delay` | 1.2 | Seconds from the junk to the next slam's warning, in the last phase |
+| `ATTACKS` | J, SSJ, JSS | The order of its attacks in each phase: J is junk and S a slam |
+| `rest_times` | -, 0.5, 0 | Seconds from the end of an attack to the next warning, in the second and third phase |
+| `junk_speeds` | 150, 190, 220 | Speed of its junk in each phase |
 | `aim_time` | 0.6 | It slides over the robot before a slam. This is the most extra time, in seconds, that the slam waits for it to get there |
-| `open_damage` | 2 | Multiplies the ball's damage while the jaw is out |
+| `open_damage` | 2 | Multiplies the ball's damage from the moment the jaw falls until it is back. The stripes before it do not count |
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
 | `death_blasts` | 5 | Small blasts before it bursts into pieces |
 | `death_freeze` | 0.25 | Seconds it stands still and white before the last blast |
@@ -380,12 +380,12 @@ The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS
 
 | Health | Attack |
 |---|---|
-| 100% to 60% | One piece of junk, aimed at the robot |
-| 60% to 25% | The slam: hazard stripes mark the lane below the boss, then its jaw falls through it |
-| 25% to 0% | Two pieces of junk and a slam, in turns, and it moves fastest |
+| 100% to 70% | One piece of junk, aimed at the robot |
+| 70% to 35% | The slam: hazard stripes mark the lane below the boss, then its jaw falls through it. After two slams, one piece of junk |
+| 35% to 0% | Two pieces of junk and then two slams, without a rest, and it moves fastest |
 
-`scenes/BossPress.tscn` is the falling jaw: `warning_time` (1.1 seconds of stripes), `drop_speed` (650), `rest_time`
-(0.3 seconds at the bottom), `rise_speed` (600) and `knocked_speed` (700, after a swing hits it). A swing knocks the
+`scenes/BossPress.tscn` is the falling jaw: `warning_time` (0.9 seconds of stripes), `drop_speed` (650), `rest_time`
+(0.1 seconds at the bottom), `rise_speed` (1000) and `knocked_speed` (1100, after a swing hits it). A swing knocks the
 jaw back up, and a parry also deals `junk_damage` to the boss.
 
 Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is the fight without phases:
@@ -402,9 +402,19 @@ With the faster last two phases, at 160 fights each: heavy hammer and brass plat
 scrap plating 60 (58 before). With its eyes on the robot and the waits: 133 and 64.
 With the slam aimed at the robot: 131 and 70.
 
+On 2027-01-01 Carlos found both bosses too easy. The Crusher used to stand still for two thirds of the second phase, and took double damage
+all that time. With the numbers above (`defend clumsy power`, 160 fights each):
+
+| Gear | Wins before | Wins after | Middle win time, before and after |
+|---|---|---|---|
+| Spiked bat, scrap plating | 98 | 70 | 33 s, 36 s |
+| Heavy hammer, brass plating | 136 (of 159) | 126 | 25 s, 28 s |
+
+Attacks in 20 seconds of each phase, when nothing interrupts it: 5, 10 and 13 (it was about 8 in the second phase).
+
 `BODIES` and `JAWS` in `scripts/boss.gd` are its drawings for each phase: whole, cracked and broken.
 
-`scenes/BossJunk.tscn` has the speed of its junk (`speed`), and the speed of junk knocked back by a
+`scenes/BossJunk.tscn` has the speed of junk knocked back by a
 parry (`return_speed` 380).
 
 ## The Pipe Snake: `scenes/PipeSnake.tscn`
@@ -418,13 +428,14 @@ It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze
 | `speed` / `last_speed` | 42 / 84 | How fast it goes, at its longest and at its shortest |
 | `peek` / `peek_speed` | 68 / 36 | How far its head looks out of the pipe before the launch, and how fast it gets there |
 | `entrance` / `entrance_speed` | 250 / 380 | How far it shoots into the room at the launch, and how fast |
-| `phase_speeds` | 1, 1.5, 1.8 | Multiply its speed in each phase |
-| `icicle_interval` | 4 | Seconds between icicles, in the first phase |
-| `last_icicle_interval` / `last_breath_interval` | 2.8 / 2 | In the last phase, seconds from the icicles to the next breath, and from the end of a breath to the next icicles |
-| `last_ice_time` | 2.5 | Seconds the cold cloud stays after a breath, in the last phase |
+| `phase_speeds` | 1, 1.7, 2.6 | Multiply its speed in each phase |
+| `ATTACKS` | I, BBI, BI | The order of its attacks in each phase: B is breath and I icicles |
+| `icicle_rests` | 4, 2.6, 2 | Seconds from the icicles to the next attack, in each phase. They need about 2 to land |
+| `breath_rests` | -, 1.8, 0.8 | Seconds from the end of a breath to the next attack |
+| `ice_times` | -, 3, 2.5 | Seconds the cold cloud stays after a breath. Keep it short enough that there are never three dangers (X28) |
+| `breath_aim_time` | 1 | Most seconds a breath waits for its mouth to get over the robot |
 | `shake_time` | 0.4 | Seconds its head shakes when icicles come loose |
 | `icicle_gap` | 104 | Pixels between two icicles |
-| `breath_interval` | 3.4 | Seconds between two breaths |
 | `full_hits` | 2 | Hits at full strength after each swing. Later bounces lose the weapon's `boss_damage`. Special balls and Pierce keep theirs |
 | `plate_hits` | 2 | Hits from below until a plate falls off for the rest of the fight. Only a weapon with `brick_power` 2, the Crusher maul, can do it, and the last hit also hurts. Special balls and Pierce go through plates |
 | `ice_layers` | 2 | Hits from below until the ice there is gone, in the last phase |
@@ -433,12 +444,12 @@ It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze
 
 | Health | Lesson | Attack |
 |---|---|---|
-| 100% to 60% | Frost on every piece (stage 5) | Three icicles, one of them over the robot |
-| 60% to 25% | Plates below stop every hit: hit it from above, or on the head, or break them with the Crusher maul (stage 6) | Cold breath, which leaves a cloud that ices the robot's jets |
-| 25% to 0% | All of it at once: thick ice and steel below, and frost on top. A freezer brings the ice back until it breaks (stage 7) | Breath and icicles, in turns |
+| 100% to 70% | Frost on every piece (stage 5) | Three icicles, one of them over the robot |
+| 70% to 35% | Plates below stop every hit: hit it from above, or on the head, or break them with the Crusher maul (stage 6) | Cold breath, which leaves a cloud that ices the robot's jets. After two breaths, icicles |
+| 35% to 0% | All of it at once: thick ice and steel below, and frost on top. A freezer brings the ice back until it breaks (stage 7) | Breath and icicles, in turns. It swims on to the marked place during the warning, and only stops to blow |
 
 `scenes/Icicle.tscn` has `warning_time` (0.9), `fall_speedup` (420), `max_speed` (330) and `return_speed` (380, after a
-parry). `scripts/snake_breath.gd` has `warning_time` (1.2), `blow_time` (0.6), `ice_time` (5) and `grip` (0.22, the share
+parry). `scripts/snake_breath.gd` has `warning_time` (1.2), `blow_time` (0.6) and `grip` (0.22, the share
 of its grip the robot keeps in the cold cloud). `scripts/lane_mark.gd` draws the lanes that warn of a slam, an icicle and the breath.
 
 Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without skills or items:
@@ -451,6 +462,15 @@ Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without ski
 | Crusher maul, Cobalt plating | 17 of 160 (49 before the last phase took turns) | 55 s |
 | Heated bat, scrap plating | 83 of 160 (96 before the last phase took turns) | 34 s |
 | Heated bat, Cobalt plating | 56 of 80 (72 before) | 34 s |
+
+After the more aggressive second and third phases of 2027-01-01, with `defend clumsy power`, 160 fights each:
+
+| Gear | Wins before | Wins after | Middle win time, before and after |
+|---|---|---|---|
+| Heavy hammer, Cobalt plating | 91 | 83 | 33 s, 33 s |
+| Heated bat, scrap plating | 110 | 112 | 25 s, 24 s |
+
+For the bot the snake is faster but not clearly harder. A smaller `ball_margin` (0.25) changed neither boss for it (60 fights each).
 
 ## Stages: `scenes/levels/Level1.tscn` to `Level8.tscn`
 

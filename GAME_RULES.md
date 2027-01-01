@@ -270,6 +270,8 @@ Pipe Snake do on each rule.
 
 | Rule | Status |
 |---|---|
+| **X41.** Every boss is clearly more aggressive in its second and third phases: it attacks more often in each one, and leaves the player no long safe window to hit it. | Decided |
+| **X42.** How X41 is built: an attack that opens the boss to extra damage is over within 0.75 seconds, and the warning before it does not count as open. Phases 2 and 3 mix attacks instead of repeating one, and hold 70% of the health between them. In phase 3 a boss stands still only for what needs it. | Guideline |
 | **X22.** A boss repeats choose, move, warn, strike, rest. The rest lasts at least 1.5 seconds in phase 1 and 0.5 seconds in phase 2. In phase 3 the next warning may start as the last attack lands. | Decided |
 | **X23.** The player can guess where the boss will be when the ball gets there, about half a second after the hit. A boss 128 pixels wide moves at about 100 pixels a second at most, and a long one may go faster. It never turns around without a reason that the player can see. | Decided |
 
@@ -289,7 +291,7 @@ Pipe Snake do on each rule.
 |---|---|
 | **X29.** A boss uses only what the player can also see: never the buttons, a swing that has just started, the gear or the lives left. Its target is fixed when the warning starts, or for a thrown shot, when it leaves the boss. | Decided |
 | **X30.** It chooses from a short list. The first attack of a phase is always the phase's new one. After that, no attack comes more than twice in a row, and none waits longer than three choices. | Decided |
-| **X31.** It decides first, then moves into place, and then warns. | Decided |
+| **X31.** It decides first, then moves into place, and then warns. In its last phase the Pipe Snake marks a place ahead and swims there during the warning, so that it does not slow down (X41). | Decided |
 | **X32.** It shows its thoughts: its eyes or head turn to the target before the warning. | Decided |
 | **X33.** From World 3 on, it answers one habit of the player, such as always standing in one corner. It needs to see the habit three times, and gives a clear sign before it answers. | Decided |
 | **X34.** The player can turn one of its attacks against it. | Decided |
@@ -321,7 +323,8 @@ predict how often a person wins, so Carlos's playtest always counts more.
 - **T1.** Run at least 40 games with different seeds before and after a balance change. At 40 games, a gap of
   less than about 20 points can be chance, so use 160 games for smaller changes.
 - **T2.** Write the gear, skills, items and number of games next to every result.
-- **T3.** Keep the Crusher's balance as it is, and do not raise its health. Carlos found it good with the hammer.
+- **T3.** Make a boss harder with its attacks and pace, not with more health. Carlos found both bosses too easy on
+  2027-01-01, which replaces the earlier wish to leave the Crusher's balance alone.
 
 ## 8. Screen, controls, art and sound
 
@@ -642,6 +645,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The bosses are too easy, so every boss is more aggressive in its second and third phases (X41). The Crusher's jaw comes back up much sooner, and the Pipe Snake is faster in its last phase |
 | 2027-01-01 | The launch hits with the weapon: its damage and its power to go through bricks count from the first hit (R3) |
 | 2027-01-01 | The robot flies over an open drop instead of standing on a floor, because then not losing the ball explains itself (R1, V29). This replaces V29's metal floor and V58's beam. The Crusher's slam and the Pipe Snake's ice now work in the air |
 | 2027-01-01 | The floor of the Cooling Plant also looked like a row of bricks, so it is now one long beam (V58) |

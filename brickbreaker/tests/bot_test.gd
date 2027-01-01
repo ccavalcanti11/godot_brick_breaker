@@ -2036,15 +2036,15 @@ func _check_boss_phases() -> void:
 	await _hold_ball(game)
 	boss._drop_junk()
 	boss.hit(94)
-	check(boss.health == 57 and boss.phase == 1, "one huge hit cannot skip a phase of the boss (%d)" % boss.health)
+	check(boss.health == 67 and boss.phase == 1, "one huge hit cannot skip a phase of the boss (%d)" % boss.health)
 	await frames(2)
 	check(get_nodes_in_group("junk").is_empty(), "a new phase clears the junk")
-	check(not boss.hit(5) and boss.health == 57, "nothing hurts the boss while the phase changes")
+	check(not boss.hit(5) and boss.health == 67, "nothing hurts the boss while the phase changes")
 	await frames(65)
-	check(boss.hit(1) and boss.health == 56, "after a second it can be hurt again")
+	check(boss.hit(1) and boss.health == 66, "after a second it can be hurt again")
 	boss._safe_time_left = 0.0
 	boss.hit(99)
-	check(boss.health == 24 and boss.is_angry(), "the last phase is the angry one")
+	check(boss.health == 34 and boss.is_angry(), "the last phase is the angry one")
 	var ball: Node2D = game.main_ball
 	ball.launched = true
 	ball.set_physics_process(false)
@@ -2113,8 +2113,9 @@ func _check_crusher_pace() -> void:
 	for phase in 3:
 		seen.append(await _watch_crusher(phase))
 	check(seen[1]["speed"] > seen[0]["speed"] * 1.5 and seen[2]["speed"] > seen[1]["speed"] * 1.2, "the Crusher gets faster in each phase %s" % [seen])
-	check("S" not in seen[0]["attacks"] and "J" not in seen[1]["attacks"] and seen[1]["attacks"].length() >= 7, "it slams at least every 3 seconds in the second phase (%d in 20 seconds)" % seen[1]["attacks"].length())
-	check(seen[2]["attacks"].begins_with("JSJSJS"), "and takes turns between junk and slams in the last one")
+	check("S" not in seen[0]["attacks"] and seen[1]["attacks"].begins_with("SSJSSJ"), "in the second phase it throws junk after two slams")
+	check(seen[2]["attacks"].begins_with("JSSJSS"), "and in the last one two slams follow the junk")
+	check(seen[1]["attacks"].length() >= 8 and seen[2]["attacks"].length() > seen[1]["attacks"].length(), "it attacks more often in each phase (rule X41)")
 
 ## It slides over the robot before a slam (rule X31), and its body shows the damage (X40)
 func _check_crusher_aim() -> void:
@@ -2158,8 +2159,26 @@ func _check_slam() -> void:
 	while press.state == 0:
 		warned += 1
 		await physics_frame
-	check(warned >= 64, "the stripes warn for more than a second before the slam (%d frames)" % warned)
+	check(warned >= 53, "the stripes warn for 0.9 seconds before the slam (%d frames)" % warned)
 	check(boss.position.x == start, "the boss stands still during a slam")
+	var fell := 0
+	while is_instance_valid(press):
+		fell += 1
+		await physics_frame
+	check(fell <= 45, "its jaw is back within 0.75 seconds (%d frames)" % fell)
+	game = await open_stage(4)
+	await _hold_ball(game)
+	boss = game.level.boss
+	boss.phase = 1
+	boss._slam()
+	press = boss._press
+	await frames(20)
+	boss.hit(3)
+	check(boss.health == boss.max_health - 3, "the stripes alone do not open it to double damage")
+	boss.health = boss.max_health
+	boss._safe_time_left = 0.0
+	while press.state == 0:
+		await physics_frame
 	game.player.global_position.x = boss.global_position.x + 80.0
 	await frames(60)
 	check(game.player.hearts == 2, "leaving the stripes is safe")
@@ -2661,7 +2680,7 @@ func _check_snake() -> void:
 	ball.boss_damage = 1
 	# Phase 2: plates
 	_next_snake_phase(boss)
-	check(boss.phase == 1 and boss.health == ceili(boss.max_health * 0.6) and boss.pieces.size() < boss.most_pieces + 1, "at the end of a phase it stops at the line and is shorter")
+	check(boss.phase == 1 and boss.health == ceili(boss.max_health * boss.PHASE_ENDS[0]) and boss.pieces.size() < boss.most_pieces + 1, "at the end of a phase it stops at the line and is shorter")
 	check(boss.pieces[1].plated and not boss.pieces[1].frosted and not boss.pieces[0].plated, "steel covers its belly but not its head")
 	var health: int = boss.health
 	_strike_snake(game, boss.pieces[1], Vector2.DOWN, 4)
@@ -2720,31 +2739,46 @@ func _check_snake() -> void:
 		await physics_frame
 	check(game.chest != null and get_nodes_in_group("junk").is_empty() and get_nodes_in_group("breath").is_empty(), "it bursts and leaves a chest")
 
-## In the last phase breath and icicles take turns, and a heavy hammer gets through frost and ice
-func _check_snake_turns() -> void:
+## Which attacks the Pipe Snake starts in 24 seconds of a phase, and how much of the time it stands still
+func _watch_snake(phase: int) -> Dictionary:
 	var game := await _open_snake()
 	var boss: Node2D = game.level.boss
-	_next_snake_phase(boss)
-	_next_snake_phase(boss)
+	for i in phase:
+		_next_snake_phase(boss)
 	boss.set_physics_process(true)
 	var attacks := ""
 	var was_breathing := false
 	var icicles := 0
+	var still := 0
+	var safe := true
+	var front: float = boss._front
 	for i in 60 * 24:
 		game.player.hearts = 2
 		boss._calm_left = 0.0
 		await physics_frame
+		still += int(boss._front == front and boss._pause_left <= 0.0)
+		front = boss._front
 		var breathes := is_instance_valid(boss.breath)
 		if breathes and not was_breathing:
 			attacks += "B"
 		was_breathing = breathes
+		if breathes and boss.breath.state == boss.breath.BLOWING:
+			safe = safe and absf(boss.get_head_place().x - boss.breath.global_position.x) < 23.0
 		var now := get_nodes_in_group("junk").size()
 		if now > 0 and icicles == 0:
 			attacks += "I"
 		icicles = now
-	check(attacks.begins_with("BIBIBI"), "breath and icicles take turns in the last phase (%s)" % attacks)
-	game = await _open_snake()
-	boss = game.level.boss
+	return {"attacks": attacks, "still": still / (60.0 * 24), "safe": safe}
+
+## After the first phase breath and icicles take turns, and a heavy hammer gets through frost and ice
+func _check_snake_turns() -> void:
+	for phase in [1, 2]:
+		var seen := await _watch_snake(phase)
+		check(seen["attacks"].begins_with(["", "BBIBBI", "BIBIBI"][phase]), "breath and icicles take turns in phase %d (%s)" % [phase + 1, seen["attacks"]])
+		check((seen["still"] < 0.25) == (phase == 2), "only in the last phase it hardly ever stops (%.0f%% of the time)" % (100.0 * seen["still"]))
+		check(seen["safe"], "and each breath starts at the place it marked")
+	var game := await _open_snake()
+	var boss: Node2D = game.level.boss
 	game.main_ball.swung = true
 	game.main_ball.smashes_ice = true
 	var health: int = boss.health
@@ -3859,6 +3893,11 @@ func _play_stage(number: int) -> void:
 	var hype_time := [0.0, 0.0, 0.0, 0.0] # Seconds at each level
 	var was_falling := false
 	var was_raging := false
+	var phase_time := [0.0, 0.0, 0.0] # Seconds of a boss fight in each phase
+	var still_time := [0.0, 0.0, 0.0] # How much of that the boss stood still
+	var phase_hurts := [0, 0, 0] # Hearts it took in each phase
+	var boss_was := Vector2.ZERO
+	var hearts_were := 0
 	var chest_frames := 0
 	var last_health := 0
 	var quiet := 0.0 # Seconds since a brick was last hit
@@ -4012,6 +4051,14 @@ func _play_stage(number: int) -> void:
 			longest_quiet = maxf(longest_quiet, quiet)
 			quiet_time += 1.0 / 60.0 if quiet > 3.0 else 0.0
 			last_bricks_time += 1.0 / 60.0 if game.level.bricks_left <= 3 else 0.0
+		if game.state == 1 and game.level.boss:
+			var boss: Node2D = game.level.boss
+			var boss_at: Vector2 = boss.get_head_place() if number == 8 else boss.position
+			phase_time[boss.phase] += 1.0 / 60.0
+			still_time[boss.phase] += 1.0 / 60.0 if boss_at == boss_was else 0.0
+			phase_hurts[boss.phase] += maxi(0, hearts_were - game.player.hearts)
+			boss_was = boss_at
+		hearts_were = game.player.hearts
 		if game.state == 1 and "hype" in game:
 			hype_time[game.hype.level] += 1.0 / 60.0
 		if game.special_active and not was_raging:
@@ -4030,6 +4077,8 @@ func _play_stage(number: int) -> void:
 		print("frost cracked %d, held %d" % frost)
 	print("power hits %d" % powers[0])
 	print("hype: seconds at each level %s" % [hype_time.map(func(seconds): return roundi(seconds))])
+	if number in gm.BOSS_STAGES:
+		print("boss phases: seconds %s, standing still %s, hearts lost %s" % [phase_time.map(roundi), still_time.map(roundi), phase_hurts])
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")
