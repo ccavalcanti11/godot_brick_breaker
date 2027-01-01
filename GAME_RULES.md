@@ -447,7 +447,7 @@ reference. The [design document][gdd] shows the drawings and the games they come
 |---|---|
 | **V29.** Every stage is a room in a machine: wall plates behind, girders at the sides, a metal floor. | Decided |
 | **V30.** Each world has one tint for its walls, and two or three large scenery shapes that tell its story. | Decided |
-| **V58.** Nothing in the scenery can be taken for a brick. It has no solid blocks of about a brick's size, and no rows of them. | Decided |
+| **V58.** Nothing in the scenery can be taken for a brick. It has no solid blocks of about a brick's size, and no rows of them. This includes the floor, which is one long beam without seams. | Decided |
 | **V31.** Older bricks keep their colours in a new world. | Decided |
 | **V32.** Scenery moves slowly and rarely, and stops during boss attacks. | Guideline |
 | **V33.** If two worlds look alike at thumbnail size, change the tint. | Guideline |
@@ -641,6 +641,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The floor of the Cooling Plant also looked like a row of bricks, so it is now one long beam (V58) |
 | 2027-01-01 | The gold inside the chest stayed too long after the loot, so the chest is empty once its last coin or ore is out (G3) |
 | 2027-01-01 | The chest jiggles when it lands, so it feels heavier (G27) |
 | 2027-01-01 | Go for the new chests after a review against these rules: one for each world and boss, clear names, a heavier hit, the boss part last, and a press to skip the loot (G23 to G28) |

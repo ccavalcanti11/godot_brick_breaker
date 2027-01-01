@@ -153,6 +153,7 @@ func _initialize() -> void:
 		await _check_loading()
 		await _check_special_balls()
 		_check_palette()
+		_check_room_floor()
 		await _check_blast_picture()
 		await _check_repairs()
 		await _check_item_supply()
@@ -3149,6 +3150,15 @@ func _check_loading() -> void:
 	var ball := await _shoot(game)
 	check(ball.item["id"] == "saw" and Items.amount("saw") == 1 and game.loaded.is_empty(), "the swing turns the ball special and uses one")
 	Items.clear()
+
+## Seams across the floor of a room made it look like a row of bricks (rule V58).
+func _check_room_floor() -> void:
+	var room: Image = load("res://assets/backgrounds/cooling_plant.png").get_image()
+	var seams := 0
+	for y in range(347, 360):
+		for x in range(129, 512):
+			seams += int(room.get_pixel(x, y) != room.get_pixel(128, y))
+	check(seams == 0, "the floor of the Cooling Plant is one long beam (%d)" % seams)
 
 ## Every picture in the game uses only the colours in assets/palette.hex, with no half-transparent pixels.
 func _check_palette() -> void:
