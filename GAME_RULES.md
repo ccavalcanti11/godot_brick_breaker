@@ -11,6 +11,7 @@ while playing.
 [bosses]: https://claude.ai/artifact/F1UfBR7jEVeRnmdscmz8sw
 [menus]: https://claude.ai/artifact/WU2o5XAspMYyLJBoKY1WRc
 [hype]: https://claude.ai/artifact/7mAYdYJMA7SCmB4qD9AwKZ
+[challenge]: https://claude.ai/artifact/U8Swp4mWgxhdtEdcnCQSvS
 
 ## How to use this file
 
@@ -189,6 +190,31 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 | 6 | 53% | 30% | 17% | All, because plates are its lesson |
 | 7 | 60% | 32% | 8% | 7 in 10, never 2 without it in a row |
 
+### Small machines
+
+Carlos asked on 2027-01-01 whether small enemies in the stages would make weapons and armour matter, and prepare the player for
+the boss. These rules are the answer, and all of them are **proposed**: nothing here is in the game. The
+[World 1 challenge study][challenge] has the reasons, the pictures, and the results of a prototype.
+
+A **small machine** is an enemy that flies between the bricks and the robot. World 1 would have two: the **Riveter**, which
+shoots a rivet at the robot, and the **Stamper**, which slams a small jaw down a marked lane.
+
+| Rule | Status |
+|---|---|
+| **E1.** Small machines belong to their world: its materials, its idea and its way to attack. No other world has them (P6). | Proposed |
+| **E2.** Each one attacks with a small version of one of its boss's attacks, with the same warning and the same answers. The stages teach the boss this way. | Proposed |
+| **E3.** Stage 1 has the first kind alone, stage 2 adds the second, and stage 3 sends both together. | Proposed |
+| **E4.** Breaking bricks brings them, never time. Each run has a fixed number, and a broken one does not come back, so waiting earns nothing. | Proposed |
+| **E5.** The player sees a new arrival for at least 1.4 seconds before its first attack. It warns for 0.7 to 1.2 seconds, and waits if its attack would land together with the ball (X3). | Proposed |
+| **E6.** At most 3 are in the stage at once, and only one of them attacks at a time. | Proposed |
+| **E7.** Every attack can be dodged, smashed with a swing, or sent back with a parry (R7). A parry is never needed (R10). | Proposed |
+| **E8.** The ball hurts them and bounces off. They break in 1 to 3 hits, and never close the way up to the bricks (S4). | Proposed |
+| **E9.** A stage is won by its bricks alone. When the last 3 bricks are left, the machines fly away (S7). | Proposed |
+| **E10.** A broken machine always gives ore of its own world, and its body shows which (B9, G13). It never gives a new material. | Proposed |
+| **E11.** A new kind changes what the player does. More health alone is not a new kind (B6). | Proposed |
+| **E12.** The part that attacks lights up during the warning (V19). A machine is never round and red like the ball, is not the shape of a brick, and is recognizable in black (V15). | Proposed |
+| **E13.** Boss stages have none, unless the boss itself brings them as one of its attacks. | Proposed |
+
 ## 5. Progression
 
 ### Rewards and losing
@@ -228,6 +254,21 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 | **G17.** Consumables are cheap, have a small carry limit, and never cost a world's rarest material. | Guideline |
 | **G21.** Special balls start out weak, and the skill tree makes them stronger. | Decided |
 | **G22.** Each special ball has one skill of 1 point, in a branch where no skill needs another. An upgrade makes the ball better at its own job, instead of only adding damage. The upgraded ball has a + in its name. | Guideline |
+
+### Challenge and grind
+
+Carlos asked on 2027-01-01 for a game with more grind, where the second weapon does not easily beat the first boss. These rules
+are **proposed**, and the [World 1 challenge study][challenge] explains them.
+
+| Rule | Status |
+|---|---|
+| **G29.** Power grows in steps. A world's first weapon hits the boss at most twice as hard as the starting bat, and its strongest one comes last. | Proposed |
+| **G30.** No weapon is the best at everything. One is best against small machines, one is the safest, and one is best against the boss. | Proposed |
+| **G31.** Armour pays off in the stages too: something besides the ball can hurt the robot there. | Proposed |
+| **G32.** With a world's first weapon its boss is at best an even fight. The strongest gear of a world takes a steady player about 5 to 8 stage clears. Set prices from what the stages give, and measure again when either changes. | Proposed |
+| **G33.** The first clear of a world always pays for something, and after that there is something new to make every 1 to 3 clears. | Proposed |
+| **G34.** Skill shortens the grind. Broken machines and marks (G35) pay extra, so a better player needs fewer clears. Higher prices alone are never the answer. | Proposed |
+| **G35.** Each stage has three marks: lose no life, break every machine, and set the ball on fire. Each pays once. They are extra goals for playing a stage again, and nothing needs them (H9). | Proposed |
 
 ## 6. Bosses
 
@@ -325,6 +366,10 @@ predict how often a person wins, so Carlos's playtest always counts more.
 - **T2.** Write the gear, skills, items and number of games next to every result.
 - **T3.** Make a boss harder with its attacks and pace, not with more health. Carlos found both bosses too easy on
   2027-01-01, which replaces the earlier wish to leave the Crusher's balance alone.
+- **T4** (proposed). Measure with two bots: the clumsy one, and a steady one (`defend power` without `clumsy`). The clumsy bot met the
+  boss targets above while Carlos found the boss too easy, so it cannot be the only measure.
+- **T5** (proposed). Against a boss the steady bot wins about 45% with the world's first weapon and armour, 70% with the second
+  weapon, and 90% with the strongest. On 2027-01-01 it beat the Crusher in 51 of 60 fights (85%) with the first ones.
 
 ## 8. Screen, controls, art and sound
 
@@ -514,6 +559,7 @@ both tables before drawing or building anything for a new world, and put them in
 | Rule | What does the player learn only here? | Swing, aim and set off bombs | Frost cracks only from a ball that was swung at |
 | Bricks | What does each one make the player do? | Bombs clear a wall, sliding rows need timing | Cobalt breaks from above, freezers bring frost back |
 | Levels | What shape could only be a level of this world? | Heaps of scrap with bombs inside | Walls with a way round, to get behind the plates |
+| Small machines (proposed) | Which two of the boss's attacks do they teach? | The Riveter shoots, like the Crusher's junk, and the Stamper slams, like its jaw | Not designed yet |
 | Gear | How does it use the world's rule? | Heavy, spiked, made to smash | The Heated bat melts frost, and the Cobalt plating wears a coat of it |
 | Boss | Which machine of this place is it? | A press that crushes scrap | The Pipe Snake: the coolant pipes themselves, with frost, plates and a freezer |
 | Chest | What would hold the loot in this place, and what locks it? | A steel crate with rusty panels, locked by a brass gear | A frosted cooling box with an ice latch |
@@ -618,6 +664,8 @@ is built.
 1. **Make room for more worlds:** one list for all stage data.
 2. **Quiet moments:** a magnet pulse to bend the ball.
 3. **Hype skills:** the four skills and prices in the [hype meter guide][hype]. The meter itself is in the game. The skills wait for Carlos's playtest of it.
+4. **A more challenging World 1:** small machines, weaker first weapons, new prices and marks, in the order of the
+   [World 1 challenge study][challenge] (E1 to E13, G29 to G35).
 
 World 2 is blue, and its bricks are drawn as factory walls like World 1's (**decided**). Its three stages,
 with ice, frost, plated cobalt and freezers, are in the game, and so are the Heated bat, the Thermal ball and the Cobalt
