@@ -1520,7 +1520,7 @@ func _check_crafting() -> void:
 	# What a player can pay for after clearing each stage once, with everything saved up
 	var expected := {
 		1: ["weapon/1", "armour/1"],
-		2: ["weapon/1", "weapon/2", "armour/1", "head/1", "head/2", "arms/1", "arms/2", "legs/1", "legs/2", "back/1"],
+		2: ["weapon/1", "armour/1", "head/1", "head/2", "arms/1", "arms/2", "legs/1", "legs/2", "back/1"],
 	}
 	for stage in [1, 2, 3]:
 		var game := await open_stage(stage)
@@ -1538,7 +1538,7 @@ func _check_crafting() -> void:
 				if parts.can_craft(slot, index):
 					payable.append("%s/%d" % [slot, index])
 		if stage == 3:
-			check(payable.size() == total - 4 and ["weapon/4", "weapon/5", "armour/3", "core/3"].all(func(part): return part not in payable), "every item but the boss's and World 2's can be paid for after stage 3 (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
+			check(payable.size() == total - 6 and ["weapon/3", "armour/2", "weapon/4", "weapon/5", "armour/3", "core/3"].all(func(part): return part not in payable), "the hammer and the brass plating take more than one pass, like the boss's and World 2's gear (%d of %d), with %s" % [payable.size(), total, Inventory.amounts])
 		else:
 			check(payable == expected[stage], "after stage %d the player can craft %s, with %s" % [stage, payable, Inventory.amounts])
 		if stage == 1:
@@ -1548,7 +1548,7 @@ func _check_crafting() -> void:
 			Inventory.amounts = before
 			Inventory.crafted.clear()
 			_equip()
-	check(parts.craft("weapon", 3) and parts.craft("armour", 1) and parts.craft("head", 1), "one pass pays for the hammer, scrap plating and visor, leaving %s" % Inventory.amounts)
+	check(parts.craft("weapon", 2) and parts.craft("armour", 1) and parts.craft("head", 1), "one pass pays for the blade, scrap plating and visor, leaving %s" % Inventory.amounts)
 	_equip()
 	Inventory.clear()
 	gm.open_workshop("weapon/0")
@@ -1559,7 +1559,7 @@ func _check_crafting() -> void:
 	check(held.frame == 1, "the robot holds the weapon the player is looking at")
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 0 and _focused() == "Card1", "crafting needs enough materials")
-	Inventory.amounts = {"scrap": 30, "gold": 20}
+	Inventory.amounts = {"scrap": 40, "gold": 25}
 	current_scene._refresh()
 	await _press_key(KEY_ENTER)
 	check(parts.equipped["weapon"] == 0 and _focused() == "ActionButton", "accept on a card with a price only leads to its button (rule U12)")
@@ -1707,7 +1707,7 @@ func _check_loadout() -> void:
 	Skills.clear()
 	parts.equip("back", 0)
 	check(parts.get_usable_places() == [0] and parts.get_offer(0, 1)["act"] == "", "without the extra slots, their weapons can go in the one that is left")
-	Inventory.amounts = {"scrap": 200, "crystal": 50, "brass": 14, "gold": 200}
+	Inventory.amounts = {"scrap": 200, "crystal": 50, "brass": 26, "gold": 200}
 	parts.craft_weapon("weapon/3", 0)
 	check(parts.loadout == ["weapon/3", "weapon/1", "weapon/1/2"] and parts.get_offer(0, 1)["act"] == "equip", "with one slot, a new weapon puts the other one away and it can be picked again")
 	Inventory.crafted["weapon/3"] = 1
@@ -1789,7 +1789,7 @@ func _check_swapping() -> void:
 		await physics_frame
 	await frames(30)
 	check(parts.in_hand == 2, "and then happens")
-	check(game.main_ball.swing_damage == 1 and game.main_ball.boss_damage == 3, "the ball keeps the damage of the weapon that hit it")
+	check(game.main_ball.swing_damage == 1 and game.main_ball.boss_damage == 2, "the ball keeps the damage of the weapon that hit it")
 	check(Inventory.crafted == {"weapon/1": 50, "weapon/1/2": 48, "weapon/3": 50}, "only the weapon that launched and hit wears %s" % Inventory.crafted)
 
 	# A swap does not end the wait after a miss
@@ -1841,7 +1841,7 @@ func _check_swapping() -> void:
 
 func _check_weapon_rows() -> void:
 	_unlock_slots(3)
-	Inventory.amounts = {"scrap": 58, "gold": 45}
+	Inventory.amounts = {"scrap": 78, "gold": 55}
 	gm.open_workshop("weapon/1")
 	await frames(5)
 	await _press_key(KEY_ENTER)
@@ -2010,7 +2010,7 @@ func _check_boss() -> void:
 	check(get_nodes_in_group("boss_piece").size() > 10, "the boss bursts into pieces")
 	var layers := get_nodes_in_group("boss_particles").map(func(particles): return particles.z_index)
 	check(-1 in layers and 1 in layers, "its particles fly both behind and in front of it")
-	Inventory.add_all({"scrap": 25, "brass": 7, "gold": 0})
+	Inventory.add_all({"scrap": 40, "brass": 14, "gold": 0})
 	check(parts.can_craft("weapon", 4), "and with it the maul can be crafted")
 	parts.craft("weapon", 4)
 	Inventory.crafted["weapon/4"] = 0
