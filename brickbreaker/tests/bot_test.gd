@@ -13,6 +13,8 @@ extends SceneTree
 ##   ... -- play 2 7 1 1 varied  (a new layout, as from the second try on)
 ##   ... -- play 2 7 1 1 blueprint=3  (the same, from the blueprint with this number, starting at 0)
 
+const LootPlate = preload("res://scripts/loot_plate.gd")
+var Chest: GDScript # Loaded later, because it needs Sfx
 const Skills = preload("res://scripts/skills.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const Settings = preload("res://scripts/settings.gd")
@@ -40,6 +42,7 @@ func _initialize() -> void:
 	LevelMaker.varied = false
 	var args := OS.get_cmdline_user_args()
 	await process_frame # The player's save is loaded in the first frame, so clear it after that
+	Chest = load("res://scripts/chest.gd")
 	Inventory.clear()
 	Skills.clear()
 	Items.clear()
@@ -97,6 +100,10 @@ func _initialize() -> void:
 		await _check_game_over_and_retry()
 		await _check_stage_clear()
 		await _check_chest_aim()
+		await _check_chest_kinds()
+		await _check_chest_jiggle()
+		await _check_chest_loot()
+		await _check_chest_skip()
 		await _check_hearts()
 		await _check_eyes()
 		await _check_facing()
@@ -993,10 +1000,14 @@ func _open_chest(game: Node) -> void:
 	check(game.state == 4 and not game.has_node("StageResult"), "the ball is launched at the chest before the results")
 	check(game.chest.health == 1, "the chest is closed until the ball hits it")
 	await frames(60)
-	check(game.chest.health == 0 and game._loot_pieces_left > 0, "the ball opens the chest and loot flies out")
-	await frames(260)
+	check(game.chest.health == 0 and game._loot_left > 0, "the ball opens the chest and loot flies out")
+	for i in 400:
+		if game.chest._sprite.frame == Chest.EMPTY:
+			break
+		await physics_frame
+	await frames(50)
 	check(game._loot_in_air.values().all(func(left): return left == 0), "all the loot reaches the counters")
-	check(game.chest._sprite.frame == 2, "the chest is empty after the loot has flown out")
+	check(game.chest._sprite.frame == Chest.EMPTY, "the chest is empty after the loot has flown out")
 
 ## The hit that launches the ball opens the chest, from any place and as soon as the chest has landed.
 func _check_chest_aim() -> void:
@@ -1017,6 +1028,105 @@ func _check_chest_aim() -> void:
 		Input.action_release(case[1])
 		check(game.chest.health == 0 and game.swings == 0, "the first hit opens the chest, from x = %d%s" % [case[0], " with power" if case[2] else ""])
 		Inventory.clear()
+
+func _win(stage: int) -> Node:
+	var game := await open_stage(stage)
+	await launch()
+	game._on_stage_won()
+	await _wait_for_chest(game)
+	return game
+
+## Each world and each boss has a chest of its own, whose shape differs from the others also in black (rules G23, V15).
+func _check_chest_kinds() -> void:
+	var shapes := []
+	for kind in Chest.KINDS:
+		var sheet: Image = Chest.KINDS[kind]["texture"].get_image()
+		var shape := PackedByteArray()
+		for y in 64:
+			for x in 72:
+				shape.append(int(sheet.get_pixel(x, y).a > 0.0))
+		shapes.append(shape)
+		check(sheet.get_size() == Vector2i(432, 64), "the chest %s has 6 drawings" % kind)
+	for a in shapes.size():
+		for b in a:
+			var gap := 0
+			for i in shapes[a].size():
+				gap += int(shapes[a][i] != shapes[b][i])
+			check(gap > 60, "the chests %d and %d differ in shape (%d pixels)" % [a, b, gap])
+	for stage in [1, 5]:
+		var game := await _win(stage)
+		check(game.chest.kind == ["scrapyard", "cooling_plant"][int(stage == 5)], "stage %d has the chest of its world" % stage)
+		Inventory.clear()
+		Items.clear()
+	for boss in [["Boss", "crusher"], ["PipeSnake", "pipe_snake"]]:
+		var node: Node = load("res://scenes/%s.tscn" % boss[0]).instantiate()
+		check(node.chest_kind == boss[1], "%s leaves its own chest" % boss[0])
+		node.free()
+
+## It is heavy: it goes below its place, comes back up with a rattling lid, and ends exactly in its place.
+func _check_chest_jiggle() -> void:
+	var game := await _win(1)
+	var chest: Node2D = game.chest
+	var low := 0.0
+	var high := 0.0
+	var side := 0.0
+	var rattled := false
+	for i in 65:
+		await physics_frame
+		low = maxf(low, chest._shift.y)
+		high = minf(high, chest._shift.y)
+		side = maxf(side, absf(chest._shift.x))
+		rattled = rattled or chest._sprite.frame == Chest.RATTLE
+	check(low >= 6.0 and high <= -3.0 and side >= 2.0 and rattled, "the chest jiggles when it lands (%d down, %d up, %d aside)" % [low, high, side])
+	check(chest._shift == Vector2.ZERO and chest._sprite.frame == Chest.CLOSED, "and then hangs still and closed")
+	Inventory.clear()
+	Items.clear()
+
+## The ball comes back, full items say so, and a boss part comes after all the other loot.
+func _check_chest_loot() -> void:
+	_carry("explosive", 3)
+	var game := await _win(1)
+	check(game.chest_full.size() == 1 and game.chest_items.size() == 1, "the chest knows which items have no room")
+	game.chest.hit()
+	await frames(12)
+	var plates := game.get_children().filter(func(node): return node is LootPlate)
+	check(plates.size() == 2 and plates.any(func(plate): return plate._text.ends_with(": full")), "a full item says so on its plate")
+	await frames(40)
+	check(not game.main_ball.launched and game.main_ball.global_position.is_equal_approx(game.player.get_ball_rest_position()), "the ball is back on the robot")
+	Inventory.clear()
+	Items.clear()
+	game = await open_stage(1)
+	await launch()
+	gm.current_level = 4
+	game._on_stage_won()
+	await _wait_for_chest(game)
+	game.chest.hit()
+	while game._prizes.size() > 0 or not game._loot_out:
+		await physics_frame
+	check(game._loot_in_air["gold"] == 0 and game._loot_in_air["boss_part"] == 1, "the boss part comes after the coins")
+	while game.state != 2:
+		await physics_frame
+	check(game._loot_in_air["boss_part"] == 0, "and then it counts")
+	Inventory.clear()
+	Items.clear()
+
+## A press while the loot flies goes straight to the results, and nothing is lost.
+func _check_chest_skip() -> void:
+	var game := await _win(1)
+	await launch()
+	while not game.chest.is_open():
+		await physics_frame
+	check(game.state == 3, "the results wait for the loot")
+	await frames(10)
+	await tap("player_hit")
+	check(game._loot_in_air.values().all(func(left): return left == 0) and game.ui._quick_slots._held.is_empty(), "a press brings all the loot at once")
+	await frames(45)
+	check(game.state == 2 and get_nodes_in_group("chest_loot").is_empty() and game.has_node("StageResult"), "and then come the results")
+	check(Inventory.amount("gold") == 30 and Items.amount("explosive") == 1, "skipping loses nothing")
+	await frames(150)
+	check(current_scene == game, "the press does not leave the results")
+	Inventory.clear()
+	Items.clear()
 
 ## Drops the ball on the robot's body without swinging
 func _strike_body(game: Node) -> void:
@@ -1872,7 +1982,7 @@ func _check_boss() -> void:
 	check(Inventory.amount("boss_part") == 0 and parts.can_craft("weapon", 4), "but repairing it takes no other jaw")
 	_equip()
 	await _open_chest(game)
-	check(game.chest._sprite.texture.resource_path.ends_with("boss_chest.png"), "the boss leaves its own chest")
+	check(game.chest.kind == "crusher", "the boss leaves its own chest")
 	check(get_nodes_in_group("boss_piece").is_empty(), "the pieces are gone by then")
 	check(game.get_node("StageResult").title == "BOSS DEFEATED!", "the results say so")
 	Inventory.clear()
@@ -3279,7 +3389,7 @@ func _check_item_supply() -> void:
 	check(not boxes._get_item("ball")[2] and not boxes._get_item("repair")[2], "they stay hidden until the first chest opens")
 	await frames(45)
 	game.chest.hit()
-	await frames(40)
+	await frames(130)
 	check(boxes._get_item("ball")[2] and boxes._get_item("repair")[2], "the first items bring their boxes")
 	Items.use("explosive")
 	game = await open_stage(1)
@@ -3306,7 +3416,7 @@ func _check_item_supply() -> void:
 	game.chest.hit()
 	await frames(5)
 	check(slots._get_item("ball")[1] == 0, "and until the items have come out of it")
-	await frames(35)
+	await frames(125)
 	check(slots._get_item("ball")[0]["id"] == "explosive" and slots._get_item("ball")[1] == 1 and slots._get_item("repair")[1] == 1, "then the new items are counted")
 	Items.clear()
 	Inventory.clear()

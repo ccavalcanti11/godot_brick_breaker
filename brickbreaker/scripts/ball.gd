@@ -338,6 +338,10 @@ func _play_hit_deformation(hold: float) -> void:
 	_deform_tween.tween_method(_deform, hit_stretch, 1.0, hit_recover_time) \
 		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
+## The chest stops it for a moment.
+func crush(hold: float) -> void:
+	_play_hit_deformation(hold)
+
 ## Stretches or flattens the drawing along the ball's path. The width changes the
 ## opposite way, so the ball keeps its volume. The collision shape stays round.
 func _deform(length: float) -> void:

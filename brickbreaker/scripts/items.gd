@@ -108,6 +108,9 @@ static func _find(id: String) -> Array: # [slot, index]
 				return [slot, index]
 	return []
 
+static func get_slot(id: String) -> String:
+	return _find(id)[0]
+
 # --- Getting items ---
 
 static func select(slot: String, index: int) -> void:
@@ -132,6 +135,16 @@ static func craft(item: Dictionary) -> bool:
 	_add(_find(item["id"])[0], item["id"])
 	save_progress()
 	return true
+
+## The items of a stage's chest that the player has no room for. Ask before opening it.
+static func find_full(stage: int) -> Array[Dictionary]:
+	var full: Array[Dictionary] = []
+	for id in GIFTS.get(stage, []):
+		var place := _find(id)
+		var item := improve(ITEMS[place[0]][place[1]])
+		if is_full(item):
+			full.append(item)
+	return full
 
 ## Adds the items of a stage's chest and returns the ones there was room for.
 static func open_chest(stage: int) -> Array[Dictionary]:

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/chest.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/sprites/chest.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chest_scrapyard.png" id="2_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_chest"]
 size = Vector2(64, 48)
@@ -19,4 +19,4 @@ shape = SubResource("RectangleShape2D_chest")
 position = Vector2(0, 24)
 texture = ExtResource("2_tex")
 offset = Vector2(0, -30)
-hframes = 3
+hframes = 6

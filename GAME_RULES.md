@@ -197,7 +197,13 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 |---|---|
 | **G1.** A lost stage pays no chest, but the player keeps its materials and EXP. | Decided |
 | **G2.** A used consumable is gone, however the stage ends. No refunds. | Decided |
-| **G3.** After a win: the ball returns to the robot, a clear message shows, the chest drops in, and the first hit opens it: the swing that launches the ball sends it straight into the chest. The loot flies out, the counters go up only then, and the chest stays empty. | Decided |
+| **G3.** After a win: the ball returns to the robot, a clear message shows, chains lower the chest, and the first hit opens it: the swing that launches the ball sends it straight into the chest. The loot flies out, the counters go up only then, and the chest stays empty. | Decided |
+| **G23.** Every world has its own chest, made from its machines and materials, and every boss's chest has a shape of its own. World 1 has a steel crate with rusty panels and World 2 a cooling box. The Crusher leaves a toothed jaw, and the Pipe Snake a piece of pipe. | Decided |
+| **G24.** A chest has one lock that shows where to hit, and the hit breaks it. Everything stands still for a moment, the lock flies off and the ball bounces back to the robot. | Decided |
+| **G25.** The rarest thing comes out last, and never at the same time as the coins. A boss part shows in large, with its name. | Decided |
+| **G26.** The names of items sit on a plate, clear of the chest and the loot. An item the player has no room for says that it is full. | Decided |
+| **G27.** The chest is heavy. When it lands it bounces and swings on its chains, and its lid rattles. Its metal never stretches (V20). | Decided, but the numbers are a Guideline |
+| **G28.** Pressing hit while the loot flies brings it all to the counters at once. Nothing is lost. | Decided |
 | **G4.** Stages can be replayed for materials and EXP, but farming early stages must not make the robot too strong. Each stage stops giving EXP at a robot level. | Decided |
 | **G5.** Each level gives exactly one skill point. Nothing else does. | Decided |
 | **G6.** The first pass through a stage always gives its full EXP. | Guideline |
@@ -506,6 +512,7 @@ both tables before drawing or building anything for a new world, and put them in
 | Levels | What shape could only be a level of this world? | Heaps of scrap with bombs inside | Walls with a way round, to get behind the plates |
 | Gear | How does it use the world's rule? | Heavy, spiked, made to smash | The Heated bat melts frost, and the Cobalt plating wears a coat of it |
 | Boss | Which machine of this place is it? | A press that crushes scrap | The Pipe Snake: the coolant pipes themselves, with frost, plates and a freezer |
+| Chest | What would hold the loot in this place, and what locks it? | A steel crate with rusty panels, locked by a brass gear | A frosted cooling box with an ice latch |
 | Scenery and sound | What do you see and hear only here? | Clanking metal. Its room, with gears and heaps of scrap, is not drawn yet | Pipes, fans, icicles, cracking ice |
 
 **2. The boss is a new fight.** Fill in a column for the new boss, and compare it with all the others (X14):
@@ -554,6 +561,7 @@ A new stage touches all of these today:
 - `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its three ores: `common`, `medium` and `rare`
 - `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
 - `CHESTS` in `inventory.gd`, and `ORES` and `FOUND_IN` there for a new world's ores, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
+- `KINDS` in `chest.gd`, and `WORLD_KINDS` there for a new world or `chest_kind` in the boss's scene
 - `STAGE_INFO` and, for a boss, `BOSS_FINDS` in `level_select.gd`, and `WORLDS` there for a new world
 - `_play_stage` in `tests/bot_test.gd`, when a boss has attacks the bot has to dodge
 - for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
@@ -633,6 +641,8 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The chest jiggles when it lands, so it feels heavier (G27) |
+| 2027-01-01 | Go for the new chests after a review against these rules: one for each world and boss, clear names, a heavier hit, the boss part last, and a press to skip the loot (G23 to G28) |
 | 2027-01-01 | The first hit opens the chest, because there is no launch button any more (G3) |
 | 2026-12-31 | The hits show the hype, and on fire the ball explodes like a weak Explosive ball (H16, H17). It also hurts a boss slightly more, which replaces the part of H6 that said never |
 | 2026-12-31 | The strength bar does not start again when the button is held too long, because that is counterintuitive. Past the gold the hit is a little stronger than a normal one (R12) |
