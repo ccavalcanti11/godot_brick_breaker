@@ -37,7 +37,7 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 
 var direction := Vector2.UP
 var launched := false
-var swung := false # The bat was the last part of the robot to touch it. Frost only cracks from such a ball.
+var swung := false # The bat hit it in the air, and the body has not touched it since. Frost only cracks from such a ball, so not from a launch.
 var is_rage_ball := false
 var bonus_damage := 0 # Extra damage for the next brick, earned by a parry or a power hit
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball

@@ -26,10 +26,10 @@ A part's place in the list is also its frame in the slot's sprite sheet. The fir
 | `special` | rage | Special attack: `rage` or `pierce` |
 | `rage_balls` | 5 | Balls thrown by Rage |
 | `hearts` | 2 | Hits the robot's body can take before it loses a life |
-| `weapon_damage` | 1 | Damage of the ball after a swing, until the body touches it |
+| `weapon_damage` | 1 | Damage of the ball after a launch or a swing, until the body touches it |
 | `boss_damage` | 1 | Multiplies that damage against the boss of the weapon's own world, which is `home` (1 if not set) |
 | `away_damage` | 1 | The same against the bosses of other worlds |
-| `brick_power` | 0 | After a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1, and the Crusher maul has 2 |
+| `brick_power` | 0 | After a launch or a swing, the ball goes through bricks whose `pierce_power` is this or less, until the body touches it. Crafted weapons have 1, and the Crusher maul has 2 |
 | `melts_frost` | false | After a swing, the ball takes frost off and still hits the brick below. Only the Heated bat has it |
 | `safe_time` | 1.0 | Seconds after a hit when nothing can hurt the robot |
 | `junk_damage` | 1 | Damage of boss junk sent back by a parry |
