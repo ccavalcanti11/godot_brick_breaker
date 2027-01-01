@@ -28,6 +28,7 @@ script = ExtResource("5_dash")
 
 [node name="RobotVisual" parent="." instance=ExtResource("2_visual")]
 holds_weapon = true
+flies = true
 
 [node name="SwingEffect" type="Node2D" parent="."]
 script = ExtResource("3_swing")
@@ -40,7 +41,7 @@ visible = false
 script = ExtResource("7_power")
 
 [node name="SpecialBar" type="Node2D" parent="."]
-position = Vector2(0, 8)
+position = Vector2(0, 26)
 script = ExtResource("4_bar")
 
 [node name="ReadyLabel" type="Label" parent="SpecialBar"]

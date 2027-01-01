@@ -1,6 +1,6 @@
 extends Area2D
-## The Crusher's own jaw, slammed into the floor below it. Hazard stripes mark the place first.
-## Stepping out of them is the safe answer. A swing at the falling jaw knocks it back up, and
+## The Crusher's own jaw, slammed down into the drop until its rods stop it. Hazard stripes mark its lane first.
+## Flying out of them is the safe answer. A swing at the falling jaw knocks it back up, and
 ## a parry also hurts the boss. It counts as junk, so the bat treats both the same way.
 
 signal landed(at: Vector2)
@@ -11,36 +11,44 @@ enum { WARNING, DROPPING, RESTING, RISING }
 const SIZE := Vector2(104, 28) # Of the jaw, the marked area and what gets hurt
 const REST_Y := 86.0 # Middle of the jaw inside the boss
 const RODS := [-32.0, 32.0]
+const LaneMark = preload("res://scripts/lane_mark.gd")
 const AMBER := Color("ffcc5c")
 const DARK := Color("0c0810")
 const STEEL := Color("6a7488")
-const STRIPE := 8.0
 
 @export var warning_time := 1.1 # Seconds the stripes show before the jaw falls
 @export var drop_speed := 650.0
-@export var rest_time := 0.3 # Seconds it stays on the floor
+@export var rest_time := 0.3 # Seconds it stays down
 @export var rise_speed := 600.0
 @export var knocked_speed := 700.0 # Speed of going back up after a swing
 
 var direction := Vector2.DOWN # A parry needs something that falls
 var returned := false # True once the bat has hit it, and then it is harmless
-var floor_y := 345.0
+var robot_y := 327.0 # The jaw stops here
 var boss: Node2D
 var state := WARNING
 
 var _time := 0.0
+var _lane := LaneMark.new()
 var _speed_up := rise_speed
 
 func _ready() -> void:
 	position = Vector2(0, REST_Y)
+	_lane.hazard = true
+	_lane.width = SIZE.x
+	_lane.lit_color = AMBER
+	_lane.dim_color = AMBER.darkened(0.45)
+	add_child(_lane)
+	_place_lane()
 	Sfx.play("slam_warning", 0.0)
 
 func get_drop_time() -> float:
-	return (floor_y - SIZE.y / 2.0 - global_position.y) / drop_speed
+	return (robot_y - SIZE.y / 2.0 - global_position.y) / drop_speed
 
 func _physics_process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
+	_place_lane()
 	match state:
 		WARNING:
 			$Sprite2D.position.x = roundf(sin(_time * 60.0)) # Shakes, ready to fall
@@ -48,14 +56,14 @@ func _physics_process(delta: float) -> void:
 				$Sprite2D.position.x = 0.0
 				state = DROPPING
 		DROPPING:
-			global_position.y = minf(global_position.y + drop_speed * delta, floor_y - SIZE.y / 2.0)
+			global_position.y = minf(global_position.y + drop_speed * delta, robot_y - SIZE.y / 2.0)
 			for body in get_overlapping_bodies():
 				body.take_hit()
-			if global_position.y >= floor_y - SIZE.y / 2.0:
+			if global_position.y >= robot_y - SIZE.y / 2.0:
 				state = RESTING
 				_time = 0.0
 				Sfx.play("slam")
-				landed.emit(Vector2(global_position.x, floor_y))
+				landed.emit(Vector2(global_position.x, robot_y))
 		RESTING:
 			if _time >= rest_time:
 				state = RISING
@@ -64,6 +72,12 @@ func _physics_process(delta: float) -> void:
 			if position.y == REST_Y:
 				finished.emit()
 				queue_free()
+
+func _place_lane() -> void:
+	_lane.visible = state == WARNING or state == DROPPING
+	_lane.always_lit = state == DROPPING
+	_lane.top = SIZE.y / 2.0
+	_lane.robot_y = robot_y - global_position.y
 
 func smash() -> void:
 	Sfx.play("clank")
@@ -85,18 +99,3 @@ func _draw() -> void:
 		var top := REST_Y - position.y - SIZE.y / 2.0 - 4.0
 		draw_rect(Rect2(x - 5.0, top, 10.0, -top), DARK)
 		draw_rect(Rect2(x - 3.0, top, 6.0, -top), STEEL)
-	if state == WARNING or state == DROPPING:
-		_draw_warning()
-
-func _draw_warning() -> void:
-	var ground := floor_y - global_position.y
-	var left := -SIZE.x / 2.0
-	draw_rect(Rect2(left, SIZE.y / 2.0, SIZE.x, ground - SIZE.y / 2.0), Color(AMBER, 0.1))
-	var lit := state == DROPPING or fmod(_time, 0.24) < 0.14
-	var band := Rect2(left, ground, SIZE.x, STRIPE)
-	draw_rect(band.grow(1.0), DARK)
-	draw_rect(band, AMBER if lit else AMBER.darkened(0.45))
-	for i in int(SIZE.x / STRIPE / 2.0): # Slanted, like the stripes on the jaw
-		var x := left + i * STRIPE * 2.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x + STRIPE, ground), Vector2(x + STRIPE * 2.0, ground),
-			Vector2(x + STRIPE, ground + STRIPE), Vector2(x, ground + STRIPE)]), DARK)

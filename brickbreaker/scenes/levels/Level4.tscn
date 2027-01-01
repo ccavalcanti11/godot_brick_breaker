@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" uid="uid://bfmqsr8y8ikku" path="res://scenes/LevelBoundaries.tscn" id="2_bounds"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/scrapyard_drop.png" id="drop"]
 [ext_resource type="PackedScene" path="res://scenes/Boss.tscn" id="3_boss"]
 
 [node name="Level4" type="Node2D"]
@@ -12,6 +13,11 @@ top = 158.0
 max_ball_speed = 340.0
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
+
+[node name="Drop" type="Sprite2D" parent="."]
+z_index = -2
+texture = ExtResource("drop")
+centered = false
 
 [node name="Bricks" type="Node2D" parent="."]
 

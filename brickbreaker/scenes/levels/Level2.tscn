@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b1eihynjuor1x" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" uid="uid://bfmqsr8y8ikku" path="res://scenes/LevelBoundaries.tscn" id="2_bounds"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/scrapyard_drop.png" id="drop"]
 
 [node name="Level2" type="Node2D"]
 script = ExtResource("1_level")
@@ -58,5 +59,10 @@ rare_count = Vector2i(4, 4)
 rare_chance = 0.4
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
+
+[node name="Drop" type="Sprite2D" parent="."]
+z_index = -2
+texture = ExtResource("drop")
+centered = false
 
 [node name="Bricks" type="Node2D" parent="."]

@@ -13,7 +13,7 @@ position = Vector2(320, 180)
 [node name="UI" parent="." instance=ExtResource("1_78awf")]
 
 [node name="Player" parent="." instance=ExtResource("1_ibkli")]
-position = Vector2(320, 345)
+position = Vector2(320, 327)
 
 [node name="LevelContainer" type="Node" parent="."]
 

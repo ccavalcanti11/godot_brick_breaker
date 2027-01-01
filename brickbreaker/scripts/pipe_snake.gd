@@ -3,7 +3,7 @@ extends "res://scripts/boss_base.gd"
 ## goes into the wall and comes back on the row below. Each phase tests one stage of its world:
 ## Until the launch only its head looks out of the pipe. Then it shoots into the room.
 ##   1. Frost covers it, as in stage 5. It shakes icicles off the ceiling.
-##   2. Steel plates protect its belly, as in stage 6. Its breath turns part of the floor into slippery ice.
+##   2. Steel plates protect its belly, as in stage 6. Its breath leaves a cold cloud that ices the jets, so the robot slides.
 ##   3. It wears everything at once: plates below, thick ice under them and frost on top. A freezer in its body
 ##      brings the ice back, as in stage 7. Breath and icicles take turns.
 ## Its eye turns to the robot before each attack.
@@ -59,7 +59,7 @@ const PARTICLE_COLORS := ["3f8fd8", "dcfaff", "a8b2c6"]
 @export var icicle_interval := 4.0 # Seconds
 @export var last_icicle_interval := 2.8 # From the icicles to the next breath, in the last phase
 @export var last_breath_interval := 2.0 # From the end of a breath to the next icicles, in the last phase
-@export var last_ice_time := 2.5 # How long the floor stays icy after a breath, in the last phase
+@export var last_ice_time := 2.5 # How long the cold cloud stays after a breath, in the last phase
 @export var shake_time := 0.4 # How long its head shakes when icicles come loose
 @export var icicle_gap := 104.0 # Between two icicles. The robot is safe in between.
 @export var breath_interval := 3.4 # Seconds from one breath to the next
@@ -369,7 +369,7 @@ func _drop_icicles() -> void:
 			var icicle := IcicleScene.instantiate()
 			icicle.boss = self
 			icicle.position = Vector2(place, 38)
-			icicle.floor_y = _get_robot().global_position.y
+			icicle.robot_y = _get_robot().global_position.y
 			get_parent().add_child(icicle)
 
 ## Only from a place where the robot can step aside
@@ -385,10 +385,10 @@ func _try_to_breathe() -> void:
 	if phase == FREEZER_PHASE:
 		breath.ice_time = last_ice_time
 	breath.position = Vector2(head.x + (22.0 if head.y == ROWS[0] else -22.0), head.y + 34.0)
-	breath.floor_y = _get_robot().global_position.y
+	breath.robot_y = _get_robot().global_position.y
 	get_parent().add_child(breath)
 
-## Losing the ball or starting a phase takes the breath and the ice on the floor away too.
+## Losing the ball or starting a phase takes the breath and its cold cloud away too.
 func clear_junk() -> void:
 	super()
 	for part in get_tree().get_nodes_in_group("breath"):
@@ -430,7 +430,7 @@ func _is_looking() -> bool:
 func _draw_eye(place: Dictionary, flipped: bool) -> void:
 	var angry := phase == FREEZER_PHASE or _mouth_open
 	_view.draw_texture_rect_region(EyeSheet, Rect2(EYE_PLACE, Vector2(17, 17)), Rect2(17.0 * int(angry), 0, 17, 17))
-	var target: Vector2 = Vector2(breath.position.x, breath.floor_y) if is_instance_valid(breath) else _get_robot().global_position
+	var target: Vector2 = Vector2(breath.position.x, breath.robot_y) if is_instance_valid(breath) else _get_robot().global_position
 	var way := Vector2(place["x"] + HEAD_SIZE.x / 2.0, ROWS[place["row"]]).direction_to(target)
 	if flipped:
 		way.x = -way.x

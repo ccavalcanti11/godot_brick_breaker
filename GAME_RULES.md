@@ -69,7 +69,7 @@ If something is too hard, first give the player a better tool. Making the threat
 
 | Rule | Status |
 |---|---|
-| **R1.** The player is always a robot, seen from the front. Its arms and bat are drawn over its body, and the bat is in front of the arms. Only the fists close over its handle. | Decided |
+| **R1.** The player is always a robot, seen from the front. It flies on two jets below its feet and moves only to the sides. Its arms and bat are drawn over its body, and the bat is in front of the arms. Only the fists close over its handle. | Decided |
 | **R2.** The bat is safe and the body is not. A ball that touches the body costs a heart. The robot starts with 2 hearts, and upgrades can add more. | Decided |
 | **R3.** One button launches the ball and swings. Before the launch it only launches: the robot holds the ball, and letting go of the button sends it up. That is not a hit with the weapon, so B13 still holds. | Decided, but that a launch is not a hit is a Guideline |
 | **R4.** Swings aim left or right. Standing still and hitting with the middle of the bat sends the ball straight up. More directions may come later. | Decided |
@@ -239,7 +239,7 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 | **X4.** Warn for 0.7 to 1.2 seconds. Each attack has its own colour, shape and sound. | Guideline |
 | **X5.** Safe places are at least 80 px wide, and a fan has at most 3 shots. | Guideline |
 | **X6.** Combine one aimed attack with one fixed attack. Never use two aimed attacks together. | Guideline |
-| **X7.** Every shot can be dodged, and smashed or parried. Beams and floor hazards can only be dodged, so they get the longest warning. The Crusher's slam is the exception: a swing or a parry also answers it (R7). | Guideline |
+| **X7.** Every shot can be dodged, and smashed or parried. Beams and hazards that stay, such as a cold cloud, can only be dodged, so they get the longest warning. The Crusher's slam is the exception: a swing or a parry also answers it (R7). | Guideline |
 | **X8.** A phase cannot be skipped. Damage stops at the phase line for about 1 second, and all shots vanish. | Guideline |
 | **X9.** The fight never stalls: a protected side may stop the whole hit only while other sides can still be hurt. The Pipe Snake's steel belly stops every weapon but the Crusher maul, which takes a plate off in 2 hits. | Decided |
 | **X17.** A swing is worth two strong hits on the Pipe Snake. If the ball keeps bouncing between it and the ceiling, later hits lose the weapon's bonus against bosses until the next swing (P1). | Decided |
@@ -278,10 +278,10 @@ Pipe Snake do on each rule.
 | Rule | Status |
 |---|---|
 | **X24.** Each attack has one clear answer that fits in a few words. A boss's 2 or 3 attacks need at least two different answers. | Decided |
-| **X25.** From World 2 on, one attack changes the room for a while: the floor, the walls, the air or the bricks. The change always ends by itself. | Decided |
+| **X25.** From World 2 on, one attack changes the room for a while: the drop, the walls, the air or the bricks. The change always ends by itself. | Decided |
 | **X26.** An attack may slow, bend or hold the ball. It warns first, never sends the ball faster than the stage's limit, and never costs the player the ball by itself. | Decided |
 | **X27.** One attack costs at most one heart, even if several of its pieces touch the robot. | Decided |
-| **X28.** At most two dangers are in play besides the ball. A group of shots counts as one, and so does a dangerous floor. | Decided |
+| **X28.** At most two dangers are in play besides the ball. A group of shots counts as one, and so does a cloud or another part of the room that turned dangerous. | Decided |
 
 **Intelligence**
 
@@ -445,9 +445,10 @@ reference. The [design document][gdd] shows the drawings and the games they come
 
 | Rule | Status |
 |---|---|
-| **V29.** Every stage is a room in a machine: wall plates behind, girders at the sides, a metal floor. | Decided |
+| **V29.** Every stage is a room in a machine: wall plates behind, girders at the sides, and no floor. The room is open below and sinks into the dark, so the player sees that a lost ball is gone. Each world has its own drop: World 1's shredder wheels over a faint glow, World 2's ice spikes in cold mist. | Decided |
+| **V61.** Nothing at the bottom of a room looks like something to stand on. Attacks are marked in the air, with their whole lane, and not on a floor. | Guideline |
 | **V30.** Each world has one tint for its walls, and two or three large scenery shapes that tell its story. | Decided |
-| **V58.** Nothing in the scenery can be taken for a brick. It has no solid blocks of about a brick's size, and no rows of them. This includes the floor, which is one long beam without seams. | Decided |
+| **V58.** Nothing in the scenery can be taken for a brick. It has no solid blocks of about a brick's size, and no rows of them. | Decided |
 | **V31.** Older bricks keep their colours in a new world. | Decided |
 | **V32.** Scenery moves slowly and rarely, and stops during boss attacks. | Guideline |
 | **V33.** If two worlds look alike at thumbnail size, change the tint. | Guideline |
@@ -513,7 +514,7 @@ both tables before drawing or building anything for a new world, and put them in
 | Gear | How does it use the world's rule? | Heavy, spiked, made to smash | The Heated bat melts frost, and the Cobalt plating wears a coat of it |
 | Boss | Which machine of this place is it? | A press that crushes scrap | The Pipe Snake: the coolant pipes themselves, with frost, plates and a freezer |
 | Chest | What would hold the loot in this place, and what locks it? | A steel crate with rusty panels, locked by a brass gear | A frosted cooling box with an ice latch |
-| Scenery and sound | What do you see and hear only here? | Clanking metal. Its room, with gears and heaps of scrap, is not drawn yet | Pipes, fans, icicles, cracking ice |
+| Scenery and sound | What do you see and hear only here? | Clanking metal. Its room, with gears and heaps of scrap, is not drawn yet, but its drop with shredder wheels is | Pipes, fans, icicles, cracking ice |
 
 **2. The boss is a new fight.** Fill in a column for the new boss, and compare it with all the others (X14):
 
@@ -522,7 +523,7 @@ both tables before drawing or building anything for a new world, and put them in
 | Shape, filled in with black | A tall block with a wide jaw | A long chain of pipes with a head, on two rows |
 | How it moves | Side to side, faster in each phase. Before a slam it slides over the robot and stops | One way only: into the wall, and out of it on the other row |
 | How it is hurt | Anywhere, and twice as much while its jaw is out | First its frost has to crack, then from above, unless the Crusher maul breaks the steel below. At the end it wears frost, steel and thick ice below at once, until its freezer breaks |
-| How it attacks | Throws junk at the robot, and slams its jaw into the floor | Shakes icicles off the ceiling, and breathes cold that leaves slippery ice |
+| How it attacks | Throws junk at the robot, and slams its jaw down through a marked lane | Shakes icicles off the ceiling, and breathes cold that leaves a cloud, which ices the robot's jets so it slides |
 | How it comes in | Its jaw hangs from the ceiling, and it drops into the room | Its head looks out of a pipe, and it shoots into the room |
 | How it changes as it loses | Its body cracks and then breaks: a dead eye, bare wires and a torn jaw. It gets faster and angrier | Loses pieces of its tail, so it is shorter and faster |
 
@@ -564,7 +565,7 @@ A new stage touches all of these today:
 - `KINDS` in `chest.gd`, and `WORLD_KINDS` there for a new world or `chest_kind` in the boss's scene
 - `STAGE_INFO` and, for a boss, `BOSS_FINDS` in `level_select.gd`, and `WORLDS` there for a new world
 - `_play_stage` in `tests/bot_test.gd`, when a boss has attacks the bot has to dodge
-- for a World 2 stage, the `Room` picture behind the bricks, as in `Level5.tscn`
+- the picture of its drop: `Drop` for a World 1 stage, as in `Level1.tscn`, or the whole `Room` for a World 2 stage, as in `Level5.tscn`
 
 ## 11. How to work
 
@@ -599,9 +600,9 @@ Fix these when work reaches them. Do not copy them into new content.
 
 | Today | Rule |
 |---|---|
-| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V60 |
+| Most of the game was drawn before the style rules. Bring each part up to them when work reaches it | V1 to V61 |
 | The first layouts of stages 1, 2, 3 and 5 have no gap 2 bricks wide all the way up. Their blueprints do | S4 |
-| World 1 has no drawn room behind its bricks. World 2 has one | V29 |
+| World 1 has only its drop, and no drawn room behind its bricks. World 2 has both | V29 |
 | With survival skills, the bot beats the Crusher in up to 97% of fights | Balance targets |
 | The strongest weapons end a phase before each attack has shown twice | X20 |
 | The bot beats the Pipe Snake with the Heated bat in only 83 of 160 fights | Balance targets |
@@ -641,6 +642,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The robot flies over an open drop instead of standing on a floor, because then not losing the ball explains itself (R1, V29). This replaces V29's metal floor and V58's beam. The Crusher's slam and the Pipe Snake's ice now work in the air |
 | 2027-01-01 | The floor of the Cooling Plant also looked like a row of bricks, so it is now one long beam (V58) |
 | 2027-01-01 | The gold inside the chest stayed too long after the loot, so the chest is empty once its last coin or ore is out (G3) |
 | 2027-01-01 | The chest jiggles when it lands, so it feels heavier (G27) |

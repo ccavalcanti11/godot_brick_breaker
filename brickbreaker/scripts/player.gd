@@ -1,5 +1,5 @@
 extends CharacterBody2D
-## The robot. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
+## The robot. It flies over an open drop, and moves only to the sides. Its speed, swing and parry come from the equipped parts (see robot_parts.gd).
 
 signal weapon_hit(ball, parried: bool, powered: bool) # Emitted when the swing connects with a ball
 signal launch_released(powered: bool, boost: float) # The button was let go while the ball waits on the robot
@@ -14,6 +14,8 @@ signal broke_down # The last heart is gone
 @export var deceleration := 2100.0
 @export var tilt_amount := 6.0 # Degrees the robot tilts when moving
 @export var tilt_speed := 8.0
+@export var hover_height := 1.5 # Pixels it floats up and down. Only the picture moves, never what gets hit.
+@export var hover_time := 2.0 # Seconds for once up and down
 
 # Dash, a skill
 @export var dash_speed := 2.4 # Multiplies the top speed
@@ -60,6 +62,7 @@ var raging := false
 var free_swings := false # Hitting the treasure chest does not wear the weapon
 var hit_pitch := 1.0 # Hype makes each hit sound higher
 var won := false # The stage is cleared, so the robot is happy
+var _hover := 0.0 # Seconds
 var _still := true # Not moving, so the swing aims by where the ball meets the bat
 var locked := false # During the warning before a boss, when no button does anything
 var can_swing := false # Off while the ball waits to be launched
@@ -77,7 +80,7 @@ var frost_coat := false: # On the cobalt plating. It takes the first hit of each
 		frost_coat = value
 		_visual.set_frost_coat(value)
 
-var grip := 1.0 # Less on ice. Whatever makes the floor slippery sets it again in every frame.
+var grip := 1.0 # Less in the cold, which ices the jets. Whatever does that sets it again in every frame.
 var _acceleration: float = RobotParts.get_stat("acceleration")
 var _hit_boost: float = RobotParts.get_stat("swing_boost")
 var _hit_cooldown: float
@@ -120,6 +123,7 @@ var _time_in_reach := {} # Seconds each ball or piece of junk has been inside th
 @onready var _weapon_area: Area2D = $WeaponArea
 @onready var _weapon_hitbox: CollisionShape2D = $WeaponArea/CollisionShape2D
 @onready var _visual: Node2D = $RobotVisual
+@onready var _jets: Node2D = $RobotVisual/Jets
 @onready var _swing_effect: Node2D = $SwingEffect
 @onready var _dash_mark: Node2D = $DashMark
 @onready var _power_bar: Node2D = $PowerBar
@@ -272,6 +276,7 @@ func _physics_process(delta: float) -> void:
 	var input := 0.0 if locked else Input.get_axis("move_left", "move_right")
 	var rate := _acceleration if input != 0.0 else deceleration
 	velocity = Vector2(move_toward(velocity.x, input * max_speed, rate * grip * delta), 0.0)
+	_jets.iced = grip < 1.0
 	grip = 1.0
 	_dash(input, delta)
 	move_and_slide()
@@ -283,6 +288,12 @@ func _physics_process(delta: float) -> void:
 	_still = input == 0.0
 	var target_tilt := clampf(velocity.x / max_speed, -1.5, 1.5) * tilt_amount
 	_visual.rotation_degrees = lerpf(_visual.rotation_degrees, target_tilt, tilt_speed * delta)
+
+	_jets.lean = clampf(velocity.x / max_speed, -1.5, 1.5) * 7.0
+	_hover += delta
+	# The swing is drawn apart from the body, so the body waits for it in the middle
+	var swinging: bool = _swing_effect.is_playing() or _swing_effect.winding
+	_visual.position.y = 0.0 if swinging else roundf(sin(_hover / hover_time * TAU) * hover_height)
 
 	_safe_time_left = maxf(0.0, _safe_time_left - delta)
 	_visual.visible = fmod(_safe_time_left, 0.16) < 0.08 # Blinks while nothing can hurt it
