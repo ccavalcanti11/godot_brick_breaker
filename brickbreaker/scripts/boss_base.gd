@@ -17,7 +17,7 @@ const BAT_HEIGHT := 60.0 # Above the robot's feet, where it hits the ball
 @export var hit_safe_time := 0.35 # Stops a ball trapped above the bricks from ending the fight
 @export var phase_pause := 1.0 # Seconds without attacks or damage between two phases
 @export var death_freeze := 0.25 # Seconds it stands still and white before the last blast
-@export var chest_texture: Texture2D # Each boss leaves a chest of its own
+@export var chest_kind := "crusher" # Each boss leaves a chest of its own (see KINDS in chest.gd)
 @export var ball_margin := 0.4 # An attack never lands this many seconds before or after the ball
 @export var look_time := 0.4 # Seconds it looks at the robot before a warning starts (rule X32)
 @export var hurt_calm := 1.0 # Seconds without a new warning after the robot loses a heart (rule X35)

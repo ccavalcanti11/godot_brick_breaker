@@ -8,6 +8,7 @@ const WeaponSheet = preload("res://assets/sprites/robot_weapon.png")
 const WEAPON_FRAME := Vector2(48, 64)
 const CELL := 30.0
 const GAP := 2.0
+const ITEM_CELLS := {"repair": Vector2(1, 0), "ball": Vector2(1, 2)}
 const BACK := Color(0.05, 0.07, 0.125, 0.8)
 const LOW := Color("ff7a7a")
 const GOOD := Color("5fd38d")
@@ -33,9 +34,13 @@ func _get_item(slot: String) -> Array:
 	var item := Items.get_selected(slot)
 	return _held.get(slot, [item, Items.amount(item["id"]), Items.found.has(slot)])
 
+## The middle of an item's picture, from the corner of this cross
+func get_item_place(slot: String) -> Vector2:
+	return _cell(ITEM_CELLS[slot]).position + Vector2(15, 12)
+
 func _draw() -> void:
-	_draw_item("repair", Vector2(1, 0), false)
-	_draw_item("ball", Vector2(1, 2), ball_loaded)
+	_draw_item("repair", ITEM_CELLS["repair"], false)
+	_draw_item("ball", ITEM_CELLS["ball"], ball_loaded)
 	var places := RobotParts.get_usable_places()
 	_draw_weapon(RobotParts.in_hand, Vector2(1, 1), true)
 	if RobotParts.get_slot_count() == 1:

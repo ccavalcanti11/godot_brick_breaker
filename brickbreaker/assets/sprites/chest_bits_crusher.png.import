@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btn6wt56r53ug"
-path="res://.godot/imported/boss_chest.png-9b2edd86fe61b644ca733c9f1a61e5bb.ctex"
+uid="uid://bd1ulpyjq5yua"
+path="res://.godot/imported/chest_bits_crusher.png-47d5c02dba2ca4620706f6e946e93761.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/boss_chest.png"
-dest_files=["res://.godot/imported/boss_chest.png-9b2edd86fe61b644ca733c9f1a61e5bb.ctex"]
+source_file="res://assets/sprites/chest_bits_crusher.png"
+dest_files=["res://.godot/imported/chest_bits_crusher.png-47d5c02dba2ca4620706f6e946e93761.ctex"]
 
 [params]
 

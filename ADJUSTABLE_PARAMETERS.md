@@ -248,8 +248,10 @@ With 2 more damage instead of 1, the bot that is always on fire beat the Pipe Sn
 | `rage_duration` / `pierce_duration` | 3 / 2.5 | Length of each special attack, in seconds |
 | `shake_decay` | 15 | How fast camera shake stops |
 | `banner_time` | 1.8 | Seconds the "stage clear" message shows before the chest drops in |
-| `chest_position` | 320, 110 | Where the treasure chest lands |
+| `chest_position` | 320, 110 | Where the chest hangs |
 | `loot_pieces` / `loot_gap` | 12 / 0.04 | Most icons per material flying out of it, and seconds between them |
+| `plate_time` / `prize_time` | 1.3 / 1.3 | Seconds the names of the items show, and a boss part in large |
+| `ball_back_time` | 0.35 | Seconds the ball takes from the chest back to the robot |
 
 Lives per stage and the number of stages are constants in `scripts/game_manager.gd`.
 
@@ -316,7 +318,19 @@ The Heated bat itself also steams. It only changes the look, for any weapon with
 | `glow_time` | 0.35 | Seconds the bat's head stays hot after a hit |
 | `pulse_time` | 0.5 | Seconds between two changes of the heating wire at rest |
 
-Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
+What the chests hold is in `CHESTS` in `scripts/inventory.gd`.
+
+## The chest: `scenes/Chest.tscn`
+
+| Parameter | Default | What it does |
+|---|---|---|
+| `drop_time` | 0.34 | Seconds the chains take to lower it |
+| `jiggle_time` / `jiggle_depth` / `jiggle_sway` | 1.0 / 13 / 6 | Seconds it bounces after it lands, and how many pixels down and to the sides at most, before it calms down |
+| `struck_time` | 0.12 | Seconds everything stands still when the ball breaks the lock |
+| `opening_time` | 0.07 | Seconds the lid is half open |
+
+The looks are in `KINDS` in `scripts/chest.gd`: a sheet of 6 drawings of 72×64 (closed, rattling, struck, opening, open, empty), the
+lock in `chest_locks.png`, and three broken bits.
 
 ## The Crusher: `scenes/Boss.tscn`
 
@@ -335,7 +349,7 @@ Treasure chests are in `CHESTS` in `scripts/inventory.gd`.
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
 | `death_blasts` | 5 | Small blasts before it bursts into pieces |
 | `death_freeze` | 0.25 | Seconds it stands still and white before the last blast |
-| `chest_texture` | boss_chest.png | The chest it leaves: closed, open and empty, 72×64 each |
+| `chest_kind` | crusher | The chest it leaves, from `KINDS` in `scripts/chest.gd` |
 | `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
 | `look_time` | 0.4 | Seconds it looks at the robot before a warning |
 | `hurt_calm` / `launch_calm` | 1 / 2 | Seconds without a new warning after the robot loses a heart, and after each launch |
@@ -378,7 +392,7 @@ parry (`return_speed` 380).
 
 ## The Pipe Snake: `scenes/PipeSnake.tscn`
 
-It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze`, `chest_texture`, `ball_margin`,
+It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze`, `chest_kind`, `ball_margin`,
 `look_time`, `hurt_calm` and `launch_calm` with the Crusher.
 
 | Parameter | Default | What it does |

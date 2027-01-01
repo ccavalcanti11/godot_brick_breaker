@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyotp4146pwtt"
-path="res://.godot/imported/chest.png-d0fe717f5372f18c2e87d4b680fda631.ctex"
+uid="uid://birflvgu0mhe7"
+path="res://.godot/imported/chest_locks.png-6e22b2e41bae1114f42ae2b0d016c9b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/chest.png"
-dest_files=["res://.godot/imported/chest.png-d0fe717f5372f18c2e87d4b680fda631.ctex"]
+source_file="res://assets/sprites/chest_locks.png"
+dest_files=["res://.godot/imported/chest_locks.png-6e22b2e41bae1114f42ae2b0d016c9b0.ctex"]
 
 [params]
 

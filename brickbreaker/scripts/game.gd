@@ -13,7 +13,8 @@ const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
-const CHEST_PROMPT := "{player_hit}: hit the ball into the chest!"
+const Chest = preload("res://scripts/chest.gd")
+const LootPlate = preload("res://scripts/loot_plate.gd")
 const Blast = preload("res://scripts/blast.gd")
 const Hype = preload("res://scripts/hype.gd")
 const HypeFlame = preload("res://scripts/hype_flame.gd")
@@ -79,6 +80,15 @@ const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 @export var chest_position := Vector2(320, 110)
 @export var loot_pieces := 12 # Most icons that fly out for each material
 @export var loot_gap := 0.04 # Seconds between two icons
+@export var plate_time := 1.3 # Seconds the names of the items show
+@export var prize_time := 1.3 # Seconds a boss part shows in large, after everything else
+@export var ball_back_time := 0.35 # Seconds the ball takes from the chest to the robot
+const PLATE_Y := 200.0
+const PLATE_GAP := 180.0 # Between the middles of two plates
+const PRIZE_PLACE := Vector2(0, 54) # From the chest
+const PRIZE_SIZE := 3.0
+const CHEST_BITS := {"amount": 14, "speed": 150.0, "spread": 180.0, "gravity": 420.0, "spin": 360.0, "time": 0.6}
+const CHEST_DUST := {"amount": 9, "speed": 45.0, "spread": 90.0, "gravity": 380.0, "spin": 0.0, "time": 0.55}
 
 var state := State.READY
 var main_ball: CharacterBody2D
@@ -95,6 +105,7 @@ var found := {} # Materials picked up in this stage
 var chest: StaticBody2D # Appears when the stage is won
 var chest_loot := {}
 var chest_items: Array[Dictionary] = []
+var chest_full: Array[Dictionary] = [] # Items in the chest that the player has no room for
 var hype := Hype.new() # The streak of good hits
 var loaded := {} # The special ball the next swing will make, or empty
 
@@ -112,7 +123,9 @@ var _frost_explained := false # The hint shows once in a stage
 var _plate_explained := false
 var _boss_frozen := false # During the Freeze special
 var _loot_in_air := {}
-var _loot_pieces_left := 0
+var _loot_left := 0 # Pieces of loot still on their way
+var _prizes := [] # Boss parts that come after the other loot
+var _loot_out := false # The loot flies, and a press skips it
 var _shake := 0.0
 var _last_points := 0 # Of the last broken brick
 var _points_popup: Label
@@ -268,7 +281,8 @@ func _give_ball() -> void:
 	player.refill_hearts()
 	_show_loaded()
 	if chest:
-		ui.show_prompt(CHEST_PROMPT)
+		ui.show_prompt("")
+		ui.show_action("player_hit", "Hit")
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	var boss_hint: String = "\n" + level.boss.get_hint() if level.boss else ""
@@ -293,6 +307,8 @@ func _physics_process(delta: float) -> void:
 			_load_ball()
 		if Input.is_action_just_pressed("use_repair"):
 			_use_repair()
+	if _loot_out and Input.is_action_just_pressed("player_hit"):
+		_skip_loot()
 	if state != State.ENDED:
 		_read_weapon_keys()
 	_update_sight()
@@ -310,6 +326,7 @@ func _launch(powered: bool, boost: float) -> void:
 	main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0), powered, boost)
 	if chest:
 		main_ball.aim_at(chest.position) # The first hit is enough for the reward
+		ui.show_action("", "")
 	if powered:
 		Sfx.play("power_hit")
 		_show_power(main_ball.global_position)
@@ -875,6 +892,7 @@ func _on_stage_won() -> void:
 	# The loot counts right away, so leaving early never loses it
 	chest_loot = Inventory.open_chest(GameManager.current_level)
 	ui.hold_items()
+	chest_full = Items.find_full(GameManager.current_level)
 	chest_items = Items.open_chest(GameManager.current_level)
 	Inventory.save_progress()
 	loaded = {}
@@ -888,12 +906,12 @@ func _on_stage_won() -> void:
 	_clear_balls()
 	level.remove_bricks()
 	var message := "STAGE CLEAR!"
-	var chest_texture: Texture2D = null
+	var kind: String = Chest.WORLD_KINDS[1 if GameManager.current_level >= Inventory.WORLD_2_STAGE else 0]
 	if level.boss:
 		message = "BOSS DEFEATED!"
 		var boss: Node2D = level.boss
 		level.boss = null
-		chest_texture = boss.chest_texture
+		kind = boss.chest_kind
 		ui.show_boss_health(-1.0)
 		await boss.explode()
 		boss.queue_free()
@@ -908,43 +926,79 @@ func _on_stage_won() -> void:
 	Sfx.play("stage_clear", 0.0)
 	await get_tree().create_timer(banner_time, false, true).timeout
 	ui.show_banner("")
-	_show_chest(chest_texture)
+	_show_chest(kind)
 	await chest.landed # A faster ball would fly past it
 	state = State.READY
 	player.can_launch = true
-	ui.show_prompt(CHEST_PROMPT)
+	ui.show_action("player_hit", "Hit")
 
-func _show_chest(texture: Texture2D) -> void:
+func _show_chest(kind: String) -> void:
 	chest = ChestScene.instantiate()
-	chest.texture = texture
+	chest.kind = kind
 	chest.position = chest_position
+	chest.landed.connect(_on_chest_landed)
+	chest.struck.connect(_on_chest_struck)
 	chest.opened.connect(_on_chest_opened)
 	add_child(chest)
 
-func _on_chest_opened() -> void:
+func _on_chest_landed() -> void:
+	_shake = maxf(_shake, 5.0)
+	_spawn_chest_bits(CHEST_DUST, Vector2(0, 24))
+
+func _spawn_chest_bits(style: Dictionary, from: Vector2) -> void:
+	_spawn_pieces(chest.position + from, style.merged({"texture": chest.get_bits()}))
+
+## The ball broke the lock. It is crushed against the chest, and everything stands still for a moment (rule R5).
+func _on_chest_struck() -> void:
 	state = State.WAITING
 	_shake = 6.0
 	ui.show_prompt("")
-	_spawn_debris(chest.position, Color("ffcc5c"))
-	_clear_balls()
+	ui.show_action("", "")
+	_spawn_chest_bits(CHEST_BITS, Vector2(0, 20))
+	main_ball.set_physics_process(false)
+	main_ball.crush(chest.struck_time)
+	player.stop_holding()
+	player.can_swing = false
+	player.can_launch = false
+	player.set_physics_process(false)
+
+## First the gold, then the ores. The items show their names below. A boss part comes last, on its own.
+func _on_chest_opened() -> void:
+	player.set_physics_process(true)
+	_return_ball()
 	var pieces := []
-	for material in chest_loot:
-		var count: int = mini(chest_loot[material], loot_pieces)
+	_prizes = chest_loot.keys().filter(func(material): return material in Inventory.BOSS_PARTS)
+	for material in ["gold"] + chest_loot.keys().filter(func(key): return key != "gold" and not key in _prizes):
+		var total: int = chest_loot.get(material, 0)
+		var count := mini(total, loot_pieces)
 		for i in count: # Each icon stands for an equal share of the loot
-			pieces.append([material, chest_loot[material] * (i + 1) / count - chest_loot[material] * i / count])
-	pieces.shuffle()
-	_loot_pieces_left = pieces.size()
+			pieces.append([material, total * (i + 1) / count - total * i / count])
+	_loot_left = pieces.size() + 1 # The plates count as one
+	_loot_out = true
 	for i in pieces.size():
 		_throw_loot(pieces[i][0], pieces[i][1], i * loot_gap)
-	for i in chest_items.size():
-		_show_found_item(chest_items[i], chest.position + Vector2((i - (chest_items.size() - 1) / 2.0) * 130.0, -44))
+	_show_items()
+	ui.show_action("player_hit", "Skip")
+
+## The ball bounces back to the robot, which waits for it wherever it is.
+func _return_ball() -> void:
+	var ball := main_ball
+	var from := ball.global_position
+	var tween := ball.create_tween()
+	tween.tween_method(func(share: float): ball.global_position = from.lerp(player.get_ball_rest_position(), share), 0.0, 1.0, ball_back_time)
+	tween.tween_callback(ball.set.bind("launched", false)) # It rests on the robot again
+
+## What flies out of the chest leaves at once when the player skips it.
+func _add_loot(node: Node2D) -> void:
+	node.add_to_group("chest_loot")
 
 ## An icon jumps out of the chest, falls in an arc, and then flies to its counter.
 func _throw_loot(material: String, count: int, wait: float) -> void:
 	var from := chest.position + Vector2(0, -10)
-	var to := from + Vector2(randf_range(-130, 130), randf_range(50, 100))
+	var to := from + Vector2(randf_range(-130, 130), randf_range(40, 75)) # Above the plates
 	var peak := from.y - randf_range(35, 70)
 	var icon := _create_icon(material, from)
+	_add_loot(icon)
 	icon.scale = Vector2.ONE * 2.0
 	icon.hide()
 	var tween := icon.create_tween()
@@ -954,33 +1008,99 @@ func _throw_loot(material: String, count: int, wait: float) -> void:
 	tween.parallel().tween_property(icon, "position:y", peak, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(icon, "position:y", to.y, 0.42).set_delay(0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_interval(0.25)
-	tween.tween_property(icon, "position", ui.get_material_position(material), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(icon, "scale", Vector2.ONE, 0.4)
+	_fly_home(tween, icon, ui.get_material_position(material), func(): _on_loot_landed(material, count))
+
+func _fly_home(tween: Tween, icon: Sprite2D, to: Vector2, arrived: Callable) -> void:
+	tween.tween_callback(icon.set.bind("scale", Vector2.ONE)) # Only whole sizes (rule V7)
+	tween.tween_property(icon, "position", to, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
 		icon.queue_free()
-		_on_loot_landed(material, count))
+		Sfx.play("pickup")
+		arrived.call())
 
-## An item rises out of the chest with its name.
-func _show_found_item(item: Dictionary, at: Vector2) -> void:
-	var icon := Sprite2D.new()
-	icon.texture = Items.icon(item["frame"])
-	icon.position = chest.position
-	icon.z_index = 5
-	add_child(icon)
-	var tween := icon.create_tween()
-	tween.tween_property(icon, "position", at, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(ui.release_items)
-	_spawn_popup(at + Vector2(0, 16), "+1 " + item["name"], Color(item["color"]), 3.0)
+func _show_plate(picture: Texture2D, text: String, x: float) -> Node2D:
+	var plate := LootPlate.new()
+	plate.position = Vector2(x, PLATE_Y)
+	plate.show_loot(picture, text)
+	add_child(plate)
+	_add_loot(plate)
+	return plate
+
+## Each item has a plate with its name, and then flies to its slot. One without room says so.
+func _show_items() -> void:
+	var items := chest_items + chest_full
+	var plates: Array[Node2D] = []
+	for i in items.size():
+		var full := i >= chest_items.size()
+		plates.append(_show_plate(Items.icon(items[i]["frame"]), items[i]["name"] + (": full" if full else ""),
+				320.0 + (i - (items.size() - 1) / 2.0) * PLATE_GAP))
+	await get_tree().create_timer(plate_time if items else 0.0, false).timeout
+	if not _loot_out:
+		return # Skipped
+	var flying := [chest_items.size()]
+	for i in items.size():
+		if i < chest_items.size():
+			var icon := Sprite2D.new()
+			icon.texture = Items.icon(items[i]["frame"])
+			icon.position = plates[i].get_picture_place()
+			icon.z_index = 6
+			add_child(icon)
+			_add_loot(icon)
+			_fly_home(icon.create_tween(), icon, ui.get_item_position(Items.get_slot(items[i]["id"])), func():
+				flying[0] -= 1
+				if flying[0] == 0:
+					ui.release_items()
+					_on_loot_gone())
+		plates[i].queue_free()
+	if chest_items.is_empty():
+		ui.release_items()
+		_on_loot_gone()
 
 func _on_loot_landed(material: String, count: int) -> void:
 	_loot_in_air[material] -= count
 	ui.update_materials(_loot_in_air)
+	_on_loot_gone()
+
+func _on_loot_gone() -> void:
+	_loot_left -= 1
+	if _loot_left > 0:
+		return
+	if _prizes.is_empty():
+		_finish_loot()
+	else:
+		_show_prize(_prizes.pop_back())
+
+## The part of a boss is the best thing in the game, so it shows in large and alone.
+func _show_prize(material: String) -> void:
+	_loot_left = 1
+	Sfx.play("special_ready", 0.0)
+	var icon := _create_icon(material, chest.position)
+	_add_loot(icon)
+	icon.scale = Vector2.ONE * PRIZE_SIZE
+	var plate := _show_plate(MaterialBar.icon(material), Inventory.NAMES[material], 320.0)
+	var tween := icon.create_tween()
+	tween.tween_property(icon, "position", chest.position + PRIZE_PLACE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(prize_time)
+	tween.tween_callback(plate.queue_free)
+	_fly_home(tween, icon, ui.get_material_position(material), func(): _on_loot_landed(material, chest_loot[material]))
+
+## Everything counts at once. The results show what it was.
+func _skip_loot() -> void:
+	for node in get_tree().get_nodes_in_group("chest_loot"):
+		node.queue_free()
+	for material in _loot_in_air:
+		_loot_in_air[material] = 0
+	ui.update_materials(_loot_in_air)
+	ui.release_items()
 	Sfx.play("pickup")
-	_loot_pieces_left -= 1
-	if _loot_pieces_left == 0:
-		chest.show_empty()
-		await get_tree().create_timer(0.6, false).timeout
-		_end_stage(true)
+	_finish_loot()
+
+func _finish_loot() -> void:
+	_loot_out = false
+	ui.show_action("", "")
+	chest.show_empty()
+	await get_tree().create_timer(0.6, false).timeout
+	_end_stage(true)
 
 # --- End of the stage ---
 

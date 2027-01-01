@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2rwg8x46vf0s"
-path="res://.godot/imported/snake_chest.png-56984c13b5f0edb57398fc2014855ab9.ctex"
+uid="uid://bk641h2b5y7j4"
+path="res://.godot/imported/chest_bits_cooling_plant.png-1ff5a33ae013b73e5a8d739710be95cb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/snake_chest.png"
-dest_files=["res://.godot/imported/snake_chest.png-56984c13b5f0edb57398fc2014855ab9.ctex"]
+source_file="res://assets/sprites/chest_bits_cooling_plant.png"
+dest_files=["res://.godot/imported/chest_bits_cooling_plant.png-1ff5a33ae013b73e5a8d739710be95cb.ctex"]
 
 [params]
 

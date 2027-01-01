@@ -8,9 +8,11 @@ const TouchControls = preload("res://scripts/touch_controls.gd")
 const Skills = preload("res://scripts/skills.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Kit = preload("res://scripts/menu_kit.gd")
+const ActionHint = preload("res://scripts/action_hint.gd")
 const UnlockToast = preload("res://scripts/unlock_toast.gd")
 const HEART_SIZE := Vector2(9, 8)
 
+const ACTION_PLACE := Vector2(320, 238) # Between the plates of the chest and the ball on the robot
 const PROMPT_BOTTOM := 260.0 # Just above the ball on the robot
 
 const HeartTexture = preload("res://assets/sprites/heart.png")
@@ -29,6 +31,7 @@ var _ball_loaded := false
 var touch: Control # The buttons on a touch screen
 var _places := {} # Where the scene has each panel
 var _boss_fill: Tween
+var _action_hint := ActionHint.new()
 var _unlock # The note about new gear, while it shows
 
 @onready var score_label: Label = $ScoreLabel
@@ -56,6 +59,8 @@ func _ready() -> void:
 	add_child(touch)
 	fit_screen()
 	warning.finished.connect(refresh_hints)
+	_action_hint.position = ACTION_PLACE
+	add_child(_action_hint)
 
 ## The player changed to another device, so the buttons on screen change too.
 func refresh_hints() -> void:
@@ -144,6 +149,10 @@ func hold_items() -> void:
 func get_item(slot: String) -> Array:
 	return _quick_slots._get_item(slot)
 
+## Where the picture of an item slot is on screen
+func get_item_position(slot: String) -> Vector2:
+	return touch.get_place(slot) if Controls.kind == Controls.TOUCH else _quick_slots.global_position + _quick_slots.get_item_place(slot)
+
 func release_items() -> void:
 	_quick_slots.release_items()
 
@@ -183,6 +192,10 @@ func show_banner(text: String) -> void:
 	_banner.scale = Vector2.ONE * 0.3
 	create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.35) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## One button and what it does. An empty verb hides it.
+func show_action(action: String, verb: String) -> void:
+	_action_hint.show_action(action, verb)
 
 ## `text` can name actions, such as "{player_hit}" (see controls.gd). With touch the buttons have names
 ## of their own, so `touch_text` can be shorter.
