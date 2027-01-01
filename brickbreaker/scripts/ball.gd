@@ -4,6 +4,7 @@ extends CharacterBody2D
 
 signal blocked # The ball bounced off the robot's body
 signal special_struck(brick: Node2D) # A special ball hit a brick or the boss
+signal struck(target: Node2D, at: Vector2, normal: Vector2) # A normal ball hurt a brick or the boss. `normal` points to the ball.
 
 const PLAYER_LAYER := 3
 const Items = preload("res://scripts/items.gd")
@@ -18,6 +19,7 @@ const RageTexture = preload("res://assets/sprites/rage_ball.png")
 @export var max_angle := 75.0 # Largest angle from vertical, avoids endless flat bounces
 @export var boost_fade_time := 1.0 # Seconds for a swing's extra speed to fade away
 @export var pierce_boss_bonus := 2 # Multiplies the damage to the boss during Pierce
+@export var fire_boss_damage := 1 # Extra damage of the first hit on a boss after a swing, while the ball is on fire from hype
 @export var sniper_speed := 2.2 # Multiplies the speed during a sniper shot
 @export var bounces_before_nudge := 14 # Bounces without progress before the path is changed
 
@@ -44,6 +46,7 @@ var boss_hits := 0 # Times it hurt the boss since the last swing. The Pipe Snake
 var brick_power := 0 # The ball goes through bricks this weak (see brick.gd), also set by the weapon
 var melts_frost := false # Its heat takes frost off before the hit, also set by the weapon
 var burning := false # On fire from hype, and it has not melted anything yet since the last swing (rule H7)
+var blazing := false # On fire from hype, and it has not hurt a boss yet since the last swing (rule H6)
 var smashes_ice := false # It hits a boss through its frost and breaks thick ice in one go, also set by the weapon
 var piercing := false: # While on, the ball smashes through bricks without bouncing
 	set(value):
@@ -139,6 +142,13 @@ func _strike_special(body: Node2D) -> void:
 	if _item_hits <= 0:
 		end_special()
 
+## Special balls, Pierce and Freeze have a look of their own, so hype leaves their hits alone.
+func _strike(body: Node2D, at: Vector2, normal: Vector2) -> void:
+	if item.is_empty() and not piercing and chill == 1.0:
+		struck.emit(body, at, normal)
+	else:
+		_strike_special(body)
+
 func current_speed() -> float:
 	return speed * _boost * chill
 
@@ -196,7 +206,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		add_collision_exception_with(body)
 		_idle_bounces = 0
 		body.hit(body.health) # The extra damage of a parry waits for a brick that stops the ball
-		_strike_special(body)
+		_strike(body, collision.get_position(), collision.get_normal())
 		return
 
 	var new_direction := direction.bounce(collision.get_normal())
@@ -214,7 +224,7 @@ func _bounce(collision: KinematicCollision2D) -> void:
 			body.hit(swing_damage + bonus_damage)
 			bonus_damage = 0
 			_update_color()
-			_strike_special(body)
+			_strike(body, collision.get_position(), collision.get_normal())
 		else:
 			body.hit()
 	else:
@@ -257,10 +267,14 @@ func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
 	var whole: Node2D = boss.boss if "boss" in boss else boss # The snake has many pieces
 	var damage := (swing_damage + bonus_damage) * boss_damage * (pierce_boss_bonus if piercing else 1)
 	damage += item.get("boss_damage", 0)
+	var burst: bool = blazing and item.is_empty() and not piercing and chill == 1.0
+	damage += fire_boss_damage if burst else 0
 	if boss.strike(self, normal, damage) if boss.has_method("strike") else boss.hit(damage):
 		bonus_damage = 0
+		if burst:
+			blazing = false
 		_update_color()
-		_strike_special(whole)
+		_strike(whole, global_position - normal * 8.0, normal)
 	elif is_sniper():
 		end_special()
 	_set_direction(direction.bounce(normal))
@@ -276,6 +290,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	brick_power = 0
 	melts_frost = false
 	burning = false
+	blazing = false
 	smashes_ice = false
 	_set_direction(Vector2(
 		direction.x + offset * block_offset_influence + push * block_velocity_influence,

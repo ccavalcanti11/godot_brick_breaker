@@ -164,6 +164,10 @@ A streak of good hits fills the special bar faster, raises the score and sets th
 In `scripts/hype_flame.gd`, `LOOKS` sets the flame of each level: `time` (seconds of the ball's path that burn, so a
 faster ball has a longer flame), `radius` at the ball and the `hottest` colour. `RISE` is how far the tail drifts up.
 
+Hits show the level too (`scripts/hype_impact.gd`): `SPARKS` sets how many sparks fly and how fast, and `HYPE_DEBRIS` (0.25,
+in `scripts/game.gd`) how much harder a brick's pieces fly with each level. On fire, each hit does `BURST_DAMAGE` (1) to the
+bricks whose middle is within `BURST_REACH` (34), and the first hit on a boss after a swing does `fire_boss_damage` (1, on the ball) more.
+
 The clumsy bot with `defend power`, and a new layout for each stage (`varied`), no skills or items. It wears the spiked bat and scrap plating,
 or the heavy hammer and Cobalt plating for the Pipe Snake:
 
@@ -177,6 +181,20 @@ or the heavy hammer and Cobalt plating for the Pipe Snake:
 
 Specials come about a fifth to a quarter more often. Both bosses got about 10 points easier for the bot, and the stages
 together did not clearly change. Lower `MULTIPLIERS` if a playtest finds the bosses too easy.
+
+The explosion and the extra boss damage were measured with the same bot and gear. It is on fire for less than a tenth of the
+time, so a second test kept the ball on fire from start to end, as the best player could at most:
+
+| Stage | Wins as usual, without and with | Wins always on fire, without and with | Seconds for a win always on fire, without and with |
+|---|---|---|---|
+| 1 | 34, 33 of 40 | 50, 50 of 50 | 20, 17 |
+| 2 | 38, 38 of 40 | 49, 49 of 50 | 21, 15 |
+| 3 | 32, 33 of 40 | 43, 48 of 50 | 24, 19 |
+| 6 | 30, 30 of 40 | 49, 47 of 50 | 24, 22 |
+| The Crusher | 76, 74 of 120 | 39, 41 of 60 | 36, 32 |
+| The Pipe Snake | 79, 77 of 120 | 37, 39 of 60 | 32, 30 |
+
+With 2 more damage instead of 1, the bot that is always on fire beat the Pipe Snake in 50 of 60 fights.
 
 ## Robot: `scenes/Player.tscn`
 

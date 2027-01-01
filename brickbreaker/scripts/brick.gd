@@ -135,9 +135,11 @@ func _crack_plate() -> void:
 	Sfx.play("crack")
 	plate_cracked.emit(global_position + Vector2(0, 8))
 
-## An explosion hurts from every side at once. A weak one only cracks a steel plate.
-func blast(damage: int) -> void:
-	if plated and not plate_cracked_open and damage < PLATE_BLAST and health > 0:
+## An explosion hurts from every side at once. A weak one only cracks a steel plate, and one from hype not even that.
+func blast(damage: int, cracks_plates := true) -> void:
+	if plated and not plate_cracked_open and not cracks_plates:
+		_flash()
+	elif plated and not plate_cracked_open and damage < PLATE_BLAST and health > 0:
 		_flash()
 		_crack_plate()
 	else:

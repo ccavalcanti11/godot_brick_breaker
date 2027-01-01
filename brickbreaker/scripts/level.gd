@@ -168,11 +168,15 @@ func _explode(at: Vector2, damage: int) -> void:
 func blast(at: Vector2, radius: float, damage: int) -> void:
 	_blast_bricks(at, damage, func(distance): return distance.length() <= radius)
 
-func _blast_bricks(at: Vector2, damage: int, reaches: Callable) -> void:
+## The burst of a ball on fire hurts only the bricks around the one it hit, and no steel plate.
+func burst(at: Vector2, radius: float, damage: int) -> void:
+	_blast_bricks(at, damage, func(distance): return distance.length() > 1.0 and distance.length() <= radius, false)
+
+func _blast_bricks(at: Vector2, damage: int, reaches: Callable, cracks_plates := true) -> void:
 	blasting = true
 	for brick in $Bricks.get_children():
 		if brick.breakable and reaches.call((brick.global_position - at).abs()):
-			brick.blast(damage)
+			brick.blast(damage, cracks_plates)
 	blasting = false
 	blast_over.emit(at)
 
