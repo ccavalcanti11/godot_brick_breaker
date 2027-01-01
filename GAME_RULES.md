@@ -197,7 +197,7 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 |---|---|
 | **G1.** A lost stage pays no chest, but the player keeps its materials and EXP. | Decided |
 | **G2.** A used consumable is gone, however the stage ends. No refunds. | Decided |
-| **G3.** After a win: the ball returns to the robot, a clear message shows, chains lower the chest, and the first hit opens it: the swing that launches the ball sends it straight into the chest. The loot flies out, the counters go up only then, and the chest stays empty. | Decided |
+| **G3.** After a win: the ball returns to the robot, a clear message shows, chains lower the chest, and the first hit opens it: the swing that launches the ball sends it straight into the chest. The loot flies out, the counters go up only then. The chest is empty as soon as its last coin or ore is out, and stays empty. | Decided |
 | **G23.** Every world has its own chest, made from its machines and materials, and every boss's chest has a shape of its own. World 1 has a steel crate with rusty panels and World 2 a cooling box. The Crusher leaves a toothed jaw, and the Pipe Snake a piece of pipe. | Decided |
 | **G24.** A chest has one lock that shows where to hit, and the hit breaks it. Everything stands still for a moment, the lock flies off and the ball bounces back to the robot. | Decided |
 | **G25.** The rarest thing comes out last, and never at the same time as the coins. A boss part shows in large, with its name. | Decided |
@@ -641,6 +641,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The gold inside the chest stayed too long after the loot, so the chest is empty once its last coin or ore is out (G3) |
 | 2027-01-01 | The chest jiggles when it lands, so it feels heavier (G27) |
 | 2027-01-01 | Go for the new chests after a review against these rules: one for each world and boss, clear names, a heavier hit, the boss part last, and a press to skip the loot (G23 to G28) |
 | 2027-01-01 | The first hit opens the chest, because there is no launch button any more (G3) |
