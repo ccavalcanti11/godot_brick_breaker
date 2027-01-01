@@ -153,7 +153,8 @@ func _initialize() -> void:
 		await _check_loading()
 		await _check_special_balls()
 		_check_palette()
-		_check_room_floor()
+		_check_drops()
+		await _check_jets()
 		await _check_blast_picture()
 		await _check_repairs()
 		await _check_item_supply()
@@ -1145,7 +1146,7 @@ func _check_hearts() -> void:
 	check(player.hearts == 1 and gm.current_lives == 3 and game.main_ball.direction.y < 0.0, "a ball on the body costs a heart and still bounces")
 	await _strike_body(game)
 	check(player.hearts == 1, "the robot is safe for a moment after a hit")
-	await frames(50)
+	await frames(30) # The ball must not be back by itself yet
 	await _strike_body(game)
 	check(gm.current_lives == 2 and game.state == 0 and player.hearts == 2, "losing both hearts costs a life and refills them")
 	await frames(70)
@@ -2775,7 +2776,7 @@ func _check_snake_attacks() -> void:
 	check(icicles.all(func(each): return not each.falling), "they tremble for 0.8 seconds first")
 	var hearts: int = player.hearts
 	await frames(150)
-	check(player.hearts == hearts - 1 and get_nodes_in_group("junk").is_empty(), "the one over the robot costs a heart, and all break on the floor")
+	check(player.hearts == hearts - 1 and get_nodes_in_group("junk").is_empty(), "the one over the robot costs a heart, and the others fall into the drop")
 	var icicle: Node2D = load("res://scenes/Icicle.tscn").instantiate()
 	icicle.boss = boss
 	icicle.position = Vector2(320, 200)
@@ -2800,15 +2801,16 @@ func _check_snake_attacks() -> void:
 	await frames(30)
 	check(player.hearts == hearts - 1, "and costs a heart in the column")
 	await frames(40)
-	check(breath.state == breath.ICE and player.hearts == hearts - 1 and boss.breath == null, "it leaves ice, which does not hurt")
+	check(breath.state == breath.ICE and player.hearts == hearts - 1 and boss.breath == null, "it leaves a cold cloud, which does not hurt")
 	player.velocity.x = 200.0
 	await frames(3)
 	var on_ice: float = player.velocity.x
+	check(player._jets.iced, "the cloud ices the robot's jets")
 	breath.queue_free()
 	await frames(2)
 	player.velocity.x = 200.0
 	await frames(3)
-	check(on_ice > player.velocity.x + 20.0, "the robot slides on it (%.0f, and %.0f without)" % [on_ice, player.velocity.x])
+	check(on_ice > player.velocity.x + 20.0, "the robot slides in it (%.0f, and %.0f without)" % [on_ice, player.velocity.x])
 	await _check_snake_turns()
 	# A real ball never gets stuck in the walls while the whole snake goes by, also at its fastest
 	for last_phase in [false, true]:
@@ -3151,14 +3153,45 @@ func _check_loading() -> void:
 	check(ball.item["id"] == "saw" and Items.amount("saw") == 1 and game.loaded.is_empty(), "the swing turns the ball special and uses one")
 	Items.clear()
 
-## Seams across the floor of a room made it look like a row of bricks (rule V58).
-func _check_room_floor() -> void:
-	var room: Image = load("res://assets/backgrounds/cooling_plant.png").get_image()
-	var seams := 0
-	for y in range(347, 360):
-		for x in range(129, 512):
-			seams += int(room.get_pixel(x, y) != room.get_pixel(128, y))
-	check(seams == 0, "the floor of the Cooling Plant is one long beam (%d)" % seams)
+## The robot flies over an open drop, so nothing at the bottom of a room may look like a floor (rule V29): no row of
+## pixels goes from wall to wall in one colour, unless it is the dark of the drop.
+func _check_drops() -> void:
+	for picture in ["scrapyard_drop", "cooling_plant"]:
+		var room: Image = load("res://assets/backgrounds/%s.png" % picture).get_image()
+		var beams := 0
+		for y in range(330, 360):
+			var longest := 0
+			var run := 0
+			for x in range(129, 512):
+				var color := room.get_pixel(x, y)
+				run = run + 1 if color == room.get_pixel(x - 1, y) and color.a == 1.0 and color != Color("0c0810") else 0
+				longest = maxi(longest, run)
+			beams += int(longest > 130)
+		check(beams == 0, "nothing in %s looks like a floor (%d rows)" % [picture, beams])
+	for stage in range(1, gm.STAGE_COUNT + 1):
+		var level: Node = load("res://scenes/levels/Level%d.tscn" % stage).instantiate()
+		check(level.has_node("Room") or level.has_node("Drop"), "stage %d has a drop below the robot" % stage)
+		level.free()
+
+## The jets burn only in a stage, and the cold ices them while the robot slides. Floating never moves what gets hit.
+func _check_jets() -> void:
+	var game := await open_stage(1)
+	var player: Node2D = game.player
+	var jets: Node2D = player._jets
+	check(jets.visible, "the jets burn in a stage")
+	var at := player.global_position.y
+	var places := {}
+	for i in 130:
+		await physics_frame
+		places[player._visual.position.y] = true
+	check(places.size() >= 3 and player.global_position.y == at, "the robot floats up and down, but not its body (%s)" % [places.keys()])
+	player.grip = 0.2
+	await physics_frame
+	await physics_frame
+	check(not jets.iced, "the ice on the jets goes away outside the cold")
+	change_scene_to_file("res://scenes/RobotScreen.tscn")
+	await frames(3)
+	check(not current_scene.get_node("RobotVisual/Jets").visible, "and the jets are off in the workshop")
 
 ## Every picture in the game uses only the colours in assets/palette.hex, with no half-transparent pixels.
 func _check_palette() -> void:

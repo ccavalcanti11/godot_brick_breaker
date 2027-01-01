@@ -13,6 +13,8 @@ const BOB_TIME := 0.33 # Seconds per idle step
 
 ## Shows the weapon in the hand. In a stage it hides with the arms during a swing, which draws both.
 @export var holds_weapon := false
+## Lights the jets below the feet. Only in a stage, since there is no drop in the menus.
+@export var flies := false
 
 var mood := Mood.CALM:
 	set(value):
@@ -33,6 +35,7 @@ var _coat_cracked := false # The cobalt plating without its frost has a row of i
 @onready var _eyes: Sprite2D = $Head/Eyes
 
 func _ready() -> void:
+	$Jets.visible = flies
 	RobotParts.changed.connect(func(): refresh())
 	refresh()
 

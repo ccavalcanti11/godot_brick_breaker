@@ -201,6 +201,7 @@ With 2 more damage instead of 1, the bot that is always on fire beat the Pipe Sn
 | Parameter | Default | What it does |
 |---|---|---|
 | `deceleration` | 2100 | How fast the robot stops |
+| `hover_height` / `hover_time` | 1.5 / 2 | Pixels the robot floats up and down, and seconds for once up and down. Only the picture moves. The flames are constants in `scripts/jets.gd` |
 | `dash_speed` / `dash_time` | 2.4 / 0.14 | Dash: multiplies the top speed, for this many seconds |
 | `dash_delay` | 1.2 | Seconds before the next dash. The arrows at the robot's feet follow it, and vanish `READY_TIME` (1 second, in `scripts/dash_mark.gd`) after it ends |
 | `TRAIL_LOOKS` / `TRAIL_LOOK_TIME` / `TRAIL_GAP` | 3 looks / 0.06 / 34 | Colours of the dash trail, seconds each one shows, and pixels between copies. These are constants in `scripts/player.gd` |
@@ -219,6 +220,22 @@ With 2 more damage instead of 1, the bot that is always on fire beat the Pipe Sn
 | `rage_arm_scale` | 2.0 | Size of its arms and bat during Rage. The swing's reach grows with them |
 | `rage_speed` | 1.15 | Movement speed multiplier during Rage |
 | `rage_grow_time` / `rage_shrink_time` | 0.2 / 0.5 | Seconds the arms take to grow, and to shrink before Rage ends |
+
+The robot flies 18 pixels higher than it stood (`Player` in `scenes/Game.tscn`, y = 327 instead of 345), which leaves
+room for its jets. Test bot wins before and after, 160 games each, all with `clumsy`, and with `defend` against the bosses:
+
+| Stage | Weapon and armour | On the floor | Flying |
+|---|---|---|---|
+| 1 | Starting bat, none | 81 | 69 |
+| 2 | Spiked bat, scrap | 148 | 139 |
+| 6 | Spiked bat, scrap | 124 | 131 |
+| 4, the Crusher | Long blade, brass | 133 | 126 |
+| 4, the Crusher | Heavy hammer, brass | 139 | 139 |
+| 8, the Pipe Snake | Heavy hammer, Cobalt | 84 | 71 |
+| 8, the Pipe Snake | Heated bat, scrap | 80 | 89 |
+| All | | 789 of 1120 | 764 of 1120 |
+
+No gap is larger than chance, so nothing was tuned.
 
 ## Ball: `scenes/Ball.tscn`
 
@@ -364,11 +381,11 @@ The fight has three phases, and damage stops at the end of each one. `PHASE_ENDS
 | Health | Attack |
 |---|---|
 | 100% to 60% | One piece of junk, aimed at the robot |
-| 60% to 25% | The slam: hazard stripes mark the floor below the boss, then its jaw falls there |
+| 60% to 25% | The slam: hazard stripes mark the lane below the boss, then its jaw falls through it |
 | 25% to 0% | Two pieces of junk and a slam, in turns, and it moves fastest |
 
 `scenes/BossPress.tscn` is the falling jaw: `warning_time` (1.1 seconds of stripes), `drop_speed` (650), `rest_time`
-(0.3 seconds on the floor), `rise_speed` (600) and `knocked_speed` (700, after a swing hits it). A swing knocks the
+(0.3 seconds at the bottom), `rise_speed` (600) and `knocked_speed` (700, after a swing hits it). A swing knocks the
 jaw back up, and a parry also deals `junk_damage` to the boss.
 
 Test bot wins, with `play 4 <seed> <weapon> <armour> defend clumsy`. "Before" is the fight without phases:
@@ -404,7 +421,7 @@ It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze
 | `phase_speeds` | 1, 1.5, 1.8 | Multiply its speed in each phase |
 | `icicle_interval` | 4 | Seconds between icicles, in the first phase |
 | `last_icicle_interval` / `last_breath_interval` | 2.8 / 2 | In the last phase, seconds from the icicles to the next breath, and from the end of a breath to the next icicles |
-| `last_ice_time` | 2.5 | Seconds the floor stays icy after a breath, in the last phase |
+| `last_ice_time` | 2.5 | Seconds the cold cloud stays after a breath, in the last phase |
 | `shake_time` | 0.4 | Seconds its head shakes when icicles come loose |
 | `icicle_gap` | 104 | Pixels between two icicles |
 | `breath_interval` | 3.4 | Seconds between two breaths |
@@ -417,12 +434,12 @@ It shares `max_health` (80), `hit_safe_time` (0.5), `phase_pause`, `death_freeze
 | Health | Lesson | Attack |
 |---|---|---|
 | 100% to 60% | Frost on every piece (stage 5) | Three icicles, one of them over the robot |
-| 60% to 25% | Plates below stop every hit: hit it from above, or on the head, or break them with the Crusher maul (stage 6) | Cold breath, which leaves ice on the floor |
+| 60% to 25% | Plates below stop every hit: hit it from above, or on the head, or break them with the Crusher maul (stage 6) | Cold breath, which leaves a cloud that ices the robot's jets |
 | 25% to 0% | All of it at once: thick ice and steel below, and frost on top. A freezer brings the ice back until it breaks (stage 7) | Breath and icicles, in turns |
 
 `scenes/Icicle.tscn` has `warning_time` (0.9), `fall_speedup` (420), `max_speed` (330) and `return_speed` (380, after a
 parry). `scripts/snake_breath.gd` has `warning_time` (1.2), `blow_time` (0.6), `ice_time` (5) and `grip` (0.22, the share
-of its grip the robot keeps on the ice).
+of its grip the robot keeps in the cold cloud). `scripts/lane_mark.gd` draws the lanes that warn of a slam, an icicle and the breath.
 
 Test bot wins, with `play 8 <seed> <weapon> <armour> defend clumsy`, without skills or items:
 

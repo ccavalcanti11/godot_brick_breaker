@@ -13,7 +13,7 @@ const UnlockToast = preload("res://scripts/unlock_toast.gd")
 const HEART_SIZE := Vector2(9, 8)
 
 const ACTION_PLACE := Vector2(320, 238) # Between the plates of the chest and the ball on the robot
-const PROMPT_BOTTOM := 260.0 # Just above the ball on the robot
+const PROMPT_BOTTOM := 246.0 # Just above the ball on the robot
 
 const HeartTexture = preload("res://assets/sprites/heart.png")
 

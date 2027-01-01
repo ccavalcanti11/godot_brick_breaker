@@ -2,7 +2,7 @@ extends "res://scripts/boss_base.gd"
 ## The Crusher. It slides along the top, and its fight has three phases:
 ## Until the launch it hides above the ceiling with only its jaw showing. Then it drops into the room.
 ##   1. It throws junk aimed at the robot.
-##   2. It slides over the robot, stops and slams its jaw into the floor (see boss_press.gd). Until the jaw is
+##   2. It slides over the robot, stops and slams its jaw down beside it (see boss_press.gd). Until the jaw is
 ##      back, the ball hurts it twice as much.
 ##   3. It takes turns: two pieces of junk at once, and then a slam. It moves fastest here.
 ## Attacks wait when they would land together with the ball. Its eyes turn to the robot before each one.
@@ -203,7 +203,7 @@ func _get_junk_time() -> float:
 func _slam() -> void:
 	_press = PressScene.instantiate()
 	_press.boss = self
-	_press.floor_y = _get_robot().global_position.y
+	_press.robot_y = _get_robot().global_position.y
 	_press.get_node("Sprite2D").texture = JAWS[phase]
 	_press.landed.connect(slammed.emit)
 	_press.tree_exiting.connect(func(): _sprite.frame = 0)
