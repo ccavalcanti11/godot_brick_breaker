@@ -197,7 +197,7 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 |---|---|
 | **G1.** A lost stage pays no chest, but the player keeps its materials and EXP. | Decided |
 | **G2.** A used consumable is gone, however the stage ends. No refunds. | Decided |
-| **G3.** After a win: the ball returns to the robot, a clear message shows, the chest drops in, and the player hits the ball to open it. The loot flies out, the counters go up only then, and the chest stays empty. | Decided |
+| **G3.** After a win: the ball returns to the robot, a clear message shows, the chest drops in, and the first hit opens it: the swing that launches the ball sends it straight into the chest. The loot flies out, the counters go up only then, and the chest stays empty. | Decided |
 | **G4.** Stages can be replayed for materials and EXP, but farming early stages must not make the robot too strong. Each stage stops giving EXP at a robot level. | Decided |
 | **G5.** Each level gives exactly one skill point. Nothing else does. | Decided |
 | **G6.** The first pass through a stage always gives its full EXP. | Guideline |
@@ -633,6 +633,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | The first hit opens the chest, because there is no launch button any more (G3) |
 | 2026-12-31 | The hits show the hype, and on fire the ball explodes like a weak Explosive ball (H16, H17). It also hurts a boss slightly more, which replaces the part of H6 that said never |
 | 2026-12-31 | The strength bar does not start again when the button is held too long, because that is counterintuitive. Past the gold the hit is a little stronger than a normal one (R12) |
 | 2026-12-31 | The robot turns to face the way it moves, so its horn points there. The bat stays in the same hand (R15) |

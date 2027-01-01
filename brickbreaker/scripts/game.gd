@@ -13,6 +13,7 @@ const PhoneScreen = preload("res://scripts/phone_screen.gd")
 const MaterialBar = preload("res://scripts/material_bar.gd")
 const BallScene = preload("res://scenes/Ball.tscn")
 const ChestScene = preload("res://scenes/Chest.tscn")
+const CHEST_PROMPT := "{player_hit}: hit the ball into the chest!"
 const Blast = preload("res://scripts/blast.gd")
 const Hype = preload("res://scripts/hype.gd")
 const HypeFlame = preload("res://scripts/hype_flame.gd")
@@ -267,7 +268,7 @@ func _give_ball() -> void:
 	player.refill_hearts()
 	_show_loaded()
 	if chest:
-		ui.show_prompt("Hold {player_hit}, let go to launch,\nthen hit the ball into the chest!")
+		ui.show_prompt(CHEST_PROMPT)
 		return
 	var special := String(RobotParts.get_stat("special")).capitalize()
 	var boss_hint: String = "\n" + level.boss.get_hint() if level.boss else ""
@@ -307,10 +308,12 @@ func _launch(powered: bool, boost: float) -> void:
 	player.can_swing = true
 	_remember_layout()
 	main_ball.launch(Vector2(player.velocity.x / player.max_speed * 0.5, -1.0), powered, boost)
+	if chest:
+		main_ball.aim_at(chest.position) # The first hit is enough for the reward
 	if powered:
 		Sfx.play("power_hit")
 		_show_power(main_ball.global_position)
-	ui.show_prompt("Hit the ball into the chest!" if chest else "")
+	ui.show_prompt("")
 	if level.boss:
 		level.boss.keep_calm(level.boss.launch_calm)
 		if not level.boss.has_arrived():
@@ -352,8 +355,7 @@ func _on_weapon_hit(ball: Node2D, parried: bool, powered: bool) -> void:
 	if ball != main_ball: # Rage balls give no charge, or Rage would refill itself
 		return
 	if chest:
-		chest.unlocked = true
-		ball.aim_at(chest.position) # One good hit is enough for the reward
+		ball.aim_at(chest.position)
 	else:
 		if loaded.get("id", "") == "sniper":
 			ball.turn_to(player.get_sniper_direction())
@@ -907,9 +909,10 @@ func _on_stage_won() -> void:
 	await get_tree().create_timer(banner_time, false, true).timeout
 	ui.show_banner("")
 	_show_chest(chest_texture)
+	await chest.landed # A faster ball would fly past it
 	state = State.READY
 	player.can_launch = true
-	ui.show_prompt("Hold {player_hit}, let go to launch,\nthen hit the ball into the chest!")
+	ui.show_prompt(CHEST_PROMPT)
 
 func _show_chest(texture: Texture2D) -> void:
 	chest = ChestScene.instantiate()

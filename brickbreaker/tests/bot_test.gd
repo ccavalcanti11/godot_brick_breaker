@@ -982,7 +982,7 @@ func _wait_for_chest(game: Node) -> void:
 	check(game.chest == null and not game.main_ball.launched
 			and game.main_ball.global_position.is_equal_approx(game.player.get_ball_rest_position()),
 			"the ball waits on the robot under '%s'" % game.ui._banner.text)
-	while game.chest == null:
+	while game.chest == null or game.state != 0:
 		await physics_frame
 	check(not game.ui._banner.visible and game.state == 0, "the chest drops in after the message")
 
@@ -991,31 +991,32 @@ func _open_chest(game: Node) -> void:
 	await _wait_for_chest(game)
 	await launch()
 	check(game.state == 4 and not game.has_node("StageResult"), "the ball is launched at the chest before the results")
-	await frames(40)
-	for unlocked in [false, true]:
-		check(game.chest.health == 1, "the chest is closed until the player hits the ball into it")
-		game.chest.unlocked = unlocked
-		game.main_ball.global_position = game.chest.position + Vector2(0, 70)
-		game.main_ball._set_direction(Vector2.UP)
-		await frames(20)
+	check(game.chest.health == 1, "the chest is closed until the ball hits it")
+	await frames(60)
 	check(game.chest.health == 0 and game._loot_pieces_left > 0, "the ball opens the chest and loot flies out")
 	await frames(260)
 	check(game._loot_in_air.values().all(func(left): return left == 0), "all the loot reaches the counters")
 	check(game.chest._sprite.frame == 2, "the chest is empty after the loot has flown out")
 
+## The hit that launches the ball opens the chest, from any place and as soon as the chest has landed.
 func _check_chest_aim() -> void:
-	var game := await open_stage(1)
-	await place_ball(game, Vector2(320, 200), Vector2.UP)
-	for brick in game.level.get_node("Bricks").get_children():
-		brick.hit(9)
-	await _wait_for_chest(game)
-	await frames(45)
-	game.player.global_position.x = 470.0
-	await place_ball(game, Vector2(480, 230), Vector2.DOWN)
-	await tap("player_hit")
-	await frames(90)
-	check(game.chest.health == 0, "one swing from the far side sends the ball into the chest")
-	Inventory.clear()
+	for case in [[150.0, "move_right", false], [490.0, "move_left", false], [490.0, "move_right", true]]:
+		var game := await open_stage(1)
+		await place_ball(game, Vector2(320, 200), Vector2.UP)
+		for brick in game.level.get_node("Bricks").get_children():
+			brick.hit(9)
+		await _wait_for_chest(game)
+		game.player.global_position.x = case[0]
+		Input.action_press(case[1])
+		Input.action_press("player_hit")
+		await frames(2)
+		while case[2] and not game.player.is_power_ready():
+			await physics_frame
+		Input.action_release("player_hit")
+		await frames(70)
+		Input.action_release(case[1])
+		check(game.chest.health == 0 and game.swings == 0, "the first hit opens the chest, from x = %d%s" % [case[0], " with power" if case[2] else ""])
+		Inventory.clear()
 
 ## Drops the ball on the robot's body without swinging
 func _strike_body(game: Node) -> void:
@@ -3277,7 +3278,6 @@ func _check_item_supply() -> void:
 	await _wait_for_chest(game)
 	check(not boxes._get_item("ball")[2] and not boxes._get_item("repair")[2], "they stay hidden until the first chest opens")
 	await frames(45)
-	game.chest.unlocked = true
 	game.chest.hit()
 	await frames(40)
 	check(boxes._get_item("ball")[2] and boxes._get_item("repair")[2], "the first items bring their boxes")
@@ -3303,7 +3303,6 @@ func _check_item_supply() -> void:
 	check(Items.amount("explosive") == 1 and slots._get_item("ball")[0]["id"] == "saw" and slots._get_item("ball")[1] == 0 and slots._get_item("repair")[1] == 0,
 			"the item counts wait while the chest is closed")
 	await frames(45)
-	game.chest.unlocked = true
 	game.chest.hit()
 	await frames(5)
 	check(slots._get_item("ball")[1] == 0, "and until the items have come out of it")

@@ -1,7 +1,8 @@
 extends StaticBody2D
-## The reward for clearing a stage. It drops into the empty stage and opens when the player
-## hits the ball into it. A ball that was not hit since the chest appeared only knocks on it.
+## The reward for clearing a stage. It drops into the empty stage and opens when the ball hits it.
+## The ball waits on the robot until then, so it is always the player who sends it.
 
+signal landed
 signal opened
 
 const BALL_CLEARANCE := 55.0 # It never becomes solid on top of a ball
@@ -10,7 +11,6 @@ const BALL_CLEARANCE := 55.0 # It never becomes solid on top of a ball
 
 var breakable := true # The ball treats it like a brick
 var health := 1
-var unlocked := false # Set once the player has hit the ball
 
 var texture: Texture2D # A boss leaves its own chest, with the same three frames
 
@@ -27,7 +27,9 @@ func _ready() -> void:
 	var tween := create_tween()
 	tween.tween_property(_sprite, "position:y", _rest.y, drop_time) \
 		.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(func(): _landed = true)
+	tween.tween_callback(func():
+		_landed = true
+		landed.emit())
 
 func _physics_process(_delta: float) -> void:
 	if not _landed or not _shape.disabled:
@@ -39,10 +41,6 @@ func _physics_process(_delta: float) -> void:
 
 func hit(_damage := 1) -> void:
 	if health == 0:
-		return
-	if not unlocked:
-		Sfx.play("clank")
-		_squash(Vector2(1.08, 0.92))
 		return
 	health = 0
 	_sprite.frame = 1
