@@ -46,13 +46,17 @@ carried one takes over. A swap waits for the swing to end, and does not shorten 
 ### The first items
 
 Costs follow the stages: scrap comes from stage 1, crystal from stage 2 and brass from stage 3.
-The first pass of stage 3 gives 11 brass: 8 gearboxes and 3 in the chest. Later ones give 3 from the chest and 6 to 8 more in 7 of 10 runs. One of each item that needs brass costs 32.
+The first pass of stage 3 gives 11 brass: 8 gearboxes and 3 in the chest. Later ones give 3 from the chest and 6 to 8 more in 7 of 10 runs. One of each item that needs brass costs 70.
+
+Carlos found the Crusher too easy with the first weapon on 2027-01-01, so the Spiked bat and the Long blade went from x3 and x4 to x2, and
+World 1's main gear costs more. The best set (hammer and Brass plating, after the Spiked bat, Scrap plating and the blade) takes about 9
+clears by an estimate from the loot, and took about 5 before.
 
 | After | Items | What they are for |
 |---|---|---|
-| Stage 1 | Spiked bat (boss x3), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
-| Stage 2 | Long blade (boss x4, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
-| Stage 3 | Heavy hammer (x6 to every boss, goes through a boss's frost and breaks its thick ice in one hit with `smashes_ice`), Brass plating (4 hearts), cores | The strongest gear |
+| Stage 1 | Spiked bat (boss x2), Scrap plating (3 hearts) | A first step. One pass pays for one of them |
+| Stage 2 | Long blade (boss x2, wide), Focus visor, Radar helm, arms, legs | Pick how to handle the fight |
+| Stage 3 | Heavy hammer (x6 to every boss, goes through a boss's frost and breaks its thick ice in one hit with `smashes_ice`), Brass plating (4 hearts), cores | The strongest gear. Each takes more than one pass of stage 3 |
 | The Crusher | Crusher maul (x4 to every boss, goes through scrap and crystal) | Clears walls faster than any other weapon. The hammer stays the best one against the boss. Repairs cost no Crusher jaw |
 | Stage 5 | Heated bat (x6 to the Pipe Snake, x3 to the Crusher, melts frost), Thermal ball | About two passes pay for the bat, since one gives about 25 ice and 10 copper. The workshop shows them as locked until then |
 | Stage 6 | Cobalt plating (4 hearts, and a coat of frost that takes the first hit of each life) | The first pass gives 9 cobalt, and it costs 8. The workshop shows it as locked until then |
@@ -411,6 +415,15 @@ all that time. With the numbers above (`defend clumsy power`, 160 fights each):
 | Heavy hammer, brass plating | 136 (of 159) | 126 | 25 s, 28 s |
 
 Attacks in 20 seconds of each phase, when nothing interrupts it: 5, 10 and 13 (it was about 8 in the second phase).
+
+After the Spiked bat and the Long blade went to x2 on the same day, 80 fights each, without skills or items. The steady bot is `defend power`, and the
+clumsy one `defend clumsy`:
+
+| Gear | Steady bot | Clumsy bot |
+|---|---|---|
+| Spiked bat, scrap plating | 36 of 80 (51 of 60 with x3) | 5 of 80 (17 of 60 with x3) |
+| Long blade, scrap plating | 48 of 80 (55 of 60 with x4) | not measured |
+| Heavy hammer, scrap plating | 57 of 60, not changed | not measured |
 
 `BODIES` and `JAWS` in `scripts/boss.gd` are its drawings for each phase: whole, cracked and broken.
 
