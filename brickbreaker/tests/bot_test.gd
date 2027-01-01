@@ -3567,8 +3567,16 @@ func _check_touch() -> void:
 	await _drag(0, pad.get_center() + Vector2(8, 0))
 	await frames(30)
 	check(player.velocity.x > 200.0, "sliding back turns around")
+	# Android sends the first touch again when a finger rests for about half a second, without lifting it first
+	var way: float = touch._way
 	await _finger(1, swing)
-	await frames(38)
+	await frames(24)
+	var filled: float = player.get_power_share()
+	await _finger(1, swing)
+	await _finger(0, pad.get_center() - Vector2(30, 0))
+	check(filled > 0.3 and player.get_power_share() > filled, "a long press does not start the strength bar again")
+	check(touch._way == way, "a long press on the pad does not turn the robot")
+	await frames(12)
 	check(player.is_power_ready() and touch._get_share("swing") > 0.56 and player._cooldown_left == 0.0, "holding the big button fills it, while the robot moves")
 	await _finger(1, swing, false)
 	check(player._cooldown_left > 0.0 and player._powered, "lifting the finger on gold swings with power")

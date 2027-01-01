@@ -117,6 +117,10 @@ func _input(event: InputEvent) -> void:
 func _touch(finger: int, at: Vector2) -> void:
 	if game.state == game.State.ENDED:
 		return
+	# Android repeats the first press when a finger rests for about half a second (a long press), without
+	# lifting it. Starting over then would empty the strength bar and move the middle of the pad.
+	if finger in _fingers and _fingers[finger] == ("move" if at.x < FIELD_LEFT else _find_button(at)):
+		return
 	_lift(finger)
 	if at.x < FIELD_LEFT:
 		if _pause.grow(EDGE).has_point(at):
