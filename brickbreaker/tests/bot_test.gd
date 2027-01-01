@@ -1002,7 +1002,7 @@ func _open_chest(game: Node) -> void:
 	await frames(60)
 	check(game.chest.health == 0 and game._loot_left > 0, "the ball opens the chest and loot flies out")
 	for i in 400:
-		if game.chest._sprite.frame == Chest.EMPTY:
+		if not game._loot_out:
 			break
 		await physics_frame
 	await frames(50)
@@ -1091,6 +1091,9 @@ func _check_chest_loot() -> void:
 	await frames(12)
 	var plates := game.get_children().filter(func(node): return node is LootPlate)
 	check(plates.size() == 2 and plates.any(func(plate): return plate._text.ends_with(": full")), "a full item says so on its plate")
+	while game.chest._sprite.frame != Chest.EMPTY:
+		await physics_frame
+	check(game._loot_left > 1 and game._loot_out and get_nodes_in_group("chest_loot").all(func(node): return node.visible), "the chest is empty as soon as the last coin is out, while the loot still flies")
 	await frames(40)
 	check(not game.main_ball.launched and game.main_ball.global_position.is_equal_approx(game.player.get_ball_rest_position()), "the ball is back on the robot")
 	Inventory.clear()

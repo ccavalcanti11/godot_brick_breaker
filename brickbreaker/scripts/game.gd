@@ -976,7 +976,7 @@ func _on_chest_opened() -> void:
 	_loot_left = pieces.size() + 1 # The plates count as one
 	_loot_out = true
 	for i in pieces.size():
-		_throw_loot(pieces[i][0], pieces[i][1], i * loot_gap)
+		_throw_loot(pieces[i][0], pieces[i][1], i * loot_gap, i == pieces.size() - 1)
 	_show_items()
 	ui.show_action("player_hit", "Skip")
 
@@ -993,7 +993,8 @@ func _add_loot(node: Node2D) -> void:
 	node.add_to_group("chest_loot")
 
 ## An icon jumps out of the chest, falls in an arc, and then flies to its counter.
-func _throw_loot(material: String, count: int, wait: float) -> void:
+## The last one leaves the chest empty.
+func _throw_loot(material: String, count: int, wait: float, last: bool) -> void:
 	var from := chest.position + Vector2(0, -10)
 	var to := from + Vector2(randf_range(-130, 130), randf_range(40, 75)) # Above the plates
 	var peak := from.y - randf_range(35, 70)
@@ -1004,6 +1005,8 @@ func _throw_loot(material: String, count: int, wait: float) -> void:
 	var tween := icon.create_tween()
 	tween.tween_interval(maxf(wait, 0.001))
 	tween.tween_callback(icon.show)
+	if last:
+		tween.tween_callback(chest.show_empty)
 	tween.tween_property(icon, "position:x", to.x, 0.7)
 	tween.parallel().tween_property(icon, "position:y", peak, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(icon, "position:y", to.y, 0.42).set_delay(0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
