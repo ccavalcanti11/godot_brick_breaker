@@ -516,6 +516,7 @@ func _hit_balls_in_reach() -> void:
 func _give_weapon_power(ball: Node2D) -> void:
 	ball.swing_damage = RobotParts.get_stat("weapon_damage")
 	ball.boss_damage = RobotParts.get_boss_damage()
+	ball.machine_damage = RobotParts.get_stat("machine_damage")
 	ball.brick_power = RobotParts.get_stat("brick_power")
 	ball.melts_frost = RobotParts.get_stat("melts_frost")
 	ball.smashes_ice = RobotParts.get_stat("smashes_ice")

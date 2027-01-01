@@ -83,6 +83,9 @@ const WALLS_AND_BRICKS := 3 # Physics layers 1 and 2
 @export var plate_time := 1.3 # Seconds the names of the items show
 @export var prize_time := 1.3 # Seconds a boss part shows in large, after everything else
 @export var ball_back_time := 0.35 # Seconds the ball takes from the chest to the robot
+const LAUNCH_CALM := 2.0 # Seconds without a new attack of a small machine, as for a boss (rule X35)
+const HURT_CALM := 1.0
+const TIP_TIME := 2.2
 const PLATE_Y := 200.0
 const PLATE_GAP := 180.0 # Between the middles of two plates
 const PRIZE_PLACE := Vector2(0, 54) # From the chest
@@ -97,6 +100,7 @@ var _blueprint := -1 # The one this layout was made from, or -1 for the first la
 var _layout_saved := false
 var stage_time := 0.0
 var swings := 0
+var _tip_ends_at := 0.0 # In the time of the stage
 var parries := 0
 var blocks := 0
 var special_active := false
@@ -241,6 +245,8 @@ func _load_level(level_number: int) -> void:
 	level.plate_cracked.connect(_on_plate_cracked)
 	level.refrozen.connect(_on_refrozen)
 	level.cleared.connect(_on_stage_won)
+	level.machine_arrived.connect(_on_machine_arrived)
+	level.machine_broken.connect(_on_machine_broken)
 	level.exploded.connect(_on_bomb_exploded)
 	level.blast_over.connect(_on_blast_over)
 	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
@@ -296,6 +302,7 @@ func _physics_process(delta: float) -> void:
 	if _landing_marker:
 		_landing_marker.follow(main_ball if state == State.PLAYING else null, player)
 	level.running = state == State.PLAYING
+	level.frozen = _boss_frozen
 	if level.boss:
 		level.boss.active = state == State.PLAYING and not _boss_frozen
 	if is_instance_valid(main_ball) and not main_ball.launched:
@@ -329,6 +336,7 @@ func _launch(powered: bool, boost: float) -> void:
 	if chest:
 		main_ball.aim_at(chest.position) # The first hit is enough for the reward
 		ui.show_action("", "")
+	level.keep_calm(LAUNCH_CALM)
 	if powered:
 		Sfx.play("power_hit")
 		_show_power(main_ball.global_position)
@@ -447,6 +455,8 @@ func _gain_xp(amount: int) -> void:
 func _on_hearts_changed(hearts: int) -> void:
 	if level.boss and hearts < _last_hearts:
 		level.boss.keep_calm(level.boss.hurt_calm)
+	if hearts < _last_hearts:
+		level.keep_calm(HURT_CALM)
 	if hearts < _last_hearts and hearts > 0 and not _ball_touches:
 		_cool_hype() # A boss attack
 	_last_hearts = hearts
@@ -518,6 +528,8 @@ func _lose_life() -> void:
 	hype.clear()
 	if level.boss:
 		level.boss.clear_junk()
+	else:
+		level.stop_attacks()
 	_cancel_special()
 	GameManager.lose_life()
 	Sfx.play("ball_lost")
@@ -541,6 +553,24 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 		_points_popup = _spawn_popup(at, str(points), Color.WHITE)
 	if drop != "":
 		_pick_up(drop, at, count)
+
+## Each small machine is explained the first time the player meets it.
+func _on_machine_arrived(machine: Node2D) -> void:
+	var text := "%s\n%s" % [machine.title, machine.tip]
+	if not Inventory.met.has(machine.title):
+		Inventory.met[machine.title] = true
+		var wait := maxf(0.0, _tip_ends_at - stage_time) # Two new ones explain themselves in turn
+		_tip_ends_at = stage_time + wait + TIP_TIME
+		if wait > 0.0:
+			await get_tree().create_timer(wait, false, true).timeout
+		if state == State.PLAYING:
+			_spawn_popup(Vector2(320, 226), text, Color("ffcc5c"), TIP_TIME)
+
+## It pays like a brick, with the ore it carried.
+func _on_machine_broken(points: int, at: Vector2, drop: String, count: int) -> void:
+	_on_brick_destroyed(points, at, Color.WHITE, drop, count)
+	_shake = maxf(_shake, 4.0)
+	_spawn_debris(at, Color("b03060"))
 
 ## Hype raises the score, but never the experience. Returns the points it became.
 func _score(points: int) -> int:

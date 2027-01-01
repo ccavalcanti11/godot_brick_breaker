@@ -208,7 +208,7 @@ func _get_slam_place() -> float:
 	return clampf(_get_robot().global_position.x, _middle - travel, _middle + travel)
 
 func _get_junk_time() -> float:
-	return (_get_robot().global_position.y - BAT_HEIGHT - global_position.y - MOUTH.y) / junk_speeds[phase]
+	return (_get_robot().global_position.y - BallWatch.BAT_HEIGHT - global_position.y - MOUTH.y) / junk_speeds[phase]
 
 func _slam() -> void:
 	_press = PressScene.instantiate()

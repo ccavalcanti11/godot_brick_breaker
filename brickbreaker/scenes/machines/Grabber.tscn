@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/grabber.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grabber.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(28, 24)
+
+[node name="Grabber" type="AnimatableBody2D" groups=["machine"]]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_script")
+title = "GRABBER"
+tip = "It dives: smash it with the bat"
+max_health = 3
+points = 300
+drop = "crystal"
+drop_count = 2
+fly_height = 194.0
+wait = 1.0
+warning_time = 0.9
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+offset = Vector2(0, 2)
+hframes = 3

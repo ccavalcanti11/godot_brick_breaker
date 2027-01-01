@@ -38,6 +38,7 @@ const BASE := {
 	"weapon_damage": 1, # Damage of the ball after a swing
 	"boss_damage": 1, # Multiplier against the boss of the world the weapon comes from, after a swing
 	"away_damage": 1, # The same against the bosses of other worlds (rule G10)
+	"machine_damage": 0, # Extra damage to small machines after a swing, and when the bat itself hits one
 	"home": 1, # The world a weapon comes from
 	"brick_power": 0, # After a swing, the ball goes through bricks that need this much power or less (see brick.gd)
 	"melts_frost": false, # After a swing, the ball cracks frost and still hits the brick below
@@ -71,8 +72,8 @@ const BASE := {
 const PARTS := {
 	"weapon": [
 		{"name": "Starting bat", "info": "Never breaks\n- No bonus against bosses", "stats": {}},
-		{"name": "Spiked bat", "info": "+ Hits every boss x2\n+ Goes through scrap bricks",
-			"stats": {"boss_damage": 2, "away_damage": 2, "brick_power": 1}, "uses": 50,
+		{"name": "Spiked bat", "info": "+ Hits every boss x2\n+ Hits small machines x2\n+ Goes through scrap bricks",
+			"stats": {"boss_damage": 2, "away_damage": 2, "machine_damage": 1, "brick_power": 1}, "uses": 50,
 			"cost": {"scrap": 35, "gold": 25}, "repair": {"scrap": 8, "gold": 5}},
 		{"name": "Long blade", "info": "+ Hits every boss x2\n+ Goes through scrap bricks\n+ Wider swing",
 			"stats": {"boss_damage": 2, "away_damage": 2, "brick_power": 1, "weapon_reach": 1.35}, "uses": 50,

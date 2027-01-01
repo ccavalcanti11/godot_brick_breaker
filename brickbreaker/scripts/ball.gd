@@ -42,6 +42,7 @@ var is_rage_ball := false
 var bonus_damage := 0 # Extra damage for the next brick, earned by a parry or a power hit
 var swing_damage := 1 # Set by the weapon, until the robot's body touches the ball
 var boss_damage := 1 # Multiplier against the boss, also set by the weapon
+var machine_damage := 0 # Extra damage to small machines, also set by the weapon
 var boss_hits := 0 # Times it hurt the boss since the last swing. The Pipe Snake only takes the first few at full strength.
 var brick_power := 0 # The ball goes through bricks this weak (see brick.gd), also set by the weapon
 var melts_frost := false # Its heat takes frost off before the hit, also set by the weapon
@@ -202,7 +203,10 @@ func _bounce(collision: KinematicCollision2D) -> void:
 		return
 	if is_sniper():
 		end_special()
-	elif body.has_method("can_be_pierced") and body.can_be_pierced(brick_power, collision.get_normal()):
+	if body.is_in_group("machine"):
+		_bounce_off_machine(body, collision.get_normal())
+		return
+	if body.has_method("can_be_pierced") and body.can_be_pierced(brick_power, collision.get_normal()):
 		add_collision_exception_with(body)
 		_idle_bounces = 0
 		body.hit(body.health) # The extra damage of a parry waits for a brick that stops the ball
@@ -279,6 +283,17 @@ func _bounce_off_boss(boss: Node2D, normal: Vector2) -> void:
 		end_special()
 	_set_direction(direction.bounce(normal))
 
+## A small machine always stops the ball, whatever the weapon (rule E8).
+func _bounce_off_machine(machine: Node2D, normal: Vector2) -> void:
+	if direction.dot(normal) >= 0.0:
+		return # It moved into a ball that was already leaving
+	_idle_bounces = 0
+	if machine.hit(swing_damage + bonus_damage + machine_damage):
+		bonus_damage = 0
+		_update_color()
+		_strike(machine, global_position - normal * 8.0, normal)
+	_set_direction(direction.bounce(normal))
+
 ## Blocking always sends the ball up. Where it lands and how the robot moves set the angle.
 func _bounce_off_robot(robot: Node2D) -> void:
 	var offset := clampf((global_position.x - robot.global_position.x) / robot.get_width(), -1.0, 1.0)
@@ -287,6 +302,7 @@ func _bounce_off_robot(robot: Node2D) -> void:
 	swung = false
 	swing_damage = 1
 	boss_damage = 1
+	machine_damage = 0
 	brick_power = 0
 	melts_frost = false
 	burning = false

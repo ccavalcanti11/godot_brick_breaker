@@ -35,6 +35,7 @@ static var stages_cleared := 0
 static var layouts := {} # The last two layouts of each stage, newest last, so the next one is different
 static var next_ores := {} # What the next run of a stage holds, so leaving before the launch does not roll again
 static var dry_runs := {} # Runs of each stage in a row without its rare ore
+static var met := {} # Small machines the player has met, so each one is explained once
 static var saving_enabled := true # The automatic checks turn this off to protect the player's progress
 
 static func amount(material: String) -> int:
@@ -133,6 +134,7 @@ static func clear() -> void:
 	layouts = {}
 	next_ores = {}
 	dry_runs = {}
+	met = {}
 
 static func save_progress() -> void:
 	if not saving_enabled:
@@ -146,6 +148,7 @@ static func save_progress() -> void:
 	file.set_value("progress", "layouts", layouts)
 	file.set_value("progress", "next_ores", next_ores)
 	file.set_value("progress", "dry_runs", dry_runs)
+	file.set_value("progress", "met", met)
 	file.save(SAVE_PATH)
 
 static func load_progress() -> void:
@@ -158,6 +161,7 @@ static func load_progress() -> void:
 		layouts = file.get_value("progress", "layouts", {})
 		next_ores = file.get_value("progress", "next_ores", {})
 		dry_runs = file.get_value("progress", "dry_runs", {})
+		met = file.get_value("progress", "met", {})
 		_convert(file.get_value("progress", "version", 1))
 
 ## Brings what an older save holds up to date.

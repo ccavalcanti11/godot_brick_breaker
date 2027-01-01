@@ -193,17 +193,18 @@ The share of each ore, on average over many runs. Deeper stages of a world are r
 ### Small machines
 
 Carlos asked on 2027-01-01 whether small enemies in the stages would make weapons and armour matter, and prepare the player for
-the boss. Carlos approved these rules the same day, with a go to build them, and they are not in the game yet. The numbers in them are a **guideline**. The
+the boss. These rules were approved the same day, and World 1's machines are in the game. The numbers in them are a **guideline**. The
 [World 1 challenge study][challenge] has the reasons, the pictures, and the results of a prototype.
 
-A **small machine** is an enemy that flies between the bricks and the robot. World 1 has two: the **Riveter**, which
-shoots a rivet at the robot, and the **Stamper**, which slams a small jaw down a marked lane.
+A **small machine** is an enemy that flies between the bricks and the robot. World 1 has three: the **Riveter**, which
+shoots a rivet at the robot, the **Stamper**, which slams a small jaw down a marked lane, and the **Grabber**, which dives at the robot
+with open claws, so the bat can smash it directly. Their numbers are in `ADJUSTABLE_PARAMETERS.md`.
 
 | Rule | Status |
 |---|---|
 | **E1.** Small machines belong to their world: its materials, its idea and its way to attack. No other world has them (P6). | Decided |
-| **E2.** Each one attacks with a small version of one of its boss's attacks, with the same warning and the same answers. The stages teach the boss this way. | Decided |
-| **E3.** Stage 1 has the first kind alone, stage 2 adds the second, and stage 3 sends both together. | Decided |
+| **E2.** Each one attacks with a small version of one of its boss's attacks, with the same warning and the same answers. The stages teach the boss this way. One kind in each world may have an attack of its own, as the Grabber does. | Decided, but the exception is a Guideline |
+| **E3.** Stage 1 has the first kind alone, stage 2 adds the second, and stage 3 sends both together. A third kind comes in stage 3, and the first one of it comes alone. | Decided, but the third kind is a Guideline |
 | **E4.** Breaking bricks brings them, never time. Each run has a fixed number, and a broken one does not come back, so waiting earns nothing. | Decided |
 | **E5.** The player sees a new arrival for at least 1.4 seconds before its first attack. It warns for 0.7 to 1.2 seconds, and waits if its attack would land together with the ball (X3). | Decided |
 | **E6.** At most 3 are in the stage at once, and only one of them attacks at a time. | Decided |
@@ -214,6 +215,7 @@ shoots a rivet at the robot, and the **Stamper**, which slams a small jaw down a
 | **E11.** A new kind changes what the player does. More health alone is not a new kind (B6). | Decided |
 | **E12.** The part that attacks lights up during the warning (V19). A machine is never round and red like the ball, is not the shape of a brick, and is recognizable in black (V15). | Decided |
 | **E13.** Boss stages have none, unless the boss itself brings them as one of its attacks. | Decided |
+| **E14.** One kind in a world comes down to the robot, so the bat can smash it directly and not only the ball. The weapon's damage counts, and the swing does not wear it. | Decided, but the wear is a Guideline |
 
 ## 5. Progression
 
@@ -559,7 +561,7 @@ both tables before drawing or building anything for a new world, and put them in
 | Rule | What does the player learn only here? | Swing, aim and set off bombs | Frost cracks only from a ball that was swung at |
 | Bricks | What does each one make the player do? | Bombs clear a wall, sliding rows need timing | Cobalt breaks from above, freezers bring frost back |
 | Levels | What shape could only be a level of this world? | Heaps of scrap with bombs inside | Walls with a way round, to get behind the plates |
-| Small machines | Which two of the boss's attacks do they teach? | The Riveter shoots, like the Crusher's junk, and the Stamper slams, like its jaw | Not designed yet |
+| Small machines | Which two of the boss's attacks do they teach? | The Riveter shoots, like the Crusher's junk, and the Stamper slams, like its jaw. The Grabber dives at the robot | Not designed yet |
 | Gear | How does it use the world's rule? | Heavy, spiked, made to smash | The Heated bat melts frost, and the Cobalt plating wears a coat of it |
 | Boss | Which machine of this place is it? | A press that crushes scrap | The Pipe Snake: the coolant pipes themselves, with frost, plates and a freezer |
 | Chest | What would hold the loot in this place, and what locks it? | A steel crate with rusty panels, locked by a brass gear | A frosted cooling box with an ice latch |
@@ -610,6 +612,7 @@ A new stage touches all of these today:
 
 - `scenes/levels/LevelN.tscn`, with its first `layout`, its `blueprints`, its `recipe` and its three ores: `common`, `medium` and `rare`
 - `STAGE_COUNT` in `game_manager.gd`, and `BOSS_STAGES` for a boss. A new boss extends `scripts/boss_base.gd`
+- `machine_waves` in its scene, if its world has small machines. A new one extends `scripts/machine.gd`, with a scene in `scenes/machines/` and a letter in `MACHINES` (`level.gd`)
 - `CHESTS` in `inventory.gd`, and `ORES` and `FOUND_IN` there for a new world's ores, `GIFTS` in `items.gd` and `STAGE_MAX_LEVELS` in `skills.gd`
 - `KINDS` in `chest.gd`, and `WORLD_KINDS` there for a new world or `chest_kind` in the boss's scene
 - `STAGE_INFO` and, for a boss, `BOSS_FINDS` in `level_select.gd`, and `WORLDS` there for a new world
@@ -692,6 +695,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-01 | An enemy that dives at the robot now and then, so the bat can also damage one directly (E14) |
 | 2027-01-01 | Go for a harder World 1, weapons first: the Spiked bat and the Long blade hit bosses x2, World 1's gear costs more, and then small machines come to the stages (E1 to E13, G29 to G35, T4, T5) |
 | 2027-01-01 | The bosses are too easy, so every boss is more aggressive in its second and third phases (X41). The Crusher's jaw comes back up much sooner, and the Pipe Snake is faster in its last phase |
 | 2027-01-01 | The launch hits with the weapon: its damage and its power to go through bricks count from the first hit (R3) |

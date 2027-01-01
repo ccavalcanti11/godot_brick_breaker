@@ -19,6 +19,8 @@ signal cleared
 signal exploded(at: Vector2)
 signal blast_over(at: Vector2) # Every brick in reach has been hit
 signal last_bricks_reached
+signal machine_arrived(machine: Node2D)
+signal machine_broken(points: int, at: Vector2, drop: String, count: int)
 
 const LEFT := 128.0 # Inner sides of the walls in LevelBoundaries.tscn
 const RIGHT := 512.0
@@ -37,6 +39,14 @@ const BRICKS := {
 	"Z": preload("res://scenes/FreezerBrick.tscn"),
 }
 
+## The small machines of World 1, one letter each: R = Riveter   T = Stamper   G = Grabber
+const MACHINES := {
+	"R": preload("res://scenes/machines/Riveter.tscn"),
+	"T": preload("res://scenes/machines/Stamper.tscn"),
+	"G": preload("res://scenes/machines/Grabber.tscn"),
+}
+const MOST_MACHINES := 3 # In the stage at once (rule E6)
+
 @export var stage_name := ""
 @export_multiline var layout := ""
 @export_multiline var blueprints := PackedStringArray() # Shapes drawn by hand, with marks to fill. With `= []` the Godot editor and the Android app lose them
@@ -47,6 +57,8 @@ const BRICKS := {
 @export var rare := "" # The rare ore, which is not in every run
 @export var rare_count := Vector2i.ZERO # Fewest and most of it in a run that has it, in even numbers
 @export_range(0.0, 1.0) var rare_chance := 0.0 # Chance of a run with it. It grows after each run without
+@export var machine_waves := PackedStringArray() # Such as "10 RT": after 10 broken bricks, a Riveter and a Stamper come
+@export var machine_gap := 0.3 # Seconds between the end of one machine's attack and the next warning
 @export var cell_size := Vector2(32, 16)
 @export var top := 56.0
 @export var max_ball_speed := 440.0 # Lower where the bricks are close to the robot
@@ -59,11 +71,15 @@ const BRICKS := {
 
 var bricks_left := 0
 var running := false # Freezers only count while the ball is in play
+var frozen := false # During the Freeze special
 var boss: Node2D
 var blasting := false # While a blast is breaking bricks
 
 var _sliding_rows: Array[Dictionary] = []
 var _freezers := {} # Seconds until each one blows
+var _broken := 0 # Bricks
+var _waves_sent := 0
+var _calm_left := 0.0 # Seconds without a new attack of a small machine
 
 func _ready() -> void:
 	boss = get_node_or_null("Boss")
@@ -102,6 +118,49 @@ func _physics_process(delta: float) -> void:
 		_slide(row, delta)
 	if running:
 		_run_freezers(delta)
+		_calm_left = maxf(_calm_left - delta, machine_gap if _is_attacked() else 0.0)
+		_send_machines()
+
+# --- Small machines ---
+
+## Broken bricks bring them, never time (rule E4). A wave waits until there is room for all of it.
+func _send_machines() -> void:
+	if _waves_sent >= machine_waves.size() or bricks_left <= last_bricks:
+		return
+	var wave := machine_waves[_waves_sent].split(" ")
+	if _broken < int(wave[0]) or get_tree().get_nodes_in_group("machine").size() + wave[1].length() > MOST_MACHINES:
+		return
+	_waves_sent += 1
+	var robot: Node2D = get_tree().get_first_node_in_group("player")
+	var side := 1.0 if robot.global_position.x < center_x else -1.0 # Away from the robot
+	for letter in wave[1]:
+		var machine: Node2D = MACHINES[letter].instantiate()
+		machine.level = self
+		machine.side = side
+		side = -side
+		machine.broken.connect(func(it): machine_broken.emit(it.points, it.global_position, it.drop, it.drop_count))
+		last_bricks_reached.connect(machine.leave)
+		cleared.connect(machine.leave)
+		add_child(machine)
+		machine_arrived.emit(machine)
+
+func _is_attacked() -> bool:
+	return get_tree().get_nodes_in_group("machine").any(func(machine): return machine.is_attacking()) \
+			or get_tree().get_nodes_in_group("junk").any(func(junk): return not junk.returned)
+
+## One of them attacks at a time, and none right after a launch or a lost heart.
+## The one that has waited longest goes first.
+func may_attack(machine: Node2D) -> bool:
+	return _calm_left <= 0.0 and not _is_attacked() and not get_tree().get_nodes_in_group("machine").any(
+			func(other): return other._wait_left < machine._wait_left and other.wants_to_attack())
+
+func keep_calm(seconds: float) -> void:
+	_calm_left = maxf(_calm_left, seconds)
+
+## After a lost ball nothing may still be on its way to the robot.
+func stop_attacks() -> void:
+	get_tree().call_group("machine", "calm_down")
+	get_tree().call_group("junk", "queue_free")
 
 func _slide(row: Dictionary, delta: float) -> void:
 	var bricks: Array = row["bricks"].filter(func(brick): return is_instance_valid(brick))
@@ -177,6 +236,9 @@ func _blast_bricks(at: Vector2, damage: int, reaches: Callable, cracks_plates :=
 	for brick in $Bricks.get_children():
 		if brick.breakable and reaches.call((brick.global_position - at).abs()):
 			brick.blast(damage, cracks_plates)
+	for machine in get_tree().get_nodes_in_group("machine"):
+		if reaches.call((machine.global_position - at).abs()):
+			machine.hit(damage, false)
 	blasting = false
 	blast_over.emit(at)
 
@@ -237,6 +299,7 @@ func _show_last_bricks() -> void:
 
 func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, count: int) -> void:
 	bricks_left -= 1
+	_broken += 1
 	brick_destroyed.emit(points, at, color, drop, count)
 	if boss:
 		return

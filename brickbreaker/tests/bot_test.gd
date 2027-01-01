@@ -129,6 +129,10 @@ func _initialize() -> void:
 		await _check_crusher_pace()
 		await _check_crusher_aim()
 		await _check_defence()
+		await _check_machine_waves()
+		await _check_riveter()
+		await _check_stamper()
+		await _check_grabber()
 		await _check_radar()
 		await _check_bombs()
 		await _check_frost()
@@ -2050,7 +2054,7 @@ func _check_boss_phases() -> void:
 	ball.set_physics_process(false)
 	ball.speed = 300.0
 	ball._boost = 1.0
-	ball.global_position = Vector2(320, game.player.global_position.y - boss.BAT_HEIGHT - 150.0)
+	ball.global_position = Vector2(320, game.player.global_position.y - boss.BallWatch.BAT_HEIGHT - 150.0)
 	ball._set_direction(Vector2.DOWN) # Half a second away from the bat
 	check(boss.is_ball_due(0.4) and boss.is_ball_due(0.8) and not boss.is_ball_due(1.0) and not boss.is_ball_due(0.0), "an attack waits if it would land together with the ball")
 
@@ -2260,6 +2264,219 @@ func _check_defence() -> void:
 		await physics_frame
 	check(boss.health == boss.max_health - 5, "with the visor, returned junk deals 5 damage")
 	_equip()
+	Inventory.clear()
+
+## Brings one small machine into a stage, with the ball out of the way, and waits until it is in place
+func _call_machine(letter: String, stage := 1) -> Node2D:
+	var game := await open_stage(stage)
+	await _hold_ball(game)
+	game.level._calm_left = 0.0
+	return await _add_machine(game, letter)
+
+func _add_machine(game: Node, letter: String) -> Node2D:
+	game.level.machine_waves = PackedStringArray(["0 " + letter])
+	game.level._waves_sent = 0
+	await frames(2)
+	var machine: Node2D = get_nodes_in_group("machine").back()
+	while machine.state == machine.ARRIVING:
+		await physics_frame
+	return machine
+
+func _break_bricks(game: Node, count: int) -> void:
+	for brick in game.level.get_node("Bricks").get_children():
+		if count > 0 and brick.breakable and brick.blast_damage == 0 and brick.health > 0:
+			brick.hit(99)
+			count -= 1
+	await frames(3)
+
+func _check_machine_waves() -> void:
+	var kinds := {}
+	for stage in range(1, gm.STAGE_COUNT + 1):
+		var level: Node = load("res://scenes/levels/Level%d.tscn" % stage).instantiate()
+		kinds[stage] = Array(level.machine_waves).map(func(wave): return wave.get_slice(" ", 1))
+		level.free()
+	check(kinds[1].all(func(wave): return wave == "R") and "T" in kinds[2] and "RT" in kinds[3], "stage 1 has Riveters alone, stage 2 adds the Stamper and stage 3 sends both together %s" % kinds)
+	check(range(4, 9).all(func(stage): return kinds[stage].is_empty()), "the bosses and World 2 have none of World 1's machines")
+	var game := await open_stage(1)
+	await _hold_ball(game)
+	await _break_bricks(game, 5)
+	await frames(200)
+	check(get_nodes_in_group("machine").is_empty(), "waiting brings no machine")
+	await _break_bricks(game, 1)
+	var machines := get_nodes_in_group("machine")
+	check(machines.size() == 1 and Inventory.met.has("RIVETER"), "the sixth broken brick brings the first one, with a tip")
+	var seen := 0
+	while machines[0].state != machines[0].WARNING:
+		seen += 1
+		await physics_frame
+	check(seen >= 84, "the player sees it for 1.4 seconds before it warns (%d frames)" % seen)
+	machines[0].hit(9)
+	await frames(200)
+	check(get_nodes_in_group("machine").is_empty(), "a broken machine does not come back")
+	await _break_bricks(game, 20)
+	await frames(60)
+	check(get_nodes_in_group("machine").size() == 2, "two waves can be there together")
+	await _break_bricks(game, game.level.bricks_left - 3)
+	check(get_nodes_in_group("machine").all(func(machine): return machine.state == machine.LEAVING), "they fly away when the last bricks are left")
+	await _break_bricks(game, 3)
+	check(game.state == 3, "the stage is won by its bricks alone")
+	game = await open_stage(3)
+	await _hold_ball(game)
+	game.level.machine_waves = PackedStringArray(["0 RT", "0 RG"])
+	await frames(60)
+	check(get_nodes_in_group("machine").size() == 2, "a wave waits until no more than three would be there")
+	get_nodes_in_group("machine")[0].hit(9)
+	await frames(30)
+	check(get_nodes_in_group("machine").size() == 3, "and comes once there is room")
+	var most := 0
+	var attacks := 0
+	var attackers := {}
+	var was := false
+	game.player.raging = true # Nothing hurts it, so the watching goes on
+	for i in 900:
+		var junk := get_nodes_in_group("junk").filter(func(it): return not it.returned and not it.is_queued_for_deletion())
+		var busy := get_nodes_in_group("machine").filter(func(it): return it.is_attacking())
+		var shots := junk.filter(func(it): return "sender" in it).size()
+		most = maxi(most, busy.size() + shots)
+		attacks += int(busy.size() > 0 and not was)
+		was = busy.size() > 0
+		for machine in busy:
+			attackers[machine.title] = true
+		await physics_frame
+	check(attackers.size() == 3, "each of them gets its turn %s" % [attackers.keys()])
+	check(most == 1 and attacks >= 4, "only one of them attacks at a time (%d at once, %d attacks in 15 seconds)" % [most, attacks])
+	game.player.raging = false
+	game._lose_life()
+	await frames(3)
+	check(get_nodes_in_group("machine").all(func(it): return it.state != it.WARNING) and get_nodes_in_group("junk").is_empty(), "a lost ball ends their attacks")
+	await launch()
+	check(game.level._calm_left > 1.5, "and none starts right after a launch")
+	Inventory.clear()
+
+func _check_riveter() -> void:
+	var machine := await _call_machine("R")
+	var game := current_scene
+	while get_nodes_in_group("junk").is_empty():
+		await physics_frame
+	check(machine._warned >= 0.8, "the Riveter warns for 0.8 seconds")
+	await frames(90)
+	check(game.player.hearts == 1, "a rivet costs one heart")
+	check(game.level.bricks_left > 40, "and it goes through bricks without breaking them")
+	machine.health = 2
+	var scrap := Inventory.amount("scrap")
+	var ball: Node2D = game.main_ball
+	for weapon in [0, 3]:
+		machine = await _call_machine("R")
+		game = current_scene
+		ball = game.main_ball
+		ball.launched = true
+		ball.swing_damage = 1
+		ball.brick_power = 2 if weapon else 0
+		ball.global_position = machine.global_position + Vector2(0, 40)
+		ball._set_direction(Vector2.UP)
+		for i in 20:
+			await physics_frame
+		check(is_instance_valid(machine) and machine.health == 1 and ball.direction.y > 0.0, "the ball hurts a machine and bounces off%s" % (", also with a strong weapon" if weapon else ""))
+	scrap = Inventory.amount("scrap")
+	var score: int = gm.current_score
+	machine.hit(1, false)
+	check(Inventory.amount("scrap") == scrap + 3 and gm.current_score > score, "a broken Riveter gives 3 scrap and a score")
+	_give_item("weapon", 1)
+	machine = await _call_machine("R")
+	game = current_scene
+	ball = game.main_ball
+	game.player._give_weapon_power(ball)
+	ball._bounce_off_machine(machine, -ball.direction)
+	check(machine.health <= 0, "the Spiked bat breaks it in one hit")
+	_equip()
+	machine = await _call_machine("R")
+	game = current_scene
+	while game.player._time_in_reach.is_empty():
+		await physics_frame
+	await tap("player_hit")
+	for i in 90:
+		if not is_instance_valid(machine) or machine.health < 2:
+			break
+		await physics_frame
+	check(is_instance_valid(machine) and machine.health == 1 and game.player.hearts == 2, "a parry sends the rivet back at it")
+	Inventory.clear()
+
+func _check_stamper() -> void:
+	var machine := await _call_machine("T", 2)
+	var game := current_scene
+	while get_nodes_in_group("press").is_empty():
+		await physics_frame
+	var jaw: Node2D = get_nodes_in_group("press")[0]
+	check(absf(machine.position.x - game.player.position.x) < 30.0, "the Stamper slides over the robot first")
+	machine.hit(1)
+	check(machine.health == 1, "it takes double damage while its jaw is out")
+	var at := machine.position.x
+	while jaw.state == jaw.WARNING:
+		await physics_frame
+	check(jaw._time >= 0.8 and machine.position.x == at, "its stripes warn for 0.8 seconds, and it stands still")
+	await frames(30)
+	check(game.player.hearts == 1, "its jaw costs one heart")
+	machine = await _call_machine("T", 2)
+	game = current_scene
+	while get_nodes_in_group("press").is_empty():
+		await physics_frame
+	game.player.global_position.x = machine.global_position.x + 64.0
+	await frames(120)
+	check(game.player.hearts == 2 and get_nodes_in_group("press").is_empty() and machine.state == machine.FLYING, "leaving the stripes is safe, and it flies on")
+
+## Waits until the Grabber is on its way down
+func _wait_for_dive() -> Node2D:
+	var machine := await _call_machine("G", 3)
+	while machine.state != machine.ATTACKING:
+		await physics_frame
+	return machine
+
+func _check_grabber() -> void:
+	var machine := await _wait_for_dive()
+	var game := current_scene
+	check(machine._warned >= 0.9, "the Grabber warns for 0.9 seconds before it dives")
+	await frames(60)
+	check(game.player.hearts == 1, "its claws cost one heart")
+	while machine.state == machine.ATTACKING:
+		await physics_frame
+	check(machine.position.y == machine.fly_height and get_nodes_in_group("junk").is_empty(), "and it flies back up")
+	machine = await _call_machine("G", 3)
+	game = current_scene
+	while machine.state != machine.WARNING:
+		await physics_frame
+	var target: Vector2 = machine._target
+	game.player.global_position.x += 46.0 if target.x < 320.0 else -46.0
+	while machine.global_position != target:
+		await physics_frame
+	await frames(10)
+	check(machine._target == target and game.player.hearts == 2, "its target is fixed, so a step aside is safe")
+	check(not game.player._time_in_reach.is_empty(), "and the bat still reaches it while it hangs there")
+	await tap("player_hit")
+	await frames(20)
+	check(machine.health == 2 and machine.global_position.y < target.y and get_nodes_in_group("junk").is_empty(), "a swing of the bat hurts it directly and knocks it back up")
+	for weapon in [1, 3]:
+		_give_item("weapon", weapon)
+		machine = await _wait_for_dive()
+		game = current_scene
+		while game.player._time_in_reach.is_empty():
+			await physics_frame
+		await frames(5)
+		await tap("player_hit")
+		check(is_instance_valid(machine) and machine.health == 1 and game.player.hearts == 2, "the %s does 2 damage to it" % parts.get_part("weapon")["name"])
+	check(parts.get_uses("weapon", 3) == 49, "only the launch wore the weapon")
+	_equip()
+	machine = await _wait_for_dive()
+	game = current_scene
+	while game.player._time_in_reach.is_empty():
+		await physics_frame
+	await tap("player_hit")
+	check(is_instance_valid(machine) and machine.health == 1, "a parry does 1 more damage to it")
+	machine = await _wait_for_dive()
+	game = current_scene
+	await frames(5)
+	game._lose_life()
+	await frames(120)
+	check(machine.state == machine.FLYING and get_nodes_in_group("junk").is_empty() and game.player.hearts == 2, "a lost ball ends its dive")
 	Inventory.clear()
 
 func _find_bricks(game: Node, points: int) -> Array:
@@ -3925,6 +4142,16 @@ func _play_stage(number: int) -> void:
 	game.player.junk_hit.connect(func(_at, parried):
 		smashed[int(parried)] += 1
 		junk_distance = randf_range(66.0, 105.0))
+	if OS.get_cmdline_user_args().has("alone"): # To compare a stage with and without its small machines
+		game.level.machine_waves.clear()
+	var machines := [0, 0, 0] # Small machines that came, were broken, and hearts they cost
+	game.level.machine_arrived.connect(func(_machine): machines[0] += 1)
+	game.level.machine_broken.connect(func(_points, _at, _drop, _count): machines[1] += 1)
+	var hearts_before := [game.player.hearts]
+	game.player.hearts_changed.connect(func(hearts):
+		if number not in gm.BOSS_STAGES and hearts < hearts_before[0] and not game._ball_touches:
+			machines[2] += 1
+		hearts_before[0] = hearts)
 	var frost := [0, 0] # Layers cracked, and balls that bounced off
 	game.level.frost_cracked.connect(func(_points, _at): frost[0] += 1)
 	game.level.frost_melted.connect(func(_points, _at, _delay): frost[0] += 1)
@@ -4004,6 +4231,11 @@ func _play_stage(number: int) -> void:
 				continue
 			if (not falling or ball.global_position.y < 200.0) and absf(junk.global_position.x - player.global_position.x) < 45.0 and junk.global_position.y > 180.0:
 				target = player.global_position.x + (60.0 if junk.global_position.x < player.global_position.x else -60.0)
+		for machine in get_nodes_in_group("machine"): # Step out of the way of a dive once its line is seen
+			var ball_near: bool = falling and ball.global_position.y > 200.0
+			if not defends and "_target" in machine and machine.state == machine.WARNING and machine._warned > dodge_after and not ball_near \
+					and absf(machine._target.x - player.global_position.x) < 50.0:
+				target = machine._target.x + (60.0 if machine._target.x < 320.0 else -60.0)
 		for breath in get_nodes_in_group("breath"): # Step out of the column once it is seen
 			var ball_comes: bool = falling and ball.global_position.y > 200.0
 			if breath.threatens(player.global_position.x) and breath._time > dodge_after and not ball_comes:
@@ -4079,6 +4311,8 @@ func _play_stage(number: int) -> void:
 	print("hype: seconds at each level %s" % [hype_time.map(func(seconds): return roundi(seconds))])
 	if number in gm.BOSS_STAGES:
 		print("boss phases: seconds %s, standing still %s, hearts lost %s" % [phase_time.map(roundi), still_time.map(roundi), phase_hurts])
+	if machines[0]:
+		print("machines: %d came, %d broken, %d hearts lost to them" % machines)
 	print("junk smashed %d, sent back %d" % smashed)
 	print("chest %.1fs, found %s, hits left on the weapon %d" % [chest_frames / 60.0, game.found, parts.get_uses("weapon", parts.equipped["weapon"])])
 	check(game.state == 2, "the stage reached an end")

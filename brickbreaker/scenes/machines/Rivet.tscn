@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_junk.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rivet.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="shape"]
+radius = 6.0
+
+[node name="Rivet" type="Area2D" groups=["junk"]]
+z_index = 1
+collision_layer = 16
+collision_mask = 4
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("shape")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]
