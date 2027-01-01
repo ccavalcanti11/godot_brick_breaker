@@ -39,7 +39,7 @@ const BRICKS := {
 
 @export var stage_name := ""
 @export_multiline var layout := ""
-@export_multiline var blueprints: PackedStringArray = [] # Shapes drawn by hand, with marks to fill
+@export_multiline var blueprints := PackedStringArray() # Shapes drawn by hand, with marks to fill. With `= []` the Godot editor and the Android app lose them
 @export var recipe := {} # How many bombs and coins go into the marks, such as {"X": 3, "C": 4}
 @export var common := "B" # The common ore of the world, which fills the rest
 @export var medium := "" # The medium ore
