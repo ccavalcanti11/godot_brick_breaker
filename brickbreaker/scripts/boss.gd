@@ -2,9 +2,9 @@ extends "res://scripts/boss_base.gd"
 ## The Crusher. It slides along the top, and its fight has three phases:
 ## Until the launch it hides above the ceiling with only its jaw showing. Then it drops into the room.
 ##   1. It throws junk aimed at the robot.
-##   2. It slides over the robot, stops and slams its jaw down beside it (see boss_press.gd). Until the jaw is
-##      back, the ball hurts it twice as much.
-##   3. It takes turns: two pieces of junk at once, and then a slam. It moves fastest here.
+##   2. It slides over the robot, stops and slams its jaw down beside it (see boss_press.gd). From the fall until
+##      the jaw is back, the ball hurts it twice as much. After two slams it throws junk.
+##   3. Two pieces of junk at once, and then two slams, with no rest in between. It moves fastest here.
 ## Attacks wait when they would land together with the ball. Its eyes turn to the robot before each one.
 ## Its body breaks a little more in each phase, and in the last one it has lost an eye.
 
@@ -13,7 +13,6 @@ signal slammed(at: Vector2)
 signal open_hit # The ball struck it while the jaw was out
 
 const JunkScene = preload("res://scenes/BossJunk.tscn")
-const JUNK_SPEED := 150.0 # As in BossJunk.tscn
 const PressScene = preload("res://scenes/BossPress.tscn")
 const BODIES := [preload("res://assets/sprites/boss_crusher.png"), preload("res://assets/sprites/boss_crusher_cracked.png"),
 	preload("res://assets/sprites/boss_crusher_broken.png")] # In each phase
@@ -22,7 +21,7 @@ const JAWS := [preload("res://assets/sprites/boss_press.png"), preload("res://as
 const MOUTH := Vector2(0, 98)
 const MIDDLE := Vector2(0, 48)
 const PIECE := 25 # Size of the squares it breaks into
-const SLAM_PHASE := 1
+const ATTACKS := ["J", "SSJ", "JSS"] # The order in each phase: J is junk and S a slam
 const ANGRY_PHASE := 2
 const PHASE_TEXTS := ["", "LEAVE THE STRIPES, THEN HIT IT!", "IT IS ANGRY!"]
 const HINT := "Swing at the junk to smash it. Perfect timing sends it back!"
@@ -39,9 +38,8 @@ const AIMED := 6.0 # Close enough to be over the robot, in pixels
 @export var attack_interval := 3.6 # Seconds
 @export var warning_time := 0.7 # Seconds its eyes glow before the junk falls
 @export var phase_speeds: Array[float] = [1.0, 1.7, 2.2] # Multiply its speed in each phase
-@export var angry_attack_factor := 2.0 # Throws this much more often in the last phase
-@export var angry_slam_delay := 1.2 # Seconds from the junk to the next slam's warning, in the last phase
-@export var slam_interval := 0.6 # Seconds from the end of a slam to the next warning
+@export var rest_times: Array[float] = [0.0, 0.5, 0.0] # Seconds from the end of an attack to the next warning, from the second phase on
+@export var junk_speeds: Array[float] = [150.0, 190.0, 220.0] # In each phase
 @export var aim_time := 0.6 # Most seconds a slam waits for it to get over the robot
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
 @export var hidden_part := 74.0 # Pixels of it above the ceiling before the launch
@@ -51,7 +49,8 @@ const AIMED := 6.0 # Close enough to be over the robot, in pixels
 
 var _direction := 1.0
 var _attack_in := 0.0
-var _slams_next := false # In the last phase, junk and slams take turns
+var _slams_next := false
+var _turn := 0 # Attacks since the phase started
 var _above := 0.0 # Pixels of it that are still above the ceiling
 var _drop_speed := 0.0
 var _press: Area2D # The jaw while it slams
@@ -90,9 +89,13 @@ func _drop_in(delta: float) -> void:
 func is_angry() -> bool:
 	return phase == ANGRY_PHASE
 
-## Is its jaw out?
+## Is it busy with a slam, from the first stripes until the jaw is back?
 func is_open() -> bool:
 	return is_instance_valid(_press)
+
+## The ball only hurts it more once the jaw has really left its mouth, not while the stripes still warn.
+func is_exposed() -> bool:
+	return is_open() and _press.state != _press.WARNING
 
 func get_phase_text() -> String:
 	return PHASE_TEXTS[phase]
@@ -104,7 +107,7 @@ func get_particle_colors() -> Array:
 	return PARTICLE_COLORS
 
 func _get_damage(damage: int) -> int:
-	if not is_open():
+	if not is_exposed():
 		return damage
 	open_hit.emit()
 	return damage * open_damage
@@ -115,8 +118,8 @@ func _show_hit() -> void:
 	create_tween().tween_property(_sprite, "modulate", _color(), 0.2)
 
 func _on_phase_started() -> void:
-	_attack_in = slam_interval if phase == SLAM_PHASE else attack_interval / angry_attack_factor
-	_slams_next = phase == SLAM_PHASE
+	_turn = 0
+	_plan_attack(0.0)
 	_sprite.texture = BODIES[phase]
 	_throw_particles(MIDDLE, Vector2(40, 30), 16) # The bits that break off
 	var start := _sprite.position
@@ -170,15 +173,22 @@ func _physics_process(delta: float) -> void:
 	if _slams_next:
 		_sprite.frame = 0
 		if _attack_in <= 0.0 and _calm_left <= 0.0 and (_attack_in <= -aim_time or absf(_get_slam_place() - position.x) <= AIMED):
-			_slams_next = phase == SLAM_PHASE
-			_attack_in = slam_interval if _slams_next else attack_interval / angry_attack_factor
+			_turn += 1
+			_plan_attack(0.0) # It counts once the jaw is back
 			_slam()
 		return
 	_sprite.frame = 1 if _attack_in < warning_time else 0
 	if _attack_in <= 0.0 and not is_ball_due(_get_junk_time()):
-		_slams_next = is_angry()
-		_attack_in = angry_slam_delay if _slams_next else attack_interval
+		_turn += 1
+		_plan_attack(_get_junk_time())
 		_drop_junk()
+
+## Chooses the next attack and when its warning starts. `lands_in` is the time the last one still needs.
+func _plan_attack(lands_in: float) -> void:
+	_slams_next = ATTACKS[phase][_turn % ATTACKS[phase].length()] == "S"
+	_attack_in = lands_in + rest_times[phase] + (0.0 if _slams_next else warning_time)
+	if phase == 0:
+		_attack_in = attack_interval
 
 ## From side to side, but before a slam it goes to the robot and stays over it (rule X31).
 func _move(step: float) -> void:
@@ -198,7 +208,7 @@ func _get_slam_place() -> float:
 	return clampf(_get_robot().global_position.x, _middle - travel, _middle + travel)
 
 func _get_junk_time() -> float:
-	return (_get_robot().global_position.y - BAT_HEIGHT - global_position.y - MOUTH.y) / JUNK_SPEED
+	return (_get_robot().global_position.y - BAT_HEIGHT - global_position.y - MOUTH.y) / junk_speeds[phase]
 
 func _slam() -> void:
 	_press = PressScene.instantiate()
@@ -220,6 +230,7 @@ func _drop_junk() -> void:
 		var junk := JunkScene.instantiate()
 		junk.position = from
 		junk.direction = aim.rotated(angle)
+		junk.speed = junk_speeds[phase]
 		get_parent().add_child(junk)
 
 ## Small blasts run over it, and then it bursts into its own pieces. The chest waits for it.

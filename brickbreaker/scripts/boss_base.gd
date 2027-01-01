@@ -9,7 +9,7 @@ signal health_changed(share: float) # From 1 to 0
 signal phase_changed(phase: int)
 signal blasted(at: Vector2, radius: float) # A part of it blows up
 
-const PHASE_ENDS := [0.6, 0.25, 0.0] # Share of the health where each phase ends
+const PHASE_ENDS := [0.7, 0.35, 0.0] # Share of the health where each phase ends. The tougher phases are the longer ones.
 const BALL_TURNS_AT := 150.0 # About where a rising ball meets the bricks or the boss
 const BAT_HEIGHT := 60.0 # Above the robot's feet, where it hits the ball
 

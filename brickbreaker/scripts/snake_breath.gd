@@ -43,7 +43,7 @@ func _physics_process(delta: float) -> void:
 	var robot := get_tree().get_first_node_in_group("player")
 	match state:
 		WARNING:
-			if _time >= warning_time and not boss.is_ball_due(blow_time / 2.0):
+			if _time >= warning_time and boss.is_at_breath_place() and not boss.is_ball_due(blow_time / 2.0):
 				_next(BLOWING)
 				Sfx.play("frost_melt")
 		BLOWING:

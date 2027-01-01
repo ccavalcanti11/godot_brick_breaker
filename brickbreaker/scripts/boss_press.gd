@@ -16,11 +16,11 @@ const AMBER := Color("ffcc5c")
 const DARK := Color("0c0810")
 const STEEL := Color("6a7488")
 
-@export var warning_time := 1.1 # Seconds the stripes show before the jaw falls
+@export var warning_time := 0.9 # Seconds the stripes show before the jaw falls
 @export var drop_speed := 650.0
-@export var rest_time := 0.3 # Seconds it stays down
-@export var rise_speed := 600.0
-@export var knocked_speed := 700.0 # Speed of going back up after a swing
+@export var rest_time := 0.1 # Seconds it stays down
+@export var rise_speed := 1000.0
+@export var knocked_speed := 1100.0 # Speed of going back up after a swing
 
 var direction := Vector2.DOWN # A parry needs something that falls
 var returned := false # True once the bat has hit it, and then it is harmless
