@@ -60,4 +60,16 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEYSTORE_PASSWORD"
 godot --headless --path "$work/game" --import
 godot --headless --path "$work/game" --export-release Android "$out"
 apksigner verify "$out"
+
+# The app must hold the same scenes as the project
+mkdir "$work/app"
+(cd "$work/app" && jar xf "$out" assets)
+godot --headless --path "$work/game" -s "$here/list_scenes.gd" -- "$work/project.txt" > /dev/null 2>&1
+godot --headless --path "$work/app/assets" -s "$here/list_scenes.gd" -- "$work/app.txt" > /dev/null 2>&1
+grep -q blueprints "$work/project.txt"
+if ! diff <(sort "$work/project.txt") <(sort "$work/app.txt"); then
+	rm "$out"
+	echo "The app lost or changed the values above, so it was deleted" >&2
+	exit 1
+fi
 echo "Built $out, version $name"
