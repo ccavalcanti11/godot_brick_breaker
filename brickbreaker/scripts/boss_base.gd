@@ -10,8 +10,7 @@ signal phase_changed(phase: int)
 signal blasted(at: Vector2, radius: float) # A part of it blows up
 
 const PHASE_ENDS := [0.7, 0.35, 0.0] # Share of the health where each phase ends. The tougher phases are the longer ones.
-const BALL_TURNS_AT := 150.0 # About where a rising ball meets the bricks or the boss
-const BAT_HEIGHT := 60.0 # Above the robot's feet, where it hits the ball
+const BallWatch = preload("res://scripts/ball_watch.gd")
 
 @export var max_health := 95
 @export var hit_safe_time := 0.35 # Stops a ball trapped above the bricks from ending the fight
@@ -104,16 +103,7 @@ func _get_robot() -> Node2D:
 
 ## Will the ball come down to the bat at about the moment an attack lands, in seconds from now?
 func is_ball_due(lands_in: float) -> bool:
-	var bat_y := _get_robot().global_position.y - BAT_HEIGHT
-	for ball in get_tree().get_nodes_in_group("ball"):
-		if ball.is_rage_ball or not ball.launched:
-			continue
-		var way: float = bat_y - ball.global_position.y
-		if ball.direction.y < 0.0: # It still has to go up and turn around
-			way = maxf(ball.global_position.y - BALL_TURNS_AT, 0.0) + bat_y - minf(BALL_TURNS_AT, ball.global_position.y)
-		var arrives_in: float = maxf(way, 0.0) / (absf(ball.direction.y) * ball.current_speed())
-		return absf(arrives_in - lands_in) < ball_margin
-	return false
+	return BallWatch.is_due(get_tree(), lands_in, ball_margin)
 
 # --- Clearing up ---
 

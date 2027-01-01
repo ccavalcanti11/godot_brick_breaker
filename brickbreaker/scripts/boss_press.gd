@@ -2,20 +2,21 @@ extends Area2D
 ## The Crusher's own jaw, slammed down into the drop until its rods stop it. Hazard stripes mark its lane first.
 ## Flying out of them is the safe answer. A swing at the falling jaw knocks it back up, and
 ## a parry also hurts the boss. It counts as junk, so the bat treats both the same way.
+## The Stamper has a small copy of it, as in scenes/machines/StamperJaw.tscn.
 
 signal landed(at: Vector2)
 signal finished
 
 enum { WARNING, DROPPING, RESTING, RISING }
 
-const SIZE := Vector2(104, 28) # Of the jaw, the marked area and what gets hurt
-const REST_Y := 86.0 # Middle of the jaw inside the boss
-const RODS := [-32.0, 32.0]
 const LaneMark = preload("res://scripts/lane_mark.gd")
 const AMBER := Color("ffcc5c")
 const DARK := Color("0c0810")
 const STEEL := Color("6a7488")
 
+@export var size := Vector2(104, 28) # Of the jaw, the marked area and what gets hurt
+@export var rest_y := 86.0 # Middle of the jaw inside the boss
+@export var rod_x := 32.0 # From the middle to each rod
 @export var warning_time := 0.9 # Seconds the stripes show before the jaw falls
 @export var drop_speed := 650.0
 @export var rest_time := 0.1 # Seconds it stays down
@@ -33,9 +34,9 @@ var _lane := LaneMark.new()
 var _speed_up := rise_speed
 
 func _ready() -> void:
-	position = Vector2(0, REST_Y)
+	position = Vector2(0, rest_y)
 	_lane.hazard = true
-	_lane.width = SIZE.x
+	_lane.width = size.x
 	_lane.lit_color = AMBER
 	_lane.dim_color = AMBER.darkened(0.45)
 	add_child(_lane)
@@ -43,7 +44,7 @@ func _ready() -> void:
 	Sfx.play("slam_warning", 0.0)
 
 func get_drop_time() -> float:
-	return (robot_y - SIZE.y / 2.0 - global_position.y) / drop_speed
+	return (robot_y - size.y / 2.0 - global_position.y) / drop_speed
 
 func _physics_process(delta: float) -> void:
 	_time += delta
@@ -56,10 +57,10 @@ func _physics_process(delta: float) -> void:
 				$Sprite2D.position.x = 0.0
 				state = DROPPING
 		DROPPING:
-			global_position.y = minf(global_position.y + drop_speed * delta, robot_y - SIZE.y / 2.0)
+			global_position.y = minf(global_position.y + drop_speed * delta, robot_y - size.y / 2.0)
 			for body in get_overlapping_bodies():
 				body.take_hit()
-			if global_position.y >= robot_y - SIZE.y / 2.0:
+			if global_position.y >= robot_y - size.y / 2.0:
 				state = RESTING
 				_time = 0.0
 				Sfx.play("slam")
@@ -68,15 +69,15 @@ func _physics_process(delta: float) -> void:
 			if _time >= rest_time:
 				state = RISING
 		RISING:
-			position.y = maxf(position.y - _speed_up * delta, REST_Y)
-			if position.y == REST_Y:
+			position.y = maxf(position.y - _speed_up * delta, rest_y)
+			if position.y == rest_y:
 				finished.emit()
 				queue_free()
 
 func _place_lane() -> void:
 	_lane.visible = state == WARNING or state == DROPPING
 	_lane.always_lit = state == DROPPING
-	_lane.top = SIZE.y / 2.0
+	_lane.top = size.y / 2.0
 	_lane.robot_y = robot_y - global_position.y
 
 func smash() -> void:
@@ -95,7 +96,7 @@ func _knock_back() -> void:
 	_speed_up = knocked_speed
 
 func _draw() -> void:
-	for x in RODS: # The rods that push the jaw out of the boss
-		var top := REST_Y - position.y - SIZE.y / 2.0 - 4.0
+	for x in [-rod_x, rod_x]: # The rods that push the jaw out of the boss
+		var top := rest_y - position.y - size.y / 2.0 - 4.0
 		draw_rect(Rect2(x - 5.0, top, 10.0, -top), DARK)
 		draw_rect(Rect2(x - 3.0, top, 6.0, -top), STEEL)

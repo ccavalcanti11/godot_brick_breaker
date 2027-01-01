@@ -563,6 +563,46 @@ The last two layouts of each stage are saved in `user://progress.cfg`. The bot p
 `play 2 <seed> 1 1 clumsy varied`, and the fourth blueprint with `play 2 <seed> 1 1 clumsy blueprint=3`. Its results are in
 `LEVEL_GENERATION.md`.
 
+## Small machines: `scenes/machines/`
+
+The enemies of World 1's stages (rules E1 to E14). `machine_waves` in each stage scene says when they come: `"7 RT"` sends a Riveter (`R`)
+and a Stamper (`T`) after 7 broken bricks. `G` is the Grabber. A wave waits until at most `MOST_MACHINES` (3) would be there.
+
+| Stage | Waves |
+|---|---|
+| 1 | `6 R`, `16 R`, `26 R` |
+| 2 | `3 R`, `9 T`, `15 RT`, `23 R` |
+| 3 | `2 G`, `7 RT`, `14 RG`, `22 RT` |
+
+| Value | Riveter | Stamper | Grabber | What it does |
+|---|---|---|---|---|
+| `max_health` | 2 | 3 | 3 | Damage it takes |
+| `drop`, `drop_count` | 3 scrap | 2 crystal | 2 crystal | What it always gives |
+| `wait` | 0.9 | 1.2 | 1.0 | Seconds between its attacks |
+| `warning_time` | 0.8 | 0.8 | 0.9 | Seconds of warning |
+| `speed` | 46 | 46 | 46 | Pixels per second while it flies |
+| `first_wait` | 1.4 | 1.4 | 1.4 | Seconds in view before its first warning |
+| Attack | `rivet_speed` 150 | `drop_speed` of `StamperJaw.tscn` 650 | `dive_speed` 330 | Pixels per second |
+
+- `low_time` (0.55) is how long the Grabber hangs beside the robot after a miss, where a swing still reaches it.
+- `machine_gap` (0.3) in the stage is the least time between two attacks. `LAUNCH_CALM` (2.0) and `HURT_CALM` (1.0) in `game.gd` are
+  the quiet seconds after a launch and a lost heart.
+- `machine_damage` in `robot_parts.gd` is extra damage against them. Only the Spiked bat has it (1).
+- The Stamper takes double damage while its jaw is out.
+
+Test bot wins with a new layout in each game, without and with the machines (`alone` leaves them out). 80 games each, no skills or items.
+The clumsy bot is `play <stage> <seed> <weapon> <armour> clumsy varied`:
+
+| Stage | Starting bat, no armour | Spiked bat, scrap plating |
+|---|---|---|
+| 1 | 35, 33 | 67, 68 |
+| 2 | 44, 27 | 70, 64 |
+| 3 | 40, 29 | 64, 57 of 79 |
+
+One game of stage 3 was stopped after 100 seconds without an end, and it did not happen again in 160 more.
+With the machines in stage 3, the starting bat and scrap plating won 47 of 80. The steady bot (`defend power varied`) won 39 of 40
+with the Spiked bat and scrap plating, and 34 of 40 with the starting bat and no armour.
+
 ## Controls: `scripts/controls.gd`
 
 `ACTIONS` has every action with its keys and controller buttons. Text on screen names an action in

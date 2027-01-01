@@ -48,6 +48,7 @@ medium_count = Vector2i(4, 8)
 rare = "A"
 rare_count = Vector2i(4, 4)
 rare_chance = 0.2
+machine_waves = PackedStringArray("6 R", "16 R", "26 R")
 
 [node name="LevelBoundaries" parent="." instance=ExtResource("2_bounds")]
 
