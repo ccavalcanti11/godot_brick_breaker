@@ -16,6 +16,7 @@ const ChestScene = preload("res://scenes/Chest.tscn")
 const Blast = preload("res://scripts/blast.gd")
 const Hype = preload("res://scripts/hype.gd")
 const HypeFlame = preload("res://scripts/hype_flame.gd")
+const HypeImpact = preload("res://scripts/hype_impact.gd")
 const HeatWave = preload("res://scripts/heat_wave.gd")
 const LandingMarker = preload("res://scripts/landing_marker.gd")
 const PauseMenuScene = preload("res://scenes/PauseMenu.tscn")
@@ -39,6 +40,9 @@ const FROST_BITS := {
 	"steam": {"texture": preload("res://assets/sprites/steam.png"), "amount": 5, "speed": 45.0, "spread": 25.0, "gravity": -50.0, "spin": 0.0, "time": 0.6, "shrinks": true},
 }
 const SMOKE := {"texture": preload("res://assets/sprites/smoke.png"), "amount": 7, "speed": 45.0, "spread": 60.0, "gravity": -60.0, "spin": 0.0, "time": 0.6, "shrinks": true}
+const HYPE_DEBRIS := 0.25 # Each level throws the pieces of a brick this much faster, and as many more of them
+const BURST_REACH := 34.0 # On fire, a hit hurts the bricks whose middle is this near. That leaves out the diagonal ones.
+const BURST_DAMAGE := 1
 const HYPE_TEXTS := ["", "HYPE x1.25", "HYPE x1.5", "ON FIRE! x2"] # With the multipliers of hype.gd
 const HYPE_TEXT_GAP := 42.0 # From the middle of the robot to the text
 const HYPE_COLORS := [Color.WHITE, Color("ff7828"), Color("ff7828"), Color("ffcc5c")]
@@ -252,6 +256,7 @@ func _give_ball() -> void:
 	main_ball.max_speed = level.max_ball_speed
 	main_ball.position = player.get_ball_rest_position()
 	main_ball.blocked.connect(_on_ball_blocked)
+	main_ball.struck.connect(_on_ball_struck)
 	main_ball.special_struck.connect(_on_special_struck.bind(main_ball))
 	ball_container.add_child(main_ball)
 	_flame.ball = main_ball
@@ -360,6 +365,7 @@ func _on_weapon_hit(ball: Node2D, parried: bool, powered: bool) -> void:
 		parries += int(parried)
 		hype.add_hit(parried or powered)
 		ball.burning = hype.level == Hype.Level.FIRE
+		ball.blazing = ball.burning
 		_add_charge(parry_charge if parried else swing_charge)
 	if parried:
 		_spawn_popup(ball.global_position + Vector2(0, 16), "PARRY!", Color("ffe066"))
@@ -504,7 +510,7 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 	points = _score(points)
 	_shake = maxf(_shake, 1.0)
 	if DEBRIS.has(drop):
-		_spawn_pieces(at, DEBRIS[drop])
+		_spawn_pieces(at, DEBRIS[drop], 1.0 + hype.level * HYPE_DEBRIS)
 	else:
 		_spawn_debris(at, color)
 	_last_points = points
@@ -628,6 +634,19 @@ func _show_hype_text(text: String, color: Color) -> void:
 	var away := HYPE_TEXT_GAP + _hype_popup.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _hype_popup.get_theme_font_size("font_size")).x / 2.0
 	_hype_popup.position.x += away if player.global_position.x - away * 2.0 + HYPE_TEXT_GAP < level.LEFT else -away
 
+## The hits show the hype too: sparks at first, then more of them, and on fire a small explosion (rules H16 and H17).
+func _on_ball_struck(target: Node2D, at: Vector2, normal: Vector2) -> void:
+	if state != State.PLAYING or hype.level == Hype.Level.NONE:
+		return # That hit won the stage, or there is no hype
+	var impact := HypeImpact.new()
+	level.add_child(impact) # Over the bricks, but under the ball
+	impact.start(hype.level, at, normal)
+	if hype.level < Hype.Level.FIRE:
+		return
+	Sfx.play("hype_burst")
+	if target != level.boss: # The ball itself hurts a boss a little more
+		_start_blast_score(target.health <= 0)
+		level.burst(target.global_position, BURST_REACH, BURST_DAMAGE)
 ## A mistake: the flame shrinks with a puff of smoke.
 func _cool_hype() -> void:
 	var before: int = hype.level
@@ -1021,7 +1040,7 @@ func _spawn_debris(at: Vector2, color: Color) -> void:
 	debris.emitting = true
 
 ## A brick breaks into pieces of its material, and each material falls in its own way.
-func _spawn_pieces(at: Vector2, style: Dictionary) -> void:
+func _spawn_pieces(at: Vector2, style: Dictionary, power := 1.0) -> void:
 	var pieces := CPUParticles2D.new()
 	pieces.position = at
 	pieces.texture = style["texture"]
@@ -1033,7 +1052,7 @@ func _spawn_pieces(at: Vector2, style: Dictionary) -> void:
 	pieces.anim_offset_max = 1.0 # Each piece is one of the three drawings
 	pieces.one_shot = true
 	pieces.explosiveness = 1.0
-	pieces.amount = style.get("amount", 8)
+	pieces.amount = roundi(style.get("amount", 8) * power)
 	if style.get("shrinks", false): # Nothing fades by turning see-through
 		pieces.scale_amount_curve = Curve.new()
 		pieces.scale_amount_curve.add_point(Vector2(0.3, 1.0))
@@ -1044,8 +1063,8 @@ func _spawn_pieces(at: Vector2, style: Dictionary) -> void:
 	pieces.direction = Vector2.UP
 	pieces.spread = style["spread"]
 	pieces.gravity = Vector2(0, style["gravity"])
-	pieces.initial_velocity_min = style["speed"] * 0.4
-	pieces.initial_velocity_max = style["speed"]
+	pieces.initial_velocity_min = style["speed"] * 0.4 * power
+	pieces.initial_velocity_max = style["speed"] * power
 	pieces.angular_velocity_min = -style["spin"]
 	pieces.angular_velocity_max = style["spin"]
 	pieces.finished.connect(pieces.queue_free)

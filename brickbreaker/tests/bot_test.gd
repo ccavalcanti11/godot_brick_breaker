@@ -21,6 +21,7 @@ const Card = preload("res://scripts/menu_card.gd")
 const GearArt = preload("res://scripts/gear_art.gd")
 const Inventory = preload("res://scripts/inventory.gd")
 const Hype = preload("res://scripts/hype.gd")
+const HypeImpact = preload("res://scripts/hype_impact.gd")
 const Items = preload("res://scripts/items.gd")
 const Controls = preload("res://scripts/controls.gd")
 const PhoneScreen = preload("res://scripts/phone_screen.gd")
@@ -82,6 +83,7 @@ func _initialize() -> void:
 		await _check_hype()
 		await _check_hype_mistakes()
 		await _check_burning_ball()
+		await _check_hype_hits()
 		await _check_special_bar_and_rage()
 		await _check_rage_robot()
 		await _check_special_ends_with_the_ball()
@@ -845,6 +847,7 @@ func _check_burning_ball() -> void:
 		while game.swings == 0 or not ball.is_physics_processing():
 			await physics_frame
 		var frosted: Array = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.frosted and brick.position.y == 120.0)
+		frosted = [frosted[0], frosted[-1]] # Far apart, since the explosion cracks the frost beside a hit
 		check(ball.burning == (points > 0), "the ball burns only on fire")
 		for i in 2:
 			ball.bonus_damage = 0
@@ -855,6 +858,51 @@ func _check_burning_ball() -> void:
 		check(frosted[0].health == (1 if points > 0 else 2) and frosted[1].health == 2, "on fire only the first is hit through its frost (%d and %d)" % [frosted[0].health, frosted[1].health])
 	Skills.clear()
 	Inventory.clear()
+
+func _check_hype_hits() -> void:
+	_equip()
+	var count := func(game: Node) -> int: return game.level.get_children().filter(func(child): return child.get_script() == HypeImpact).size()
+	var left := []
+	for points in [0, 3, 7, 12]: # The same hit at each level
+		var game := await open_stage(1)
+		var ball := await place_ball(game, Vector2(304, 170), Vector2.UP)
+		game.hype._set_points(points)
+		var total := func() -> int: return game.level.get_node("Bricks").get_children().reduce(func(sum, brick): return sum + maxi(brick.health, 0), 0)
+		var before: int = total.call()
+		while ball.direction.y < 0.0:
+			await physics_frame
+		await frames(2)
+		left.append(before - total.call())
+		check(count.call(game) == int(points > 0), "a hit shows an impact only with hype (%d points)" % points)
+	check(left[0] == 1 and left[1] == 1 and left[2] == 1 and left[3] >= 3 and left[3] <= 7, "only on fire the bricks around are hit too %s" % [left])
+
+	var game := await open_stage(1) # Pierce keeps its own look
+	var ball := await place_ball(game, Vector2(304, 170), Vector2.UP)
+	game.hype._set_points(12)
+	ball.piercing = true
+	await frames(12)
+	check(count.call(game) == 0, "during Pierce there is no explosion")
+
+	game = await open_stage(6)
+	var plated: Node2D = game.level.get_node("Bricks").get_children().filter(func(brick): return brick.plated)[0]
+	plated.melt()
+	game.level.burst(plated.global_position + Vector2(0, 16), game.BURST_REACH, game.BURST_DAMAGE)
+	check(plated.health > 0 and not plated.plate_cracked_open, "the explosion does not crack a steel plate")
+
+	var damages := []
+	for points in [0, 12]:
+		game = await open_stage(4)
+		ball = await place_ball(game, Vector2(320, 300), Vector2.UP)
+		var boss: Node2D = game.level.boss
+		game.hype._set_points(points)
+		ball.blazing = points > 0
+		for i in 2:
+			var before: int = boss.health
+			boss._safe_time_left = 0.0
+			ball.direction = Vector2.UP
+			ball._bounce_off_boss(boss, Vector2.DOWN)
+			damages.append(before - boss.health)
+	check(damages == [1, 1, 2, 1], "on fire the first hit on a boss after a swing does 1 more damage %s" % [damages])
 
 func _check_special_bar_and_rage() -> void:
 	var game := await open_stage(1)

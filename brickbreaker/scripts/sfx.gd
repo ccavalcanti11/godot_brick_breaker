@@ -21,6 +21,7 @@ const SOUNDS := {
 	"power_hit": "res://assets/sounds/power_hit.wav",
 	"hype_up": "res://assets/sounds/hype_up.wav",
 	"hype_fire": "res://assets/sounds/hype_fire.wav",
+	"hype_burst": "res://assets/sounds/hype_burst.wav",
 	"hype_down": "res://assets/sounds/hype_down.wav",
 	"rage": "res://assets/sounds/rage.wav",
 	"ball_lost": "res://assets/sounds/ball_lost.wav",

@@ -98,7 +98,7 @@ playtest and a go. The [hype meter guide][hype] has the pictures, the research a
 | **H3.** A mistake costs one level: the ball touches the body, a boss attack costs a heart, or the Safety net saves the ball. Losing the ball clears the hype, and every stage starts without any. | Decided |
 | **H4.** Hype never drops with time or after a missed swing, because the player has to wait for the ball. | Decided |
 | **H5.** The multiplier fills the special bar faster and raises the score. | Decided |
-| **H6.** Hype never gives EXP, materials or gold (G4), never hurts a boss more, and never speeds up the ball. | Decided |
+| **H6.** Hype never gives EXP, materials or gold (G4), and never speeds up the ball. It hurts a boss only slightly more: on fire, the first hit after each swing does 1 more damage. | Decided, but the 1 is a Guideline |
 | **H7.** On fire, the ball melts the frost of the first frosted brick it hits after each swing, but never a boss's. This is an exception to B14. | Decided |
 | **H8.** Skills give hype more uses. They never raise the multiplier (G12). The meter itself is not a skill: every player has it from the first stage. | Decided |
 | **H9.** Hype is a bonus. No stage or boss may require it. | Decided |
@@ -108,6 +108,8 @@ playtest and a go. The [hype meter guide][hype] has the pictures, the research a
 | **H13.** Three small flames beside the special bar repeat the level. They are hidden while there is no hype (A5). | Decided |
 | **H14.** The hit sound rises with each point, and going up or down a level has its own sound. Hype never flashes, shakes or freezes the screen. | Decided |
 | **H15.** A special ball keeps its own picture in front of the flame. During Pierce and Freeze the flame hides, and the level stays. | Decided |
+| **H16.** Hits show the hype too: Warm gives a small flash and a few sparks where the ball hits, Hot a bigger one, and a brick's pieces fly harder at each level. | Decided, but the looks are a Guideline |
+| **H17.** On fire, every hit is a small explosion that does 1 damage to the bricks above, below and beside. It stays weaker than the Explosive ball: it is smaller, leaves out the diagonal bricks and never cracks a steel plate. Special balls, Pierce and Freeze keep their own hits. | Decided, but the details are a Guideline |
 
 ## 3. Bricks and materials
 
@@ -631,6 +633,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | The hits show the hype, and on fire the ball explodes like a weak Explosive ball (H16, H17). It also hurts a boss slightly more, which replaces the part of H6 that said never |
 | 2026-12-31 | The strength bar does not start again when the button is held too long, because that is counterintuitive. Past the gold the hit is a little stronger than a normal one (R12) |
 | 2026-12-31 | The robot turns to face the way it moves, so its horn points there. The bat stays in the same hand (R15) |
 | 2026-12-31 | Go for the hype meter and the burning ball. The four hype skills come after a playtest |
