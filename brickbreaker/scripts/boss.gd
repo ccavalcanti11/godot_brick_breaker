@@ -5,7 +5,8 @@ extends "res://scripts/boss_base.gd"
 ##   2. It slides over the robot, stops and slams its jaw down beside it (see boss_press.gd). From the fall until
 ##      the jaw is back, the ball hurts it twice as much. After two slams it throws junk.
 ##   3. Two pieces of junk at once, and then two slams, with no rest in between. It moves fastest here.
-## Attacks wait when they would land together with the ball. Its eyes turn to the robot before each one.
+## Attacks wait when they would land together with the ball, but a slam hardly waits once the robot is under the jaw,
+## and in the last phase nothing waits, because it is desperate. Its eyes turn to the robot before each one.
 ## Its body breaks a little more in each phase, and in the last one it has lost an eye.
 
 const Settings = preload("res://scripts/settings.gd")
@@ -40,7 +41,8 @@ const AIMED := 6.0 # Close enough to be over the robot, in pixels
 @export var phase_speeds: Array[float] = [1.0, 1.7, 2.2] # Multiply its speed in each phase
 @export var rest_times: Array[float] = [0.0, 0.5, 0.0] # Seconds from the end of an attack to the next warning, from the second phase on
 @export var junk_speeds: Array[float] = [150.0, 190.0, 220.0] # In each phase
-@export var aim_time := 0.6 # Most seconds a slam waits for it to get over the robot
+@export var aim_times: Array[float] = [0.0, 0.6, 0.2] # Most seconds a slam waits for it to get over the robot, in each phase
+@export var zone_wait := 0.15 # Seconds from the robot being under the jaw, once the stripes are done, until it falls
 @export var open_damage := 2 # Multiplies the ball's damage while the jaw is out, which rewards a good dodge
 @export var hidden_part := 74.0 # Pixels of it above the ceiling before the launch
 @export var lurk_speed := 32.0 # How fast its jaw sinks into view during the warning
@@ -88,6 +90,10 @@ func _drop_in(delta: float) -> void:
 
 func is_angry() -> bool:
 	return phase == ANGRY_PHASE
+
+## In the last phase it attacks without waiting for a good moment.
+func is_ball_due(lands_in: float) -> bool:
+	return not is_angry() and super(lands_in)
 
 ## Is it busy with a slam, from the first stripes until the jaw is back?
 func is_open() -> bool:
@@ -172,7 +178,7 @@ func _physics_process(delta: float) -> void:
 	_attack_in = _put_off(_attack_in - warning) + warning - delta
 	if _slams_next:
 		_sprite.frame = 0
-		if _attack_in <= 0.0 and _calm_left <= 0.0 and (_attack_in <= -aim_time or absf(_get_slam_place() - position.x) <= AIMED):
+		if _attack_in <= 0.0 and _calm_left <= 0.0 and (_attack_in <= -aim_times[phase] or absf(_get_slam_place() - position.x) <= AIMED):
 			_turn += 1
 			_plan_attack(0.0) # It counts once the jaw is back
 			_slam()
@@ -213,6 +219,7 @@ func _get_junk_time() -> float:
 func _slam() -> void:
 	_press = PressScene.instantiate()
 	_press.boss = self
+	_press.zone_wait = zone_wait
 	_press.robot_y = _get_robot().global_position.y
 	_press.get_node("Sprite2D").texture = JAWS[phase]
 	_press.landed.connect(slammed.emit)

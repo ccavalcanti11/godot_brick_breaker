@@ -18,6 +18,7 @@ const STEEL := Color("6a7488")
 @export var rest_y := 86.0 # Middle of the jaw inside the boss
 @export var rod_x := 32.0 # From the middle to each rod
 @export var warning_time := 0.9 # Seconds the stripes show before the jaw falls
+@export var zone_wait := INF # Most seconds it still holds back for the ball once the robot is under it. The Crusher sets it.
 @export var drop_speed := 650.0
 @export var rest_time := 0.1 # Seconds it stays down
 @export var rise_speed := 1000.0
@@ -30,6 +31,7 @@ var boss: Node2D
 var state := WARNING
 
 var _time := 0.0
+var _zone_time := 0.0 # Seconds the robot has been under it since the warning ended
 var _lane := LaneMark.new()
 var _speed_up := rise_speed
 
@@ -53,7 +55,9 @@ func _physics_process(delta: float) -> void:
 	match state:
 		WARNING:
 			$Sprite2D.position.x = roundf(sin(_time * 60.0)) # Shakes, ready to fall
-			if _time >= warning_time and not boss.is_ball_due(get_drop_time()):
+			if _time >= warning_time and _is_robot_below():
+				_zone_time += delta
+			if _time >= warning_time and (_zone_time >= zone_wait or not boss.is_ball_due(get_drop_time())):
 				$Sprite2D.position.x = 0.0
 				state = DROPPING
 		DROPPING:
@@ -73,6 +77,10 @@ func _physics_process(delta: float) -> void:
 			if position.y == rest_y:
 				finished.emit()
 				queue_free()
+
+func _is_robot_below() -> bool:
+	var robot := get_tree().get_first_node_in_group("player")
+	return absf(robot.global_position.x - global_position.x) < (size.x + robot.get_width()) / 2.0
 
 func _place_lane() -> void:
 	_lane.visible = state == WARNING or state == DROPPING

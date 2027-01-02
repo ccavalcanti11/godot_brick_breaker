@@ -365,13 +365,14 @@ lock in `chest_locks.png`, and three broken bits.
 | `ATTACKS` | J, SSJ, JSS | The order of its attacks in each phase: J is junk and S a slam |
 | `rest_times` | -, 0.5, 0 | Seconds from the end of an attack to the next warning, in the second and third phase |
 | `junk_speeds` | 150, 190, 220 | Speed of its junk in each phase |
-| `aim_time` | 0.6 | It slides over the robot before a slam. This is the most extra time, in seconds, that the slam waits for it to get there |
+| `aim_times` | -, 0.6, 0.2 | It slides over the robot before a slam. This is the most extra time, in seconds, that the slam waits for it to get there, in each phase |
+| `zone_wait` | 0.15 | In the second phase, once the stripes are done, the jaw may wait for the ball. It falls this many seconds after the robot is under it |
 | `open_damage` | 2 | Multiplies the ball's damage from the moment the jaw falls until it is back. The stripes before it do not count |
 | `phase_pause` | 1 | Seconds without attacks or damage between two phases |
 | `death_blasts` | 5 | Small blasts before it bursts into pieces |
 | `death_freeze` | 0.25 | Seconds it stands still and white before the last blast |
 | `chest_kind` | crusher | The chest it leaves, from `KINDS` in `scripts/chest.gd` |
-| `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds |
+| `ball_margin` | 0.4 | An attack waits if it would land this close to the ball's return, in seconds. The Crusher's last phase ignores it |
 | `look_time` | 0.4 | Seconds it looks at the robot before a warning |
 | `hurt_calm` / `launch_calm` | 1 / 2 | Seconds without a new warning after the robot loses a heart, and after each launch |
 | `hidden_part` / `lurk_speed` | 74 / 32 | Pixels of it above the ceiling before the launch, and how fast its jaw sinks into view |
@@ -415,6 +416,15 @@ all that time. With the numbers above (`defend clumsy power`, 160 fights each):
 | Heavy hammer, brass plating | 136 (of 159) | 126 | 25 s, 28 s |
 
 Attacks in 20 seconds of each phase, when nothing interrupts it: 5, 10 and 13 (it was about 8 in the second phase).
+
+On 2027-01-02 the slam stopped waiting for the ball in the last phase, and waits less in the second. The bot, same settings, 160 fights each:
+
+| Gear | Wins before | Wins after | Attacks in the last phase of a win, before and after |
+|---|---|---|---|
+| Spiked bat (now boss x2), scrap plating | 30 | 48 | 5.3, 8.4 |
+| Heavy hammer, brass plating | 124 (of 158) | 129 | 3.2, 4.7 |
+
+It attacks about half as often again in the same time, but that is not harder for the bot: each slam also opens the Crusher to double damage.
 
 After the Spiked bat and the Long blade went to x2 on the same day, 80 fights each, without skills or items. The steady bot is `defend power`, and the
 clumsy one `defend clumsy`:

@@ -2057,6 +2057,8 @@ func _check_boss_phases() -> void:
 	ball._boost = 1.0
 	ball.global_position = Vector2(320, game.player.global_position.y - boss.BallWatch.BAT_HEIGHT - 150.0)
 	ball._set_direction(Vector2.DOWN) # Half a second away from the bat
+	check(not boss.is_ball_due(0.4), "the desperate Crusher does not wait for the ball")
+	boss.phase = 1
 	check(boss.is_ball_due(0.4) and boss.is_ball_due(0.8) and not boss.is_ball_due(1.0) and not boss.is_ball_due(0.0), "an attack waits if it would land together with the ball")
 
 ## The boss comes in at the first launch. The ball waits in place until it is there.
@@ -2209,6 +2211,23 @@ func _check_slam() -> void:
 	check(boss.health == boss.max_health - 1, "a parry of the slam also hurts the boss")
 	await frames(40)
 	check(game.player.hearts == 2, "and keeps the robot safe")
+	for case in [[1, 120.0, 120, 120], [1, 0.0, 60, 66], [2, 120.0, 53, 56], [2, 0.0, 53, 56]]:
+		game = await open_stage(4)
+		await _hold_ball(game)
+		boss = game.level.boss
+		boss.phase = case[0]
+		boss._slam()
+		var ball: Node2D = game.main_ball # It always seems about to reach the bat
+		ball.launched = true
+		ball.set_physics_process(false)
+		var held := 0
+		while boss._press.state == 0 and held < 120:
+			held += 1
+			game.player.global_position.x = boss.position.x + case[1]
+			ball.global_position = Vector2(480, game.player.global_position.y - boss.BallWatch.BAT_HEIGHT - 100.0)
+			ball._set_direction(Vector2.DOWN)
+			await physics_frame
+		check(held >= case[2] and held <= case[3], "phase %d, robot %s the jaw: it %s (%d frames)" % [case[0] + 1, "under" if case[1] == 0.0 else "beside", "waits for the ball" if held == 120 else "falls", held])
 	game = await _start_slam()
 	boss = game.level.boss
 	boss.hit(3)
@@ -4146,6 +4165,7 @@ func _play_stage(number: int) -> void:
 	var was_raging := false
 	var phase_time := [0.0, 0.0, 0.0] # Seconds of a boss fight in each phase
 	var still_time := [0.0, 0.0, 0.0] # How much of that the boss stood still
+	var phase_attacks := [0, 0, 0] # Attacks it started in each phase
 	var phase_hurts := [0, 0, 0] # Hearts it took in each phase
 	var boss_was := Vector2.ZERO
 	var hearts_were := 0
@@ -4324,6 +4344,7 @@ func _play_stage(number: int) -> void:
 			still_time[boss.phase] += 1.0 / 60.0 if boss_at == boss_was else 0.0
 			phase_hurts[boss.phase] += maxi(0, hearts_were - game.player.hearts)
 			boss_was = boss_at
+			phase_attacks[boss.phase] = boss._turn
 		hearts_were = game.player.hearts
 		if game.state == 1 and "hype" in game:
 			hype_time[game.hype.level] += 1.0 / 60.0
@@ -4344,7 +4365,7 @@ func _play_stage(number: int) -> void:
 	print("power hits %d" % powers[0])
 	print("hype: seconds at each level %s" % [hype_time.map(func(seconds): return roundi(seconds))])
 	if number in gm.BOSS_STAGES:
-		print("boss phases: seconds %s, standing still %s, hearts lost %s" % [phase_time.map(roundi), still_time.map(roundi), phase_hurts])
+		print("boss phases: seconds %s, standing still %s, hearts lost %s, attacks %s" % [phase_time.map(roundi), still_time.map(roundi), phase_hurts, phase_attacks])
 	if machines[0]:
 		print("machines: %d came, %d broken, %d hearts lost to them" % machines)
 	print("junk smashed %d, sent back %d" % smashed)
