@@ -250,6 +250,7 @@ func _load_level(level_number: int) -> void:
 	level.exploded.connect(_on_bomb_exploded)
 	level.blast_over.connect(_on_blast_over)
 	level.last_bricks_reached.connect(func(): _spawn_popup(Vector2(320, 190), "LAST BRICKS!", Color("ffe066"), 1.5))
+	level.last_machines_left.connect(func(): _spawn_popup(Vector2(320, 150), "BREAK THE LAST ENEMIES!", Color("ffe066"), 1.5))
 	level.get_node("LevelBoundaries/DeathZone").ball_lost.connect(_on_ball_lost)
 	ui.show_stage(level.stage_name if level.boss else "Stage %d: %s" % [level_number, level.stage_name])
 	ui.show_boss_health(0.0 if level.boss else -1.0)
@@ -936,6 +937,7 @@ func _on_stage_won() -> void:
 	player.won = true
 	state = State.WAITING
 	_clear_balls()
+	level.stop_attacks()
 	level.remove_bricks()
 	var message := "STAGE CLEAR!"
 	var kind: String = Chest.WORLD_KINDS[1 if GameManager.current_level >= Inventory.WORLD_2_STAGE else 0]
