@@ -1,5 +1,6 @@
 extends Node2D
 ## Builds a stage from text, one letter per brick. Edit `layout` in the Inspector.
+## It is cleared once every brick and every small machine in it is broken.
 ## A stage with a Boss node is cleared by beating the boss instead of breaking every brick.
 ##   B = scrap   P = crystal   A = gears   X = bomb   C = coin   S = solid   I = ice
 ##   U = copper   K = cobalt, plated below   Z = freezer   . = empty
@@ -19,6 +20,7 @@ signal cleared
 signal exploded(at: Vector2)
 signal blast_over(at: Vector2) # Every brick in reach has been hit
 signal last_bricks_reached
+signal last_machines_left # The bricks are gone, but not the small machines
 signal machine_arrived(machine: Node2D)
 signal machine_broken(points: int, at: Vector2, drop: String, count: int)
 
@@ -78,6 +80,7 @@ var blasting := false # While a blast is breaking bricks
 var _sliding_rows: Array[Dictionary] = []
 var _freezers := {} # Seconds until each one blows
 var _broken := 0 # Bricks
+var _is_cleared := false
 var _waves_sent := 0
 var _calm_left := 0.0 # Seconds without a new attack of a small machine
 
@@ -120,6 +123,7 @@ func _physics_process(delta: float) -> void:
 		_run_freezers(delta)
 		_calm_left = maxf(_calm_left - delta, machine_gap if _is_attacked() else 0.0)
 		_send_machines()
+		_check_cleared() # A bomb can break the last one after the ball was lost
 
 # --- Small machines ---
 
@@ -138,11 +142,22 @@ func _send_machines() -> void:
 		machine.level = self
 		machine.side = side
 		side = -side
-		machine.broken.connect(func(it): machine_broken.emit(it.points, it.global_position, it.drop, it.drop_count))
-		last_bricks_reached.connect(machine.leave)
-		cleared.connect(machine.leave)
+		machine.broken.connect(_on_machine_broken)
 		add_child(machine)
 		machine_arrived.emit(machine)
+
+func _on_machine_broken(machine: Node2D) -> void:
+	machine_broken.emit(machine.points, machine.global_position, machine.drop, machine.drop_count)
+	_check_cleared()
+
+func _get_machines() -> Array:
+	return get_tree().get_nodes_in_group("machine").filter(func(machine): return machine.health > 0)
+
+## A stage is won when its bricks and every small machine in it are broken (rule E9).
+func _check_cleared() -> void:
+	if not boss and not _is_cleared and running and bricks_left == 0 and _get_machines().is_empty():
+		_is_cleared = true
+		cleared.emit()
 
 func _is_attacked() -> bool:
 	return get_tree().get_nodes_in_group("machine").any(func(machine): return machine.is_attacking()) \
@@ -266,20 +281,20 @@ func saw(center: Node2D, damage: int) -> Array[Vector2]:
 			brick.hit(damage)
 	return cut
 
-## Near the end of a stage, the direction to the brick closest to where a hit is going.
+## Near the end of a stage, the direction to the brick or small machine closest to where a hit is going.
 ## Gives back the same direction while many bricks are left, or if none can be reached.
 func aim_at_last_bricks(from: Vector2, direction: Vector2) -> Vector2:
 	if boss or bricks_left > last_bricks:
 		return direction
 	var best := direction
 	var smallest := INF
-	for brick in $Bricks.get_children():
-		var way: Vector2 = brick.global_position - from
-		if not brick.breakable or brick.health <= 0 or way.y >= 0.0:
+	for target in $Bricks.get_children() + _get_machines():
+		var way: Vector2 = target.global_position - from
+		if not target.breakable or target.health <= 0 or way.y >= 0.0:
 			continue
-		var ray := PhysicsRayQueryParameters2D.create(from, brick.global_position, 2)
+		var ray := PhysicsRayQueryParameters2D.create(from, target.global_position, 2)
 		var seen := get_world_2d().direct_space_state.intersect_ray(ray)
-		if seen.get("collider") == brick and absf(direction.angle_to(way)) < smallest:
+		if seen.get("collider") == target and absf(direction.angle_to(way)) < smallest:
 			smallest = absf(direction.angle_to(way))
 			best = way.normalized()
 	return best
@@ -304,7 +319,9 @@ func _on_brick_destroyed(points: int, at: Vector2, color: Color, drop: String, c
 	if boss:
 		return
 	if bricks_left == 0:
-		cleared.emit()
+		_check_cleared()
+		if not _is_cleared and _get_machines():
+			last_machines_left.emit()
 	elif bricks_left == last_bricks:
 		_show_last_bricks()
 
