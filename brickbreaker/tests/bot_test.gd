@@ -133,6 +133,7 @@ func _initialize() -> void:
 		await _check_riveter()
 		await _check_stamper()
 		await _check_grabber()
+		await _check_rage_reaches_machines()
 		await _check_radar()
 		await _check_bombs()
 		await _check_frost()
@@ -2477,6 +2478,39 @@ func _check_grabber() -> void:
 	game._lose_life()
 	await frames(120)
 	check(machine.state == machine.FLYING and get_nodes_in_group("junk").is_empty() and game.player.hearts == 2, "a lost ball ends its dive")
+	Inventory.clear()
+
+## The bigger robot of Rage reaches the machines from where it stands. Without Rage the bat stays below them.
+func _check_rage_reaches_machines() -> void:
+	for letter in ["R", "T", "G"]:
+		var healths := []
+		for raging in [false, true]:
+			var machine := await _call_machine(letter, 3)
+			var game := current_scene
+			machine.speed = 0.0
+			machine.wait = 99.0
+			machine._wait_left = 99.0
+			game.player.set_raging(raging, 3.0)
+			await frames(20)
+			game.player.global_position.x = machine.global_position.x
+			await frames(2)
+			await tap("player_hit")
+			await frames(20)
+			healths.append(machine.max_health - machine.health)
+		check(healths == [0, 1], "%s: one swing during Rage hits it once, and a normal swing stays below it %s" % [letter, healths])
+	var riveter := await _call_machine("R", 3)
+	riveter.speed = 0.0
+	riveter._wait_left = 99.0
+	var stage := current_scene
+	stage.player.set_raging(true, 3.0)
+	await frames(20)
+	stage.player.global_position.x = riveter.global_position.x
+	var scrap := Inventory.amount("scrap")
+	for i in 2:
+		await frames(30)
+		await tap("player_hit")
+	await frames(5)
+	check(not is_instance_valid(riveter) and Inventory.amount("scrap") == scrap + 3, "two swings break the Riveter, and it gives its scrap")
 	Inventory.clear()
 
 func _find_bricks(game: Node, points: int) -> Array:
