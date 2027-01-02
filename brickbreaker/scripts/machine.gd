@@ -155,6 +155,13 @@ func leave() -> void:
 
 # --- Getting hit ---
 
+func can_be_batted() -> bool:
+	return state != ARRIVING and state != LEAVING
+
+## The bat itself hit it. The weapon's own damage counts, so a strong one breaks it sooner.
+func smash(extra := 0) -> void:
+	hit(RobotParts.get_stat("weapon_damage") + RobotParts.get_stat("machine_damage") + extra, false)
+
 func _get_damage(damage: int) -> int:
 	return damage
 

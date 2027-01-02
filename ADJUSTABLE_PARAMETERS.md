@@ -589,6 +589,8 @@ and a Stamper (`T`) after 7 broken bricks. `G` is the Grabber. A wave waits unti
   the quiet seconds after a launch and a lost heart.
 - `machine_damage` in `robot_parts.gd` is extra damage against them. Only the Spiked bat has it (1).
 - The Stamper takes double damage while its jaw is out.
+- The bat hits every machine inside the swing area, for `weapon_damage` plus `machine_damage`. At its normal size it only reaches a diving
+  Grabber. With `rage_arm_scale` (2.0) it reaches all three.
 
 Test bot wins with a new layout in each game, without and with the machines (`alone` leaves them out). 80 games each, no skills or items.
 The clumsy bot is `play <stage> <seed> <weapon> <armour> clumsy varied`:

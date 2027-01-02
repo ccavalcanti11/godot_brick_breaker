@@ -215,7 +215,7 @@ with open claws, so the bat can smash it directly. Their numbers are in `ADJUSTA
 | **E11.** A new kind changes what the player does. More health alone is not a new kind (B6). | Decided |
 | **E12.** The part that attacks lights up during the warning (V19). A machine is never round and red like the ball, is not the shape of a brick, and is recognizable in black (V15). | Decided |
 | **E13.** Boss stages have none, unless the boss itself brings them as one of its attacks. | Decided |
-| **E14.** One kind in a world comes down to the robot, so the bat can smash it directly and not only the ball. The weapon's damage counts, and the swing does not wear it. | Decided, but the wear is a Guideline |
+| **E14.** One kind in a world comes down to the robot, so the bat can smash it directly and not only the ball. The bat also hits every other machine it reaches, such as the bigger one of Rage. The weapon's damage counts, and the swing does not wear it. | Decided, but the wear is a Guideline |
 
 ## 5. Progression
 
@@ -695,6 +695,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-02 | In Rage the bat passed through the Riveter. It now hits every small machine it reaches (E14) |
 | 2027-01-01 | An enemy that dives at the robot now and then, so the bat can also damage one directly (E14) |
 | 2027-01-01 | Go for a harder World 1, weapons first: the Spiked bat and the Long blade hit bosses x2, World 1's gear costs more, and then small machines come to the stages (E1 to E13, G29 to G35, T4, T5) |
 | 2027-01-01 | The bosses are too easy, so every boss is more aggressive in its second and third phases (X41). The Crusher's jaw comes back up much sooner, and the Pipe Snake is faster in its last phase |

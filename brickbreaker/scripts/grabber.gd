@@ -68,10 +68,15 @@ func _drop_claws() -> void:
 		_claws.queue_free()
 	queue_redraw()
 
-## The bat itself hit it. The weapon's own damage counts, so a strong one breaks it at once.
+## While the claws are out, the bat hits those.
+func can_be_batted() -> bool:
+	return super() and not is_instance_valid(_claws)
+
+## It is knocked back up, unless it was up there already.
 func smash(extra := 0) -> void:
-	_go_up(knocked_speed)
-	hit(RobotParts.get_stat("weapon_damage") + RobotParts.get_stat("machine_damage") + extra, false)
+	if state == ATTACKING:
+		_go_up(knocked_speed)
+	super(extra)
 
 func _stop_attack() -> void:
 	_drop_claws()

@@ -506,11 +506,22 @@ func _hit_balls_in_reach() -> void:
 		if parried or not _powered:
 			_play_hit("parry" if parried else "swing_hit")
 		weapon_hit.emit(ball, parried, _powered)
+	_hit_machines()
 	if _balls_hit.size() > hits_before: # Only a miss costs the full delay, so a fast ball can be returned
 		_cooldown_left = minf(_cooldown_left, _hit_cooldown * hit_recovery)
 	if hit_ball and not _swing_wore:
 		_swing_wore = true
 		_wear_weapon()
+
+## The bat also breaks every small machine it reaches, which a bigger robot does from where it stands (rule E14).
+func _hit_machines() -> void:
+	for machine in _weapon_area.get_overlapping_bodies():
+		if not machine.is_in_group("machine") or machine in _balls_hit or not machine.can_be_batted():
+			continue
+		_balls_hit.append(machine)
+		_swing_effect.hit(machine.global_position, 0.0, false)
+		junk_hit.emit(machine.global_position, false)
+		machine.smash()
 
 ## What the weapon gives the ball. It lasts until the ball touches the body.
 func _give_weapon_power(ball: Node2D) -> void:
@@ -533,6 +544,8 @@ func _play_hit(sound: String) -> void:
 ## The bat protects the robot from the boss. This does not wear the weapon.
 func _hit_junk(junk: Node2D) -> void:
 	var parried := _is_parry(junk)
+	if junk.get("machine"): # The claws are a part of it, so this swing has hit it already
+		_balls_hit.append(junk.machine)
 	if parried:
 		junk.send_back(RobotParts.get_stat("junk_damage"))
 	else:
