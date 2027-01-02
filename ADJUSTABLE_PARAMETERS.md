@@ -601,6 +601,8 @@ and a Stamper (`T`) after 7 broken bricks. `G` is the Grabber. A wave waits unti
 - The Stamper takes double damage while its jaw is out.
 - The bat hits every machine inside the swing area, for `weapon_damage` plus `machine_damage`. At its normal size it only reaches a diving
   Grabber. With `rage_arm_scale` (2.0) it reaches all three.
+- A stage ends when its bricks and every machine in it are broken (E9). With `last_bricks` (3) bricks left no new wave comes, and the
+  bat aims for bricks and machines. Once the bricks are gone, the machines blink.
 
 Test bot wins with a new layout in each game, without and with the machines (`alone` leaves them out). 80 games each, no skills or items.
 The clumsy bot is `play <stage> <seed> <weapon> <armour> clumsy varied`:
@@ -614,6 +616,10 @@ The clumsy bot is `play <stage> <seed> <weapon> <armour> clumsy varied`:
 One game of stage 3 was stopped after 100 seconds without an end, and it did not happen again in 160 more.
 With the machines in stage 3, the starting bat and scrap plating won 47 of 80. The steady bot (`defend power varied`) won 39 of 40
 with the Spiked bat and scrap plating, and 34 of 40 with the starting bat and no armour.
+
+Those results are from when the machines flew away at the last 3 bricks. Since they stay, the clumsy bot wins 30, 33 and 31 of 80 in stages
+1, 2 and 3 with the starting bat, and 69, 66 and 60 of 80 with the Spiked bat and scrap plating. The steady bot wins 40 of 40 in stage 3.
+In 37 of 329 wins a machine was left after the last brick for a second or more, and it took 7 seconds at most.
 
 ## Controls: `scripts/controls.gd`
 

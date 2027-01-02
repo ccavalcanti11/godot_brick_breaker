@@ -210,7 +210,7 @@ with open claws, so the bat can smash it directly. Their numbers are in `ADJUSTA
 | **E6.** At most 3 are in the stage at once, and only one of them attacks at a time. | Decided |
 | **E7.** Every attack can be dodged, smashed with a swing, or sent back with a parry (R7). A parry is never needed (R10). | Decided |
 | **E8.** The ball hurts them and bounces off. They break in 1 to 3 hits, and never close the way up to the bricks (S4). | Decided |
-| **E9.** A stage is won by its bricks alone. When the last 3 bricks are left, the machines fly away (S7). | Decided |
+| **E9.** The machines stay until they are broken. A stage is won when its bricks and every machine in it are broken. Once the last 3 bricks are left no new ones come, and the bat's aim help also works on machines, so the end stays quick (S7). | Decided, but the aim help and the stop on new ones are a Guideline |
 | **E10.** A broken machine always gives ore of its own world, and its body shows which (B9, G13). It never gives a new material. | Decided |
 | **E11.** A new kind changes what the player does. More health alone is not a new kind (B6). | Decided |
 | **E12.** The part that attacks lights up during the warning (V19). A machine is never round and red like the ball, is not the shape of a brick, and is recognizable in black (V15). | Decided |
@@ -697,6 +697,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 | Date | Decision |
 |---|---|
 | 2027-01-02 | The Crusher must not wait for the player to step under its jaw: in phase 2 the jaw falls sooner once the robot is there, and in phase 3 it attacks without waiting (X43) |
+| 2027-01-02 | Enemies no longer fly off at the last bricks. They stay, and the stage ends only when every enemy on the screen is destroyed too (E9). This replaces the rule that a stage is won by its bricks alone |
 | 2027-01-02 | In Rage the bat passed through the Riveter. It now hits every small machine it reaches (E14) |
 | 2027-01-01 | An enemy that dives at the robot now and then, so the bat can also damage one directly (E14) |
 | 2027-01-01 | Go for a harder World 1, weapons first: the Spiked bat and the Long blade hit bosses x2, World 1's gear costs more, and then small machines come to the stages (E1 to E13, G29 to G35, T4, T5) |

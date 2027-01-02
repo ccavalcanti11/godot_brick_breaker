@@ -1,14 +1,15 @@
 extends AnimatableBody2D
 ## What every small machine shares: it flies in, moves from side to side below the bricks, warns, attacks and breaks.
 ## `riveter.gd`, `stamper.gd` and `grabber.gd` add the attacks. Each one belongs to World 1 (rules E1 to E13).
-## The level sends them in (see `machine_waves` in level.gd). To the ball they are like a brick, but a stage is won without them.
+## The level sends them in (see `machine_waves` in level.gd). To the ball they are like a brick, and a stage ends only when they are broken too.
 
 signal broken(machine: Node2D)
 
-enum { ARRIVING, FLYING, WARNING, ATTACKING, LEAVING }
+enum { ARRIVING, FLYING, WARNING, ATTACKING }
 
 const BallWatch = preload("res://scripts/ball_watch.gd")
 const Settings = preload("res://scripts/settings.gd")
+const LAST_GLOW := Color(1.5, 1.5, 1.5) # Blinks like the last bricks once those are gone, but not while it warns
 const WALL_GAP := 6.0 # Between a wall and its side
 
 @export var title := "" # For the tip the first time the player meets it
@@ -41,7 +42,7 @@ var _bob := randf() * TAU
 
 func _ready() -> void:
 	sync_to_physics = false
-	collision_layer = 0 # Nothing touches it on its way in or out
+	collision_layer = 0 # Nothing touches it on its way in
 	_wait_left = first_wait
 	position = Vector2(level.RIGHT - _half if side > 0.0 else level.LEFT + _half, -24.0)
 
@@ -87,16 +88,13 @@ func _physics_process(delta: float) -> void:
 	_bob += delta * 4.0
 	_safe_left = maxf(0.0, _safe_left - delta)
 	_sprite.position.y = roundf(sin(_bob) * 1.5) if state == FLYING else 0.0
+	_sprite.self_modulate = LAST_GLOW if level.bricks_left == 0 and state == FLYING and fmod(_bob, 2.4) < 1.2 else Color.WHITE
 	match state:
 		ARRIVING:
 			position.y = minf(position.y + arrive_speed * delta, fly_height)
 			if position.y == fly_height:
 				state = FLYING
 				collision_layer = 2
-		LEAVING:
-			position.y -= arrive_speed * delta
-			if position.y < -40.0:
-				queue_free()
 		FLYING:
 			_sprite.frame = 0
 			if level.frozen:
@@ -145,18 +143,10 @@ func calm_down() -> void:
 		_stop_attack()
 		_rest()
 
-func leave() -> void:
-	if state == LEAVING:
-		return
-	_stop_attack()
-	state = LEAVING
-	_sprite.frame = 0
-	collision_layer = 0
-
 # --- Getting hit ---
 
 func can_be_batted() -> bool:
-	return state != ARRIVING and state != LEAVING
+	return state != ARRIVING
 
 ## The bat itself hit it. The weapon's own damage counts, so a strong one breaks it sooner.
 func smash(extra := 0) -> void:
@@ -167,7 +157,7 @@ func _get_damage(damage: int) -> int:
 
 ## Returns false if nothing could hurt it right now.
 func hit(damage := 1, from_ball := true) -> bool:
-	if health <= 0 or state == ARRIVING or state == LEAVING or (from_ball and _safe_left > 0.0):
+	if health <= 0 or state == ARRIVING or (from_ball and _safe_left > 0.0):
 		return false
 	_safe_left = hit_safe_time
 	health -= _get_damage(damage)

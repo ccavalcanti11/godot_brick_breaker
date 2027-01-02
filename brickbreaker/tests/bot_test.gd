@@ -2337,9 +2337,39 @@ func _check_machine_waves() -> void:
 	await frames(60)
 	check(get_nodes_in_group("machine").size() == 2, "two waves can be there together")
 	await _break_bricks(game, game.level.bricks_left - 3)
-	check(get_nodes_in_group("machine").all(func(machine): return machine.state == machine.LEAVING), "they fly away when the last bricks are left")
+	await frames(60)
+	check(get_nodes_in_group("machine").size() == 2, "they stay when the last bricks are left")
 	await _break_bricks(game, 3)
-	check(game.state == 3, "the stage is won by its bricks alone")
+	await frames(60)
+	check(game.state == 1 and game.level.bricks_left == 0 and get_nodes_in_group("machine").size() == 2, "and when every brick is gone, the stage goes on")
+	machines = get_nodes_in_group("machine")
+	for machine in machines:
+		machine._wait_left = 99.0
+	while machines[0].is_attacking() or machines[1].is_attacking():
+		await physics_frame
+	var from := Vector2(320, 300)
+	var aimed: Vector2 = game.level.aim_at_last_bricks(from, Vector2.UP)
+	check(machines.any(func(machine): return aimed.is_equal_approx(from.direction_to(machine.global_position))), "the bat then aims for them")
+	machines[0].hit(9)
+	await frames(3)
+	check(game.state == 1, "one of two is not enough")
+	machines[1].hit(9)
+	await frames(3)
+	check(game.state == 3 and get_nodes_in_group("junk").is_empty(), "the stage is won once the last enemy breaks")
+	game = await open_stage(1) # The last one breaks while the ball is lost
+	await _hold_ball(game)
+	var last := await _add_machine(game, "R")
+	await _break_bricks(game, 99)
+	for brick in game.level.get_node("Bricks").get_children(): # Bombs too
+		if is_instance_valid(brick) and brick.breakable and brick.health > 0:
+			brick.hit(99)
+	await frames(20)
+	check(game.state == 1 and game.level.bricks_left == 0, "the last enemy keeps the stage open")
+	game.level.running = false
+	last.hit(9)
+	game.level.running = true
+	await frames(3)
+	check(game.state == 3, "a stage whose last enemy broke between two balls still ends")
 	game = await open_stage(3)
 	await _hold_ball(game)
 	game.level.machine_waves = PackedStringArray(["0 RT", "0 RG"])
@@ -4175,6 +4205,7 @@ func _play_stage(number: int) -> void:
 	var longest_quiet := 0.0
 	var quiet_time := 0.0
 	var last_bricks_time := 0.0
+	var last_machines_time := 0.0
 	var arrivals := 0 # Times the ball fell into reach of the bat after a hit
 	var too_soon := 0 # How many of those ended before the next swing was ready
 	var arriving := false
@@ -4337,6 +4368,7 @@ func _play_stage(number: int) -> void:
 			longest_quiet = maxf(longest_quiet, quiet)
 			quiet_time += 1.0 / 60.0 if quiet > 3.0 else 0.0
 			last_bricks_time += 1.0 / 60.0 if game.level.bricks_left <= 3 else 0.0
+			last_machines_time += 1.0 / 60.0 if game.level.bricks_left == 0 else 0.0
 		if game.state == 1 and game.level.boss:
 			var boss: Node2D = game.level.boss
 			var boss_at: Vector2 = boss.get_head_place() if number == 8 else boss.position
@@ -4354,9 +4386,9 @@ func _play_stage(number: int) -> void:
 		await physics_frame
 	print("stage %d: %s in %.0fs, lives %d, bricks left %d, swings %d (%d parries), blocks %d, specials %d, score %d" % [
 		number, "cleared" if Inventory.stages_cleared == number else "lost", game.stage_time, gm.current_lives,
-		game.level.bricks_left if number not in gm.BOSS_STAGES else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
-	print("pace: %.0f%% of the time quiet for over 3s, longest %.0fs, last 3 bricks took %.0fs" % [
-		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time])
+		game.level.bricks_left + get_nodes_in_group("machine").size() if number not in gm.BOSS_STAGES else (game.level.boss.health if game.level.boss else 0), game.swings, game.parries, game.blocks, rages, gm.current_score])
+	print("pace: %.0f%% of the time quiet for over 3s, longest %.0fs, last 3 bricks took %.0fs, enemies after them %.0fs" % [
+		100.0 * quiet_time / maxf(game.stage_time, 1.0), longest_quiet, last_bricks_time, last_machines_time])
 	trips.sort()
 	print("ball back before the next swing was ready: %d of %d, a tenth of the trips under %.2fs, final speed %.0f" % [too_soon, arrivals, trips[trips.size() / 10] if trips else 0.0, game.main_ball.speed if is_instance_valid(game.main_ball) else 0.0])
 	print("weapon swaps %d, hits left on each %s" % [swaps, parts.loadout.map(func(key): return parts.get_weapon_uses(key))])
