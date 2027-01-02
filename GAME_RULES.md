@@ -278,7 +278,7 @@ approved these rules the same day. Their numbers are a **guideline**, and G35's 
 |---|---|
 | **X1.** A boss is 128×128 pixels or larger, and moves along the top of the screen. | Decided |
 | **X2.** A boss tests the lessons of its world's three stages, one per phase. | Guideline |
-| **X3.** Attacks land while the ball is rising. The boss waits if the ball will reach the robot within 0.4 seconds. | Guideline |
+| **X3.** Attacks land while the ball is rising. The boss waits if the ball will reach the robot within 0.4 seconds. The Crusher is the exception (X43). | Guideline |
 | **X4.** Warn for 0.7 to 1.2 seconds. Each attack has its own colour, shape and sound. | Guideline |
 | **X5.** Safe places are at least 80 px wide, and a fan has at most 3 shots. | Guideline |
 | **X6.** Combine one aimed attack with one fixed attack. Never use two aimed attacks together. | Guideline |
@@ -315,6 +315,7 @@ Pipe Snake do on each rule.
 |---|---|
 | **X41.** Every boss is clearly more aggressive in its second and third phases: it attacks more often in each one, and leaves the player no long safe window to hit it. | Decided |
 | **X42.** How X41 is built: an attack that opens the boss to extra damage is over within 0.75 seconds, and the warning before it does not count as open. Phases 2 and 3 mix attacks instead of repeating one, and hold 70% of the health between them. In phase 3 a boss stands still only for what needs it. | Guideline |
+| **X43.** The Crusher never looks like it waits for the player to walk into its slam. In phase 2 it may hold the jaw back for the ball, but only for a moment once the robot is under it. In phase 3 it is desperate: it attacks at once, whatever the ball does. The stripes always show for their full time. | Decided, but the last sentence is a Guideline |
 | **X22.** A boss repeats choose, move, warn, strike, rest. The rest lasts at least 1.5 seconds in phase 1 and 0.5 seconds in phase 2. In phase 3 the next warning may start as the last attack lands. | Decided |
 | **X23.** The player can guess where the boss will be when the ball gets there, about half a second after the hit. A boss 128 pixels wide moves at about 100 pixels a second at most, and a long one may go faster. It never turns around without a reason that the player can see. | Decided |
 
@@ -695,6 +696,7 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-02 | The Crusher must not wait for the player to step under its jaw: in phase 2 the jaw falls sooner once the robot is there, and in phase 3 it attacks without waiting (X43) |
 | 2027-01-02 | Enemies no longer fly off at the last bricks. They stay, and the stage ends only when every enemy on the screen is destroyed too (E9). This replaces the rule that a stage is won by its bricks alone |
 | 2027-01-02 | In Rage the bat passed through the Riveter. It now hits every small machine it reaches (E14) |
 | 2027-01-01 | An enemy that dives at the robot now and then, so the bat can also damage one directly (E14) |
