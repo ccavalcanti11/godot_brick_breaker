@@ -575,7 +575,7 @@ The last two layouts of each stage are saved in `user://progress.cfg`. The bot p
 
 ## Small machines: `scenes/machines/`
 
-The enemies of World 1's stages (rules E1 to E14). `machine_waves` in each stage scene says when they come: `"7 RT"` sends a Riveter (`R`)
+The enemies of World 1's stages (rules E1 to E15). `machine_waves` in each stage scene says when they come: `"7 RT"` sends a Riveter (`R`)
 and a Stamper (`T`) after 7 broken bricks. `G` is the Grabber. A wave waits until at most `MOST_MACHINES` (3) would be there.
 
 | Stage | Waves |
@@ -588,13 +588,15 @@ and a Stamper (`T`) after 7 broken bricks. `G` is the Grabber. A wave waits unti
 |---|---|---|---|---|
 | `max_health` | 2 | 3 | 3 | Damage it takes |
 | `drop`, `drop_count` | 3 scrap | 2 crystal | 2 crystal | What it always gives |
-| `wait` | 0.9 | 1.2 | 1.0 | Seconds between its attacks |
-| `warning_time` | 0.8 | 0.8 | 0.9 | Seconds of warning |
+| `wait` | 0.2 | 1.2 | 1.0 | Seconds between its attacks |
+| `warning_time` | 0.7 | 0.8 | 0.9 | Seconds of warning |
 | `speed` | 46 | 46 | 46 | Pixels per second while it flies |
-| `first_wait` | 1.4 | 1.4 | 1.4 | Seconds in view before its first warning |
-| Attack | `rivet_speed` 150 | `drop_speed` of `StamperJaw.tscn` 650 | `dive_speed` 330 | Pixels per second |
+| `first_wait` | 0.4 | 1.4 | 1.4 | Seconds in view before its first warning |
+| Attack | `rivet_speed` 190 | `drop_speed` of `StamperJaw.tscn` 650 | `dive_speed` 330 | Pixels per second |
 
 - `low_time` (0.55) is how long the Grabber hangs beside the robot after a miss, where a swing still reaches it.
+- `longest_hold` is the most seconds an attack waits for the ball once its warning is over. It is 0.2 for the Riveter and has no limit for the others.
+- `blast_radius` (44) picks the drawing of the explosion when one breaks: up to 30 is small, and up to 60 is large. It hurts nothing.
 - `machine_gap` (0.3) in the stage is the least time between two attacks. `LAUNCH_CALM` (2.0) and `HURT_CALM` (1.0) in `game.gd` are
   the quiet seconds after a launch and a lost heart.
 - `machine_damage` in `robot_parts.gd` is extra damage against them. Only the Spiked bat has it (1).
@@ -620,6 +622,17 @@ with the Spiked bat and scrap plating, and 34 of 40 with the starting bat and no
 Those results are from when the machines flew away at the last 3 bricks. Since they stay, the clumsy bot wins 30, 33 and 31 of 80 in stages
 1, 2 and 3 with the starting bat, and 69, 66 and 60 of 80 with the Spiked bat and scrap plating. The steady bot wins 40 of 40 in stage 3.
 In 37 of 329 wins a machine was left after the last brick for a second or more, and it took 7 seconds at most.
+
+Then the Riveter got faster, on 2027-01-02. In stage 1 half of the first shots now come within 1.5 seconds of its arrival (it was 3.3), and the
+next ones within 2.6 (it was 4.1), turns of other machines and quiet seconds included. Same settings, 80 games each, before and after:
+
+| Stage | Starting bat, no armour | Spiked bat, scrap plating |
+|---|---|---|
+| 1 | 30, 20 | 69, 60 |
+| 2 | 33, 30 | 66, 63 |
+| 3 | 31, 27 | 60, 52 |
+
+The steady bot wins 39 of 40 in stage 3. If stage 1 is now too hard for a new player, raise the Riveter's `wait` first.
 
 ## Controls: `scripts/controls.gd`
 

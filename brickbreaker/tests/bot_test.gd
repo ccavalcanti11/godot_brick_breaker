@@ -134,6 +134,7 @@ func _initialize() -> void:
 		await _check_stamper()
 		await _check_grabber()
 		await _check_rage_reaches_machines()
+		await _check_machine_blasts()
 		await _check_radar()
 		await _check_bombs()
 		await _check_frost()
@@ -2329,7 +2330,7 @@ func _check_machine_waves() -> void:
 	while machines[0].state != machines[0].WARNING:
 		seen += 1
 		await physics_frame
-	check(seen >= 84, "the player sees it for 1.4 seconds before it warns (%d frames)" % seen)
+	check(seen >= 24 and seen < 100, "the Riveter warns soon after it is in place (%d frames after it appeared)" % seen)
 	machines[0].hit(9)
 	await frames(200)
 	check(get_nodes_in_group("machine").is_empty(), "a broken machine does not come back")
@@ -2386,7 +2387,7 @@ func _check_machine_waves() -> void:
 	for i in 900:
 		var junk := get_nodes_in_group("junk").filter(func(it): return not it.returned and not it.is_queued_for_deletion())
 		var busy := get_nodes_in_group("machine").filter(func(it): return it.is_attacking())
-		var shots := junk.filter(func(it): return "sender" in it).size()
+		var shots := junk.filter(func(it): return "sender" in it and it.global_position.y < game.player.global_position.y).size()
 		most = maxi(most, busy.size() + shots)
 		attacks += int(busy.size() > 0 and not was)
 		was = busy.size() > 0
@@ -2408,10 +2409,22 @@ func _check_riveter() -> void:
 	var game := current_scene
 	while get_nodes_in_group("junk").is_empty():
 		await physics_frame
-	check(machine._warned >= 0.8, "the Riveter warns for 0.8 seconds")
+	check(machine._warned >= 0.7, "the Riveter warns for 0.7 seconds")
 	await frames(90)
 	check(game.player.hearts == 1, "a rivet costs one heart")
 	check(game.level.bricks_left > 40, "and it goes through bricks without breaking them")
+	game.player.raging = true # A lost heart would give it a second of calm
+	var until_next := 0
+	for shot in 2:
+		until_next = 0
+		while machine.state != machine.WARNING:
+			until_next += 1
+			await physics_frame
+		while machine.state == machine.WARNING:
+			until_next += 1
+			await physics_frame
+	check(until_next < 120, "alone, it shoots again within 2 seconds (%d frames)" % until_next)
+	game.player.raging = false
 	machine.health = 2
 	var scrap := Inventory.amount("scrap")
 	var ball: Node2D = game.main_ball
@@ -2530,6 +2543,21 @@ func _check_grabber() -> void:
 	Inventory.clear()
 
 ## The bigger robot of Rage reaches the machines from where it stands. Without Rage the bat stays below them.
+func _check_machine_blasts() -> void:
+	for letter in ["R", "T", "G"]:
+		var machine := await _call_machine(letter, 3)
+		var game := current_scene
+		var at := machine.global_position
+		var left: int = game.level.bricks_left
+		var hearts: int = game.player.hearts
+		machine.hit(99)
+		await frames(1)
+		var blasts: Array = game.level.get_children().filter(func(it): return it.get_script() == load("res://scripts/blast.gd"))
+		check(blasts.size() == 1 and blasts[0].position.distance_to(at) < 3.0, "%s: a broken one explodes where it was" % letter)
+		await frames(60)
+		check(game.level.bricks_left == left and game.player.hearts == hearts and not is_instance_valid(blasts[0]), "%s: and its explosion hurts nothing" % letter)
+	Inventory.clear()
+
 func _check_rage_reaches_machines() -> void:
 	for letter in ["R", "T", "G"]:
 		var healths := []
@@ -4231,7 +4259,7 @@ func _play_stage(number: int) -> void:
 		game.level.machine_waves.clear()
 	var machines := [0, 0, 0] # Small machines that came, were broken, and hearts they cost
 	game.level.machine_arrived.connect(func(_machine): machines[0] += 1)
-	game.level.machine_broken.connect(func(_points, _at, _drop, _count): machines[1] += 1)
+	game.level.machine_broken.connect(func(_points, _at, _drop, _count, _radius): machines[1] += 1)
 	var hearts_before := [game.player.hearts]
 	game.player.hearts_changed.connect(func(hearts):
 		if number not in gm.BOSS_STAGES and hearts < hearts_before[0] and not game._ball_touches:

@@ -567,10 +567,13 @@ func _on_machine_arrived(machine: Node2D) -> void:
 		if state == State.PLAYING:
 			_spawn_popup(Vector2(320, 226), text, Color("ffcc5c"), TIP_TIME)
 
-## It pays like a brick, with the ore it carried.
-func _on_machine_broken(points: int, at: Vector2, drop: String, count: int) -> void:
+## It explodes, which hurts nothing, and pays like a brick, with the ore it carried.
+func _on_machine_broken(points: int, at: Vector2, drop: String, count: int, blast_radius: float) -> void:
+	Sfx.play("explosion")
+	_show_blast(at, blast_radius)
 	_on_brick_destroyed(points, at, Color.WHITE, drop, count)
-	_shake = maxf(_shake, 4.0)
+	if not level.blasting:
+		_outline(_points_popup)
 	_spawn_debris(at, Color("b03060"))
 
 ## Hype raises the score, but never the experience. Returns the points it became.
@@ -661,8 +664,12 @@ func _on_blast_over(at: Vector2) -> void:
 	if is_instance_valid(_blast_popup): # The next bomb of a chain adds to the same number
 		_blast_popup.queue_free()
 	_blast_popup = _spawn_popup(at, str(_blast_points), Color.WHITE, 0.9)
-	_blast_popup.add_theme_constant_override("outline_size", 4) # It has to be readable over the fire
-	_blast_popup.add_theme_color_override("font_outline_color", Color("0c0810"))
+	_outline(_blast_popup)
+
+## A number has to be readable over the fire.
+func _outline(popup: Control) -> void:
+	popup.add_theme_constant_override("outline_size", 4)
+	popup.add_theme_color_override("font_outline_color", Color("0c0810"))
 
 func _clear_balls() -> void:
 	for ball in ball_container.get_children():
