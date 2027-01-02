@@ -206,7 +206,7 @@ with open claws, so the bat can smash it directly. Their numbers are in `ADJUSTA
 | **E2.** Each one attacks with a small version of one of its boss's attacks, with the same warning and the same answers. The stages teach the boss this way. One kind in each world may have an attack of its own, as the Grabber does. | Decided, but the exception is a Guideline |
 | **E3.** Stage 1 has the first kind alone, stage 2 adds the second, and stage 3 sends both together. A third kind comes in stage 3, and the first one of it comes alone. | Decided, but the third kind is a Guideline |
 | **E4.** Breaking bricks brings them, never time. Each run has a fixed number, and a broken one does not come back, so waiting earns nothing. | Decided |
-| **E5.** The player sees a new arrival for at least 1.4 seconds before its first attack. It warns for 0.7 to 1.2 seconds, and waits if its attack would land together with the ball (X3). | Decided |
+| **E5.** The player sees a new arrival for at least 1.4 seconds before its first attack. It warns for 0.7 to 1.2 seconds, and waits if its attack would land together with the ball (X3). The Riveter is the exception, because it must not hang there idle: it warns about half a second after it is in place, holds a shot back for the ball for only 0.2 seconds, and soon shoots again. | Decided, but the numbers of the Riveter are a Guideline |
 | **E6.** At most 3 are in the stage at once, and only one of them attacks at a time. | Decided |
 | **E7.** Every attack can be dodged, smashed with a swing, or sent back with a parry (R7). A parry is never needed (R10). | Decided |
 | **E8.** The ball hurts them and bounces off. They break in 1 to 3 hits, and never close the way up to the bricks (S4). | Decided |
@@ -216,6 +216,7 @@ with open claws, so the bat can smash it directly. Their numbers are in `ADJUSTA
 | **E12.** The part that attacks lights up during the warning (V19). A machine is never round and red like the ball, is not the shape of a brick, and is recognizable in black (V15). | Decided |
 | **E13.** Boss stages have none, unless the boss itself brings them as one of its attacks. | Decided |
 | **E14.** One kind in a world comes down to the robot, so the bat can smash it directly and not only the ball. The bat also hits every other machine it reaches, such as the bigger one of Rage. The weapon's damage counts, and the swing does not wear it. | Decided, but the wear is a Guideline |
+| **E15.** A broken machine explodes. The explosion hurts nothing, neither bricks nor the robot. | Decided, but that it hurts nothing is a Guideline |
 
 ## 5. Progression
 
@@ -696,6 +697,8 @@ Newest first. Add a line when Carlos decides something that changes a rule.
 
 | Date | Decision |
 |---|---|
+| 2027-01-02 | The Riveter hung there idle for too long, so it shoots sooner and more often (E5) |
+| 2027-01-02 | Small enemies explode when they are defeated (E15) |
 | 2027-01-02 | The Crusher must not wait for the player to step under its jaw: in phase 2 the jaw falls sooner once the robot is there, and in phase 3 it attacks without waiting (X43) |
 | 2027-01-02 | Enemies no longer fly off at the last bricks. They stay, and the stage ends only when every enemy on the screen is destroyed too (E9). This replaces the rule that a stage is won by its bricks alone |
 | 2027-01-02 | In Rage the bat passed through the Riveter. It now hits every small machine it reaches (E14) |

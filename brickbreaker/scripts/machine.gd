@@ -24,8 +24,10 @@ const WALL_GAP := 6.0 # Between a wall and its side
 @export var wait := 0.9 # Seconds between its attacks
 @export var warning_time := 0.8
 @export var ball_margin := 0.4 # An attack never lands this many seconds before or after the ball
+@export var longest_hold := INF # Most seconds it holds an attack back for that, once its warning is over
 @export var hit_safe_time := 0.12 # So one touch of the ball is one hit
 @export var arrive_speed := 260.0
+@export var blast_radius := 44.0 # Picks the drawing of its explosion, which hurts nothing
 
 var level: Node2D
 var side := 1.0 # It comes in on this side: -1 is left
@@ -111,7 +113,7 @@ func _physics_process(delta: float) -> void:
 			if level.frozen:
 				return
 			_warned += delta
-			if _warned >= warning_time and not is_ball_due(_get_strike_time()):
+			if _warned >= warning_time and (_warned >= warning_time + longest_hold or not is_ball_due(_get_strike_time())):
 				state = ATTACKING
 				_strike()
 		ATTACKING:

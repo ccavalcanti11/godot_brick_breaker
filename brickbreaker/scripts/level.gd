@@ -22,7 +22,7 @@ signal blast_over(at: Vector2) # Every brick in reach has been hit
 signal last_bricks_reached
 signal last_machines_left # The bricks are gone, but not the small machines
 signal machine_arrived(machine: Node2D)
-signal machine_broken(points: int, at: Vector2, drop: String, count: int)
+signal machine_broken(points: int, at: Vector2, drop: String, count: int, blast_radius: float)
 
 const LEFT := 128.0 # Inner sides of the walls in LevelBoundaries.tscn
 const RIGHT := 512.0
@@ -147,7 +147,7 @@ func _send_machines() -> void:
 		machine_arrived.emit(machine)
 
 func _on_machine_broken(machine: Node2D) -> void:
-	machine_broken.emit(machine.points, machine.global_position, machine.drop, machine.drop_count)
+	machine_broken.emit(machine.points, machine.global_position, machine.drop, machine.drop_count, machine.blast_radius)
 	_check_cleared()
 
 func _get_machines() -> Array:
@@ -159,9 +159,11 @@ func _check_cleared() -> void:
 		_is_cleared = true
 		cleared.emit()
 
+## A shot that has passed the robot is over.
 func _is_attacked() -> bool:
+	var feet: float = get_tree().get_first_node_in_group("player").global_position.y
 	return get_tree().get_nodes_in_group("machine").any(func(machine): return machine.is_attacking()) \
-			or get_tree().get_nodes_in_group("junk").any(func(junk): return not junk.returned)
+			or get_tree().get_nodes_in_group("junk").any(func(junk): return not junk.returned and junk.global_position.y < feet)
 
 ## One of them attacks at a time, and none right after a launch or a lost heart.
 ## The one that has waited longest goes first.
